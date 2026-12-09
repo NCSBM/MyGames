@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فوازير رمضان | عالم الألعاب</title>
+<meta name="description" content="فوازير رمضان: فزورة جديدة كل يوم طول الشهر الكريم. حلها، وشوف حليت كام فزورة، وتحدى صحابك. ومعاك زيكو بالفانوس 🏮">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body class="fwz">
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏮 فوازير رمضان</h1>
+  <div class="stats" id="stats"></div>
+  <div class="countdown" id="cd" style="display:none">رمضان كريم بعد: <b id="cdT"></b></div>
+  <div class="qbox">
+    <div class="status" id="qnum"></div>
+    <div class="taunt" id="taunt"></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="opts"></div>
+    <div class="status" id="hint"></div>
+  </div>
+  <h3 id="daysT" style="margin-top:18px">أيام الشهر</h3>
+  <div class="days" id="days"></div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>إزاي تلعب</h2>
+    <ul>
+      <li>كل يوم في رمضان فيه <b>فزورة جديدة</b>، ليها 4 اختيارات وواحد بس هو الصح.</li>
+      <li>عندك <b>محاولة واحدة</b> بس لكل فزورة، ففكّر كويس قبل ما تختار.</li>
+      <li>لو فاتتك فزورة يوم، تقدر ترجعلها من جدول الأيام. لكن الأيام الجاية بتفضل مقفولة 🔒 لحد ما ييجي يومها.</li>
+      <li>قبل رمضان تقدر تجرب 3 فوازير تجريبية عشان تسخّن.</li>
+      <li>في الآخر شارك نتيجتك مع صحابك وشوف مين فيكم حل أكتر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>حكاية الفوازير في رمضان</h2>
+    <p>الفوازير من أقدم عادات رمضان في مصر والوطن العربي. الفزورة لغز صغير بيوصف حاجة بطريقة ذكية وملفوفة، وعليك تكتشف هي إيه. زمان كانت الفوازير بتتقال في الراديو بعد الفطار، والعيلة كلها تقعد تفكر مع بعض، وبعدين بقت برنامج تلفزيون ثابت كل سنة، والناس تستناه من السنة للسنة.</p>
+    <p>سر الفزورة الحلوة إنها بتلعب بالكلام. ساعات الوصف بيبان إنه عن حيوان وهو في الحقيقة عن حاجة في البيت، وساعات الإجابة بتكون حرف أو رقم مش حاجة خالص. عشان كده أحسن طريقة للحل إنك متاخدش الكلام بمعناه المباشر، واسأل نفسك: "الجملة دي ممكن تتفهم بشكل تاني إزاي؟".</p>
+    <p>الفوازير مش بس تسلية. هي تمرين لطيف للمخ بيقوّي التفكير المرن، وبتخلي العيلة تتجمع وتتكلم بدل ما كل واحد يمسك موبايله. جرب تحلها مع أهلك أو صحابك بعد الفطار، وكل واحد يقول إجابته قبل ما حد يدوس!</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+/* [الفزورة، الإجابة الصح، [3 إجابات غلط]] */
+const FWZ=[
+ ['حاجة كل ما تاخد منها تكبر؟','الحفرة',['البالونة','الشمعة','الكيكة']],
+ ['ليه سنان كتير بس عمره ما عضّ حد؟','المشط',['الكتاب','الكرسي','الشمعة']],
+ ['بيمشي من غير رجلين، وبيبكي من غير عينين؟','السحاب',['النهر','الساعة','القلم']],
+ ['حيوان شايل بيته على ضهره وماشي بيه في كل حتة؟','السلحفاة',['الأرنب','القطة','العصفور']],
+ ['حاجة كل ما تزيد تنقص؟','العمر',['الفلوس','الأكل','الماية']],
+ ['بيكتب طول الوقت ومبيعرفش يقرا حرف؟','القلم',['الكتاب','المسطرة','الورقة']],
+ ['ليها عين واحدة ومبتشوفش بيها؟','الإبرة',['القلم','الزرار','الشمعة']],
+ ['بتسمعه ومبتشوفوش، ولو كلمته يرد عليك بنفس كلامك؟','الصدى',['الراديو','الريح','العصفور']],
+ ['أخت خالك وهي مش خالتك؟','أمك',['جدتك','عمتك','أختك']],
+ ['حاجة لو نطقت اسمها تتكسر؟','السكوت',['الإزاز','القلب','البيض']],
+ ['بيت مقفول من كل ناحية، مفيهوش باب ولا شباك؟','البيضة',['الخيمة','الكهف','العش']],
+ ['حاجة كل ما تنشّف غيرها تتبل هي؟','الفوطة',['الشمس','الصابون','الرمل']],
+ ['ليها رقبة ومالهاش راس؟','الإزازة',['الكوباية','الطبق','الشنطة']],
+ ['أنا بنت الماية، ولو رجعتوني للماية أموت؟','التلج',['السمكة','الرمل','السحابة']],
+ ['بيسمع من غير ودان، وبيتكلم من غير لسان؟','التليفون',['الكتاب','المراية','الكرسي']],
+ ['بتشتريه أسود، وبتستعمله أحمر، وبترميه رمادي؟','الفحم',['الحديد','الطوب','الورق']],
+ ['بتمشي وتقف ومالهاش رجلين، وليها عقارب ومبتلدغش؟','الساعة',['الكرسي','الشجرة','الباب']],
+ ['في الأرض أخضر، وفي السوق أسود، وفي البيت أحمر؟','الشاي',['الطماطم','الملوخية','البلح']],
+ ['بيشيل مراكب تقيلة جداً، بس ميقدرش يشيل مسمار؟','البحر',['الجبل','الشجرة','الريح']],
+ ['ليه ورق ومش شجرة، وليه جلدة ومش حيوان؟','الكتاب',['الكرنب','الكوتشي','الخيمة']],
+ ['إيه اللي موجود في نص مكة؟','حرف الكاف',['الكعبة','بير زمزم','الحرم']],
+ ['ابن أمك وابن أبوك، ومش أخوك؟','إنت',['ابن عمك','خالك','جدك']],
+ ['ليه أربع رجلين ومبيمشيش خطوة؟','الكرسي',['القطة','الكلب','الحصان']],
+ ['حاجة بتاعتك إنت، بس الناس بتستعملها أكتر منك؟','اسمك',['موبايلك','قلمك','كرسيك']],
+ ['حاجة كل ما تغسل بيها حاجة تتوسخ هي؟','الماية',['الطبق','الهدوم','العربية']],
+ ['رقم لو قلبته على راسه يكبر؟','6',['8','1','0']],
+ ['ليه سنان كتير وبيحب ياكل خشب؟','المنشار',['المشط','الشوكة','المقص']],
+ ['بيدخل الماية معاك ومبيتبلش؟','ضلّك',['السمكة','الحجر','الإسفنجة']],
+ ['فين تلاقي رمضان قبل شعبان؟','في القاموس',['في النتيجة','في السنة الهجري','في السنة القبطي']],
+ ['بينوّر في ليالي رمضان، والعيال بيلفوا بيه في الشارع ويغنوا؟','الفانوس',['الكنافة','المسحراتي','الكحك']]
+];
+const TRY=[
+ ['حاجة بتشوفها في الليل 3 مرات، وفي النهار مرة واحدة؟','حرف اللام',['القمر','النجوم','الشمس']],
+ ['أنهي شهر فيه 28 يوم؟','كل الشهور',['فبراير','رمضان','شعبان']],
+ ['تقدر تطرح 5 من 25 كام مرة؟','مرة واحدة',['5 مرات','4 مرات','20 مرة']]
+];
+const DAY=864e5;
+const S=store.get('fawazeer',{});          /* {رقم اليوم: true/false} */
+const start=new Date((/^\d{4}-\d{2}-\d{2}$/.test(SITE.ramadanStart)?SITE.ramadanStart:'2027-02-08')+'T00:00:00');
+const todayD=new Date(); todayD.setHours(0,0,0,0);
+const dayNo=Math.floor((todayD-start)/DAY)+1;          /* 1 = أول يوم رمضان */
+const before=dayNo<1, dayOpen=n=>dayNo>=n || dayNo>30;
+let cur=null;
+
+function showStats(){
+  const done=Object.keys(S).filter(k=>/^\d+$/.test(k)), ok=done.filter(k=>S[k]===true).length;
+  $('stats').innerHTML=before?'الفوازير بتبدأ أول يوم رمضان، وقبلها جرب الفوازير التجريبية 👇'
+    :`حليت <b>${ok}</b> من <b>${done.length}</b> فزورة جاوبت عليها`;
+}
+function renderDays(){
+  $('days').innerHTML='';
+  if(before){
+    $('daysT').textContent='فوازير تجريبية';
+    TRY.forEach((_,i)=>addDay('t'+i,`تجريبية ${i+1}`,true));
+  } else {
+    for(let n=1;n<=30;n++) addDay(n,String(n),dayOpen(n));
+  }
+}
+function addDay(k,label,isOpen){
+  const b=document.createElement('button'); b.type='button';
+  const st=S[k];
+  b.className='day'+(st===true?' ok':st===false?' no':'')+(cur===k?' sel':'');
+  b.textContent=isOpen?(st===true?'✅ ':st===false?'❌ ':'')+label:'🔒 '+label;
+  b.disabled=!isOpen;
+  b.onclick=()=>load(k);
+  $('days').appendChild(b);
+}
+function riddle(k){ return String(k).startsWith('t')?TRY[+String(k).slice(1)]:FWZ[k-1]; }
+function load(k){
+  cur=k; const [q,a,w]=riddle(k);
+  const seed=String(k).startsWith('t')?99+ +String(k).slice(1):k*7919;
+  const opts=shuffle([a,...w],seeded(seed));
+  $('qnum').textContent=String(k).startsWith('t')?'فزورة تجريبية':`فزورة يوم ${k} رمضان`;
+  $('qtext').textContent=q; $('hint').textContent='';
+  $('opts').innerHTML='';
+  opts.forEach(o=>{
+    const b=document.createElement('button'); b.type='button'; b.className='qopt'; b.textContent=o;
+    b.onclick=()=>answer(k,o,a);
+    $('opts').appendChild(b);
+  });
+  if(S[k]!==undefined) reveal(a,null);
+  else say(pick(['فكّر كويس يا {n}... الإجابة مش اللي في دماغك 😏','دي سهلة... ولا إيه؟ 🏮','خد وقتك، عندك محاولة واحدة بس 🤓']));
+  renderDays();
+}
+function reveal(a,pickd){
+  $('opts').querySelectorAll('.qopt').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===a) b.classList.add('right');
+    else if(b.textContent===pickd) b.classList.add('wrong');
+  });
+  $('hint').textContent='الإجابة: '+a;
+}
+function answer(k,o,a){
+  if(S[k]!==undefined) return;
+  const ok=o===a; S[k]=ok; store.set('fawazeer',S);
+  reveal(a,o); showStats(); renderDays();
+  if(ok){ say(pick(['🏮 صح! برافو عليك يا {n}... الفانوس نوّر 😎','عليك نور يا {n}! 💡 فزورة بكرة أصعب','الله ينوّر! 🌙 كده انت جاهز لفزورة بكرة'])); }
+  else { say(pick(['لا يا {n}... بس متزعلش، بكرة فزورة جديدة 🌙','قربت! الفوازير بتلف وتدور، ركز المرة الجاية 😅'])); }
+  const n=Object.keys(S).filter(x=>/^\d+$/.test(x)), w=n.filter(x=>S[x]===true).length;
+  gameOver(ok?'win':'lose', String(k).startsWith('t')
+    ? `🏮 جربت فوازير رمضان في عالم الألعاب ${ok?'وحليتها':'وغلبتني'}! تعرف تحلها؟`
+    : `🏮 فوازير رمضان: حليت ${w} من ${n.length} فزورة لحد دلوقتي!\nفزورة النهارده: ${riddle(k)[0]}\nتعرف إجابتها؟`);
+}
+function countdown(){
+  if(!before) return;
+  $('cd').style.display='block';
+  const t=()=>{ const ms=start-Date.now(); if(ms<=0){ location.reload(); return; }
+    const d=Math.floor(ms/DAY), h=Math.floor(ms%DAY/36e5), m=Math.floor(ms%36e5/6e4);
+    $('cdT').textContent=`${d} يوم و ${h} ساعة و ${m} دقيقة`; };
+  t(); setInterval(t,30000);
+}
+showStats(); countdown();
+if(before) load('t0');
+else load(Math.min(dayNo,30));
+</script>
+</body>
+</html>

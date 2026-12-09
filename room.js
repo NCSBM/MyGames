@@ -5,7 +5,66 @@ import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence }
 import { getDatabase, ref, set, update, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
 /* الألعاب المتاحة في الأوض: first = اللي يخلص الأول، score = النقط الأول وبعدين الوقت */
-const ROOM_GAMES={quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
+const ROOM_GAMES={letters:'letters',quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
+const EXTRA_GAMES={letters:['🔠','اسم حيوان جماد']};   /* ألعاب الأوض بس، مش في قايمة الألعاب العادية */
+
+/* ===== اسم، حيوان، جماد، نبات، بلد ===== */
+const L_CATS=['اسم','حيوان','جماد','نبات','بلد'];
+const L_LETTERS='ابتجحخدرزسشصعفقكلمنهوي';   /* من غير الحروف الصعبة زي ث وذ وظ */
+const letterOf=seed=>L_LETTERS[Math.abs(seed|0)%L_LETTERS.length];
+const norm=w=>String(w||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+function validFor(w,letter){
+  const n=norm(w); if(n.length<2) return false;
+  return n[0]===letter || (n.startsWith('ال') && n.length>3 && n[2]===letter);
+}
+/* النقط: الإجابة الصح اللي محدش كتبها غيرك = 10، ولو حد كتبها زيك = 5 */
+function lettersScores(ps,rnd,letter){
+  const out={}, count=L_CATS.map(()=>({}));
+  const ans={};
+  for(const [id,p] of Object.entries(ps)){
+    const r=p && p.res && p.res.round===rnd ? p.res : null;
+    ans[id]=L_CATS.map((_,i)=>{ const a=r && r.ans ? r.ans[i] : ''; return validFor(a,letter)?norm(a).replace(/^ال(?=.{2})/,''):null; });
+    ans[id].forEach((a,i)=>{ if(a) count[i][a]=(count[i][a]||0)+1; });
+  }
+  for(const id of Object.keys(ans)) out[id]=ans[id].reduce((t,a,i)=>t+(a?(count[i][a]>1?5:10):0),0);
+  return out;
+}
+let lettersOn=false, autoStop=null;
+function lettersUI(on){
+  lettersOn=on; $('lettersBox').style.display=on?'block':'none';
+  if(!on){ clearInterval(autoStop); autoStop=null; }
+}
+function buildLetters(letter){
+  $('letterShow').textContent=letter;
+  $('lettersHint').textContent='اكتب كلمة بتبدأ بالحرف ده في كل خانة، وأول ما تخلص دوس ستوب ✋';
+  $('lfields').innerHTML=L_CATS.map((c,i)=>`<label><span>${c}</span><input id="lf${i}" maxlength="20" autocomplete="off"></label>`).join('');
+  $('stopBtn').disabled=false;
+  const f=$('lf0'); if(f) f.focus();
+}
+function sendLetters(first){
+  if(myRes || !code || !meta || meta.state!=='playing') return;
+  const ans=L_CATS.map((_,i)=>{ const el=$('lf'+i); return el?el.value.trim().slice(0,20):''; });
+  L_CATS.forEach((_,i)=>{ const el=$('lf'+i); if(el) el.disabled=true; });
+  $('stopBtn').disabled=true; clearInterval(autoStop); autoStop=null;
+  myRes={round:meta.round, ok:true, label:first?'قال ستوب ✋':'خلّص', ans, ms:Math.max(0,Math.round(now()-meta.startAt))};
+  update(ref(db,`rooms/${code}/players/${me}`),{res:myRes});
+  say(first?'ستوب! ✋ يلا نشوف مين كتب إيه يا {n}...':'الوقت خلص! ✋ استنى النتيجة يا {n}');
+}
+window.stopLetters=()=>{
+  const filled=L_CATS.filter((_,i)=>{ const el=$('lf'+i); return el && el.value.trim(); }).length;
+  if(filled<3){ say('لازم تملا 3 خانات على الأقل قبل ما تقول ستوب يا {n} 😏'); sfx('bad'); return; }
+  sendLetters(true);
+};
+function someoneStopped(name){
+  if(!lettersOn || myRes || autoStop) return;
+  let left=5;
+  $('lettersHint').textContent=`✋ ${name} قال ستوب! فاضلك ${left} ثواني`;
+  autoStop=setInterval(()=>{
+    left--;
+    if(left<=0){ sendLetters(false); return; }
+    $('lettersHint').textContent=`✋ ${name} قال ستوب! فاضلك ${left} ثواني`; sfx('click');
+  },1000);
+}
 const LEVELS={1:'🟢 سهل',2:'🟡 متوسط',3:'🔴 صعب'};
 const REACTS=['👏','😂','😱','🔥','😏','🍀','حظ سعيد 🍀','استنى عليا 😏','جامد! 👏','قربت 😱'];
 const MAX=8, CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -89,7 +148,7 @@ function cleanup(){
   subs.forEach(u=>{ try{ u(); }catch(e){} }); subs=[];
   stopVoiceInner(true); clearInterval(cdTimer);
   code=null; meta=null; players={};
-  $('roomBar').style.display='none'; $('frame').src='about:blank'; $('frame').style.display='none';
+  $('roomBar').style.display='none'; $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false);
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
 }
 function closed(){ if(!code) return; cleanup(); show('home'); err('الأوضة اتقفلت 🚪 صاحبها خرج'); say('الأوضة اتقفلت يا {n}... اعمل واحدة جديدة وبقى انت الريّس 👑'); }
@@ -106,13 +165,13 @@ function onMeta(){
   renderHost(); renderPlayers();
   if(meta.state==='playing' && meta.round!==round) startRound();
   else if(meta.state==='results') showResults();
-  else if(meta.state==='lobby'){ clearInterval(cdTimer); $('frame').src='about:blank'; show('lobby'); }
+  else if(meta.state==='lobby'){ clearInterval(cdTimer); $('frame').src='about:blank'; lettersUI(false); show('lobby'); }
 }
 function renderHost(){
   if(!meta) return;
   const h=isHost(), lv=meta.lvl||2;
   $('gameGrid').innerHTML=Object.keys(ROOM_GAMES).map(g=>{
-    const G=GAMES.find(x=>x[0]===g);
+    const G=EXTRA_GAMES[g]?[g,...EXTRA_GAMES[g]]:GAMES.find(x=>x[0]===g);
     return `<button class="opt${meta.game===g?' sel':''}" ${h?`onclick="pickGame('${g}')"`:'disabled'}>${G[1]} ${G[2]}</button>`;
   }).join('');
   $('lvlGrid').innerHTML=Object.entries(LEVELS).map(([k,v])=>
@@ -141,7 +200,7 @@ window.startGame=async()=>{
 /* ===== الجولة ===== */
 function startRound(){
   round=meta.round; myRes=null; show('stage');
-  $('frame').src='about:blank'; $('frame').style.display='none';
+  $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false);
   $('endBtn').style.display=isHost()?'inline-block':'none';
   const g=Object.prototype.hasOwnProperty.call(ROOM_GAMES,meta.game)?meta.game:'quiz';
   const lv=[1,2,3].includes(meta.lvl)?meta.lvl:2;
@@ -151,7 +210,11 @@ function startRound(){
   const tick=()=>{
     const left=Math.ceil((meta.startAt-now())/1000);
     if(left>0){ $('cdBig').textContent=left; sfx('click'); }
-    else { clearInterval(cdTimer); $('cdBig').textContent='يلا! 🚀'; $('frame').src=url; $('frame').style.display='block'; sfx('ok'); }
+    else {
+      clearInterval(cdTimer); $('cdBig').textContent='يلا! 🚀'; sfx('ok');
+      if(g==='letters'){ lettersUI(true); buildLetters(letterOf(meta.seed)); }
+      else { $('frame').src=url; $('frame').style.display='block'; }
+    }
   };
   tick(); cdTimer=setInterval(tick,1000);
   renderLive();
@@ -174,6 +237,7 @@ function announce(){
     if(r && !announced.has(k)){
       announced.add(k);
       if(id!==me){ toast(r.ok?`🏁 ${p.name} خلص!`:`💥 ${p.name} خسر الجولة`); sfx(r.ok?'ok':'bad'); }
+      if(id!==me && meta.game==='letters') someoneStopped(p.name);
     }
   }
 }
@@ -189,12 +253,14 @@ window.addEventListener('message',e=>{
 });
 function rankNow(){
   const type=ROOM_GAMES[meta.game]||'first';
+  const ls=type==='letters'?lettersScores(players,round,letterOf(meta.seed)):null;
   const arr=Object.keys(players).map(id=>({id,r:resOf(players[id])}));
   arr.sort((a,b)=>{
     const ra=a.r, rb=b.r;
     if(!ra && !rb) return 0; if(!ra) return 1; if(!rb) return -1;
     if(ra.ok!==rb.ok) return ra.ok?-1:1;
     if(type==='score' && ra.score!==rb.score) return num(rb.score)-num(ra.score);
+    if(ls && ls[a.id]!==ls[b.id]) return ls[b.id]-ls[a.id];
     return num(ra.ms)-num(rb.ms);
   });
   return arr.map(x=>x.id);
@@ -212,14 +278,20 @@ async function finalize(){
 }
 window.finalize=finalize;
 function showResults(){
-  show('results'); clearInterval(cdTimer); $('frame').src='about:blank'; $('frame').style.display='none';
+  show('results'); clearInterval(cdTimer); $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false);
   const rank=Array.isArray(meta.rank)?meta.rank:[];
+  const isL=meta.game==='letters', letter=isL?letterOf(meta.seed):'';
+  const ls=isL?lettersScores(players,meta.round,letter):null;
+  const ansLine=r=>!isL||!r||!r.ans?'':'<span class="ans-line">'+L_CATS.map((c,i)=>{
+      const a=String(r.ans[i]||'').slice(0,20); if(!a) return c+': -';
+      return c+': '+(validFor(a,letter)?'<i>'+esc(a)+'</i>':'<s>'+esc(a)+'</s>');
+    }).join(' · ')+'</span>';
   $('rankList').innerHTML=rank.map((id,i)=>{
     const p=players[id]; if(!p) return '';
     const r=(p.res && p.res.round===meta.round)?p.res:null;
     const medal=r&&r.ok?(['🥇','🥈','🥉'][i]||'🎖️'):'😴';
-    return `<div class="lp">${medal} ${avatar(p.c)}<span>${esc(p.name)}${id===me?' (انت)':''}</span><b>${
-      r?(r.ok?esc(r.label)+' · '+fmt(Math.round(num(r.ms)/1000)):esc(r.label)):'مخلّصش'}</b></div>`;
+    return `<div class="lp">${medal} ${avatar(p.c)}<span>${esc(p.name)}${id===me?' (انت)':''}${ansLine(r)}</span><b>${
+      r?(isL?ls[id]+' نقطة':r.ok?esc(r.label)+' · '+fmt(Math.round(num(r.ms)/1000)):esc(r.label)):'مخلّصش'}</b></div>`;
   }).join('');
   $('hostNext').style.display=isHost()?'block':'none';
   $('waitNext').style.display=isHost()?'none':'block';
@@ -341,3 +413,8 @@ const J=new URLSearchParams(location.search).get('join');
 if(J){ $('codeIn').value=J.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); say('صاحبك عازمك! 🎉 اختار شخصيتك ودوس "ادخل الأوضة"'); }
 else say('اعمل أوضة وابعت الكود لصحابك... وأنا هبقى الحكم 🐒😏');
 voiceUI();
+
+document.addEventListener('keydown',e=>{
+  if(!lettersOn || e.key!=='Enter' || !e.target.id || !e.target.id.startsWith('lf')) return;
+  const i=+e.target.id.slice(2); const nx=$('lf'+(i+1)); if(nx) nx.focus(); else stopLetters();
+});

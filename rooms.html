@@ -7,6 +7,9 @@
 <meta name="description" content="اعمل أوضة وابعت الكود لصحابك، والعبوا نفس اللعبة في نفس الوقت: اللي يخلص الأول يكسب. ومعاكم مايك وإيموجي.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <header></header>
@@ -50,6 +53,12 @@
     <div class="countdown-big" id="cdBig"></div>
     <div class="live" id="live"></div>
     <iframe id="frame" title="اللعبة"></iframe>
+    <div id="lettersBox" class="letters" style="display:none">
+      <div class="big-letter">الحرف: <b id="letterShow"></b></div>
+      <div class="stats" id="lettersHint">اكتب كلمة بتبدأ بالحرف ده في كل خانة، وأول ما تخلص دوس ستوب ✋</div>
+      <div class="lfields" id="lfields"></div>
+      <button class="btn" id="stopBtn" onclick="stopLetters()">✋ ستوب!</button>
+    </div>
     <button class="btn alt sm" id="endBtn" onclick="finalize()">⏹️ إنهاء الجولة</button>
   </section>
 
@@ -72,6 +81,7 @@
       <li><b>اللي يخلص الأول يكسب.</b> وفي سؤال وجواب اللي يجاوب صح أكتر يكسب، ولو اتعادلوا يكسب الأسرع.</li>
       <li>الأول بياخد 3 نقط، والتاني 2، والتالت 1، والنقط بتتجمع طول ما الأوضة مفتوحة.</li>
       <li>دوس 🎤 عشان تتكلم مع صحابك، وتقدر تكتم نفسك أو تكتمهم في أي وقت.</li>
+      <li><b>اسم، حيوان، جماد، نبات، بلد:</b> الكل بياخد نفس الحرف. أول ما حد يدوس "ستوب" الباقيين بياخدوا 5 ثواني بس. الإجابة الصح اللي محدش كتبها غيرك بـ 10، واللي حد تاني كتبها زيك بـ 5.</li>
       <li>الأوضة بتتقفل وبتتمسح أول ما صاحبها يخرج.</li>
       <li>ابعت الكود للناس اللي تعرفهم بس، لأن أي حد معاه الكود يقدر يدخل.</li>
     </ul>
@@ -79,6 +89,7 @@
 </main>
 <div class="toast" id="toast"></div>
 <footer></footer>
+<script src="config.js"></script>
 <script src="common.js"></script>
 <script>
 /* لو room.js محملش (مفيش نت أو الملفات مفتوحة بدبل كليك) الزراير تقول السبب بدل ما متعملش حاجة */

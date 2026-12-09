@@ -283,10 +283,53 @@ const LINKS=[['index.html','كل الألعاب'],['rooms.html','👥 العب �
 })();
 
 /* ===== أول زيارة: اختار شخصيتك ===== */
-if(!PLAYER && !ROOM && !['about','contact','privacy','terms','404'].includes(PAGE)) openPicker();
+/* بتفتح لوحدها في الرئيسية وصفحة الأوض بس، وفي باقي الصفحات فيه زرار "اختار شخصيتك" في الهيدر */
+if(!PLAYER && !ROOM && ['index','rooms'].includes(PAGE)) openPicker();
 
 /* ===== لو اللاعب سكت 30 ثانية، زيكو يناديه ===== */
 let idleT=null;
 function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(()=>{ if(!$('pickOv')) say(pick(IDLE)); },30000); }
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,resetIdle));
 resetIdle();
+
+/* ===== إعلانات الألعاب (Google H5 Games Ads) =====
+   مقفولة لحد ما تحط adsClient في config.js. الإعلان بيظهر بس بين الجولات
+   (لما اللاعب يخلص جولة ويدوس "لعبة جديدة")، عمره ما بيقطع اللعب. */
+const ADS=(typeof SITE!=='undefined' && /^ca-pub-\d{10,20}$/.test(SITE.adsClient||'') && !ROOM);
+window.adsbygoogle=window.adsbygoogle||[];
+function adBreak(o){ if(ADS) window.adsbygoogle.push(o); else if(o && typeof o.adBreakDone==='function') o.adBreakDone({breakStatus:'notReady'}); }
+function adConfig(o){ if(ADS) window.adsbygoogle.push(o); }
+if(ADS){
+  const s=document.createElement('script'); s.async=true;
+  s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+SITE.adsClient;
+  s.setAttribute('data-ad-client',SITE.adsClient);
+  if(SITE.adsTest) s.setAttribute('data-adbreak-test','on');
+  s.crossOrigin='anonymous'; document.head.appendChild(s);
+  adConfig({preloadAdBreaks:'on', sound:SOUND.on?'on':'off'});
+}
+let roundDone=false;
+const _gameOver=gameOver;
+gameOver=function(kind,text,url){ roundDone=true; return _gameOver(kind,text,url); };
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[onclick^="new"],button[onclick^="reset"],#again');
+  if(!b || !roundDone) return;
+  roundDone=false;
+  let was=SOUND.on;
+  adBreak({type:'next', name:'new-round',
+    beforeAd(){ was=SOUND.on; SOUND.on=false; },
+    afterAd(){ SOUND.on=was; }});
+},true);
+
+/* ===== تطبيق الموبايل (PWA) ===== */
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost') && !ROOM){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); installEvt=e;
+  const nav=document.querySelector('header nav'); if(!nav || nav.querySelector('.install')) return;
+  const b=document.createElement('button'); b.type='button'; b.className='install'; b.textContent='📲 نزّل التطبيق';
+  b.onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt=null; b.remove(); };
+  nav.insertBefore(b,nav.querySelector('.me'));
+});
+window.addEventListener('appinstalled',()=>{ const b=document.querySelector('.install'); if(b) b.remove(); say('نزّلت التطبيق يا {n}! 🎉 دلوقتي تقدر تلعب حتى من غير نت'); });
