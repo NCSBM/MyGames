@@ -111,6 +111,7 @@ function check(){
     if(r.rec){ B[lv]=secs; store.set('sdkBest',B); }
     showStats();
     msg(`🎉 برافو! حليتها في ${fmt(secs)}`); say(r.msg);
+    gameOver('win', `حليت سودوكو ${lvName} في ${fmt(secs)} 🧩 تقدر تغلبني؟`);
   } else msg(bad?'فيه رقم متكرر ❌':'املا الخانات الفاضية');
 }
 showStats(); newGame(38);

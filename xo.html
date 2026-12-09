@@ -87,6 +87,7 @@ function checkXO(){
     S.d++; xoStatus('🤝 تعادل'); say(pick(MSG.draw));
   }
   store.set('xoStats',S); showStats();
+  gameOver(w==='X'?'win':w==='O'?'lose':'draw', `أطول سلسلة مكاسب ليا في إكس أو ضد الكمبيوتر ${S.best} 🔥 تقدر تعديها؟`);
   return true;
 }
 function playXO(i){

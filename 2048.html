@@ -101,6 +101,7 @@ function move(d){
   if(!canMove()){
     over=true; msg('خلصت الحركات! نتيجتك: '+score);
     say(judge(score,prevBest||null,true,'نقطة').msg);
+    gameOver(score>prevBest?'win':'lose', `جبت ${score} نقطة في 2048 🔢 تقدر تغلبني؟`);
   }
 }
 function canMove(){

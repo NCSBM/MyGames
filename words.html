@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كلمة السر: خمّن الكلمة العربي | عالم الألعاب</title>
+<meta name="description" content="لعبة كلمة السر: خمّن كلمة عربي من 5 حروف في 6 محاولات بمساعدة الألوان. لعبة كلمات عربي مجانية على الموبايل والكمبيوتر.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔤 كلمة السر</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="wgrid" id="wgrid"></div>
+  <div class="kb" id="kb"></div>
+  <button class="btn" onclick="newGame()">كلمة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>فيه كلمة سر عربي من <b>5 حروف</b>، وقدامك <b>6 محاولات</b>.</li>
+      <li>اكتب أي 5 حروف بالكيبورد اللي على الشاشة أو كيبورد جهازك، ودوس "دخول".</li>
+      <li>🟩 <b>أخضر:</b> الحرف صح وفي مكانه.</li>
+      <li>🟧 <b>برتقاني:</b> الحرف موجود في الكلمة بس في مكان تاني.</li>
+      <li>⬜ <b>رمادي:</b> الحرف مش موجود في الكلمة.</li>
+      <li>الهمزات بتتحسب ألف عادي (أ، إ، آ = ا)، والـ ى زي الـ ي.</li>
+      <li>كل مكسب ورا التاني بيزوّد سلسلة مكاسبك.</li>
+    </ul>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="common.js"></script>
+<script src="words.js"></script>
+<script>
+const norm=w=>w.replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي');
+const LIST=[...new Set(WORDS.map(norm))].filter(w=>[...w].length===5);
+const ROWS=[
+  ['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج','د'],
+  ['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط','ذ'],
+  ['دخول','ئ','ء','ؤ','ر','ة','و','ز','ظ','⌫']
+];
+const LETTERS=new Set(ROWS.flat().filter(k=>k.length===1 && k!=='⌫'));
+const RANK={x:1,y:2,g:3};
+let ans='', row=0, cur=[], over=false, keyState={}, results=[];
+let S=store.get('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+
+function showStats(){
+  const pct=S.played?Math.round(S.wins/S.played*100):0;
+  $('stats').innerHTML=`لعبت <b>${S.played}</b> | كسبت <b>${S.wins}</b> (${pct}%) | السلسلة <b>${S.streak}</b> | الأطول <b>${S.best}</b><br>كسبت في محاولة: `+S.dist.map((n,i)=>`${i+1}← <b>${n}</b>`).join(' · ');
+}
+function build(){
+  const g=$('wgrid'); g.innerHTML='';
+  for(let r=0;r<6;r++){
+    const rw=document.createElement('div'); rw.className='wrow';
+    for(let c=0;c<5;c++){ const t=document.createElement('div'); t.className='tile'; rw.appendChild(t); }
+    g.appendChild(rw);
+  }
+  const kb=$('kb'); kb.innerHTML='';
+  ROWS.forEach(r=>{
+    const d=document.createElement('div'); d.className='krow';
+    r.forEach(k=>{
+      const b=document.createElement('button'); b.type='button';
+      b.className='key'+(k.length>1||k==='⌫'?' wide':''); b.textContent=k; b.dataset.k=k;
+      b.onclick=()=>{ b.blur(); press(k); };
+      d.appendChild(b);
+    });
+    kb.appendChild(d);
+  });
+}
+function tiles(r){ return $('wgrid').children[r].children; }
+function paintRow(){ const t=tiles(row); for(let i=0;i<5;i++){ t[i].textContent=cur[i]||''; t[i].classList.toggle('full',!!cur[i]); } }
+function paintKeys(){
+  document.querySelectorAll('.key').forEach(b=>{
+    b.classList.remove('g','y','x'); const s=keyState[b.dataset.k]; if(s) b.classList.add(s);
+  });
+}
+function press(k){
+  if(over) return;
+  if(k==='⌫'){ cur.pop(); paintRow(); return; }
+  if(k==='دخول'){ submit(); return; }
+  if(cur.length<5 && LETTERS.has(k)){ cur.push(k); paintRow(); }
+}
+/* تقييم التخمين: g صح في مكانه، y موجود في مكان تاني، x مش موجود */
+function evaluate(g,a){
+  const res=Array(5).fill('x'), left={};
+  for(let i=0;i<5;i++){ if(g[i]===a[i]) res[i]='g'; else left[a[i]]=(left[a[i]]||0)+1; }
+  for(let i=0;i<5;i++){ if(res[i]!=='g' && left[g[i]]>0){ res[i]='y'; left[g[i]]--; } }
+  return res;
+}
+function submit(){
+  if(cur.length<5){
+    const rw=$('wgrid').children[row]; rw.classList.remove('shake'); void rw.offsetWidth; rw.classList.add('shake');
+    say('الكلمة لازم تبقى 5 حروف ✋'); sfx('bad'); return;
+  }
+  const res=evaluate(cur,[...ans]); results.push(res);
+  const t=tiles(row);
+  res.forEach((s,i)=>{
+    t[i].classList.add(s);
+    const k=cur[i]; if(!keyState[k] || RANK[s]>RANK[keyState[k]]) keyState[k]=s;
+  });
+  paintKeys();
+  const won=res.every(s=>s==='g');
+  row++; cur=[];
+  if(won) end(true);
+  else if(row===6) end(false);
+  else { say(row===5?'آخر محاولة! ركز كويس 😬':''); sfx('ok'); }
+}
+function end(won){
+  over=true; S.played++;
+  let m;
+  if(won){
+    S.wins++; S.streak++; S.dist[row-1]++;
+    m = row===1?'من أول محاولة؟! 🤯 انت بتقرا الأفكار؟'
+      : row===2?'جامد جداً! 🔥 محاولتين بس'
+      : row<=4?pick(MSG.win)
+      : 'على الحافة! 😅 بس كسبت';
+    if(S.streak>S.best){ S.best=S.streak; if(S.best>1) m+=` 🏆 أطول سلسلة جديدة: ${S.best}!`; }
+  } else {
+    const lost=S.streak; S.streak=0;
+    m=`الكلمة كانت "${ans}" 😅 `+(lost>=2?`وضاعت سلسلة ${lost}... ابدأ واحدة جديدة!`:pick(MSG.lose));
+  }
+  store.set('wordsStats',S); showStats(); say(m);
+  const grid=results.map(r=>r.map(s=>({g:'🟩',y:'🟧',x:'⬜'})[s]).join('')).join('\n');
+  gameOver(won?'win':'lose', `🔤 كلمة السر في عالم الألعاب: ${won?row:'X'}/6\n${grid}\nتقدر تحلها أسرع مني؟`);
+}
+function newGame(){
+  const last=store.get('wordsLast','');
+  do{ ans=pick(LIST); }while(LIST.length>1 && ans===last);
+  store.set('wordsLast',ans);
+  row=0; cur=[]; over=false; keyState={}; results=[];
+  build(); hideShare(); say('');
+}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.key==='Enter'){ e.preventDefault(); press('دخول'); }
+  else if(e.key==='Backspace'){ e.preventDefault(); press('⌫'); }
+  else { const k=norm(e.key); if(k.length===1 && LETTERS.has(k)){ sfx('click'); press(k); } }
+});
+showStats(); newGame();
+welcome(S.best,`أطول سلسلة مكاسب ليك ${S.best}`,'كلمة السر مستخبية... تقدر تلاقيها في 6 محاولات؟ 🔤');
+</script>
+</body>
+</html>

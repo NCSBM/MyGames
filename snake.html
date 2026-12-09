@@ -69,6 +69,7 @@ function stepSnake(){
   if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){
     stopSnake(); drawSnake(); overlay('خسرت! 💀 دوس ابدأ تاني');
     say(judge(score,prevBest||null,true,'نقطة').msg);
+    gameOver(score>prevBest?'win':'lose', `جبت ${score} نقطة في لعبة الثعبان 🐍 تقدر تغلبني؟`);
     return;
   }
   snake.unshift(h);

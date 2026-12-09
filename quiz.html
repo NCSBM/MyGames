@@ -4,19 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>سؤال وجواب: اختبر معلوماتك | عالم الألعاب</title>
-<meta name="description" content="لعبة سؤال وجواب بالعربي: 500 سؤال في 10 فئات (علوم، جغرافيا، تاريخ، رياضة، فضاء وغيرهم) بـ 3 مستويات صعوبة. اختار عدد الأسئلة واختبر معلوماتك ببلاش.">
+<meta name="description" content="لعبة سؤال وجواب بالعربي: 500 سؤال في 10 فئات بـ 3 مستويات صعوبة. اختار عدد الأسئلة، واتحدى صاحبك على نفس الأسئلة بالظبط.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <!-- Google Analytics: حط الكود هنا -->
 </head>
 <body>
-<header>
-  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
-  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
-</header>
+<header></header>
 <div class="layout">
 <main>
   <h1>سؤال وجواب</h1>
+  <div class="chal" id="chal"></div>
 
   <div id="setup" class="setup">
     <p class="intro" id="qcount" style="text-align:center"></p>
@@ -41,20 +39,17 @@
   <section class="howto">
     <h2>طريقة اللعب</h2>
     <ul>
-      <li>اختار <b>الفئة</b> (أو كل الفئات)، و<b>الصعوبة</b> (سهل، أو متوسط، أو صعب، أو مخلوط)، و<b>عدد الأسئلة</b> (5، أو 10، أو 15، أو 20).</li>
+      <li>اختار <b>الفئة</b>، و<b>الصعوبة</b>، و<b>عدد الأسئلة</b> (5، أو 10، أو 15، أو 20).</li>
       <li>الأسئلة بتتختار عشوائي من 500 سؤال، فكل جولة مختلفة.</li>
-      <li>كل سؤال ليه 4 اختيارات، واحد بس فيهم صح.</li>
       <li>بعد ما تجاوب هيظهرلك الصح بالأخضر والغلط بالأحمر.</li>
-      <li>بيتحفظ رقم قياسي لكل اختيار لوحده. حاول تجيب العلامة الكاملة في الصعب!</li>
+      <li><b>تحدي صاحبك:</b> لما تخلص دوس "شارك نتيجتك" وابعت اللينك. صاحبك هيجاوب على <b>نفس الأسئلة بالظبط</b>، وفي الآخر هتظهرله نتيجتك ونتيجته.</li>
+      <li>بيتحفظ رقم قياسي لكل اختيار لوحده.</li>
     </ul>
   </section>
 </main>
 <aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
 </div>
-<footer>
-  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
-  <p>© 2026 عالم الألعاب</p>
-</footer>
+<footer></footer>
 <script src="common.js"></script>
 <script src="questions.js"></script>
 <script>
@@ -63,10 +58,17 @@ const DIFFS={0:'🎲 مخلوط',1:'🟢 سهل',2:'🟡 متوسط',3:'🔴 ص�
 const COUNTS={5:'5 أسئلة',10:'10 أسئلة',15:'15 سؤال',20:'20 سؤال'};
 const RIGHT=['صح! 👏','برافو! ✅','مظبوط! 🔥','عليك نور! 💡','جامد! 😎'];
 const WRONG=['غلط... ركز 😅','لا مش دي 🙈','قربت! السؤال الجاي ليك 💪','معلش، خليك في اللي جاي 😉'];
-const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);   // يقبل بس القيم الموجودة فعلاً في القوايم
 
 let sel={cat:'all',diff:0,count:10}, rec=store.get('quizBest',{});
-let qs=[], qi=0, score=0, answered=false, run=0;
+let qs=[], qi=0, score=0, answered=false, run=0, seed=0, chal=null;
+
+/* لو داخل من لينك تحدي */
+const P=new URLSearchParams(location.search);
+if(P.has('c')){
+  const c={seed:+P.get('c'),cat:P.get('cat'),diff:+P.get('d'),count:+P.get('n'),s:parseInt(P.get('s'),10)};
+  if(c.seed>0 && own(CATS,c.cat) && own(DIFFS,c.diff) && own(COUNTS,c.count)){ chal=c; sel={cat:c.cat,diff:c.diff,count:c.count}; }
+}
 
 function pool(){ return QUESTIONS.filter(q=>(sel.cat==='all'||q[0]===sel.cat)&&(!sel.diff||q[1]===sel.diff)); }
 function recKey(n){ return sel.cat+'|'+sel.diff+'|'+n; }
@@ -88,15 +90,23 @@ function renderSetup(){
   if(avail<sel.count) t+=` (هتجاوب على ${avail} بس)`;
   if(r!=null) t+=` | رقمك القياسي هنا: <b>${r} من ${n}</b> 🏆`;
   $('recLine').innerHTML=t;
+  if(chal){
+    $('chal').style.display='block';
+    $('chal').innerHTML=`👊 <b>صاحبك بيتحداك!</b><br>جاب <b>${isNaN(chal.s)?'؟':chal.s}</b> في ${CATS[chal.cat]} · ${DIFFS[chal.diff]} · ${COUNTS[chal.count]}<br>نفس الأسئلة بالظبط... تقدر تغلبه؟<br><button class="btn" onclick="acceptChal()">قبلت التحدي 💪</button>`;
+  } else $('chal').style.display='none';
 }
-function toSetup(){ $('game').style.display='none'; $('setup').style.display='block'; renderSetup(); }
+function toSetup(){ $('game').style.display='none'; $('setup').style.display='block'; hideShare(); renderSetup(); }
+function acceptChal(){ sel={cat:chal.cat,diff:chal.diff,count:chal.count}; start(chal.seed); }
 
-function start(){
+function start(sd){
+  if(!sd) chal=null;
   const p=pool(); if(!p.length) return;
+  seed=sd || (Math.floor(Math.random()*2147483646)+1);
   const n=Math.min(sel.count,p.length);
-  qs=sh([...p]).slice(0,n); qi=0; score=0; run=0;
-  $('setup').style.display='none'; $('game').style.display='block';
-  $('again').style.display='none'; $('change').style.display='none';
+  qs=shuffle([...p],seeded(seed)).slice(0,n);
+  qi=0; score=0; run=0;
+  $('chal').style.display='none'; $('setup').style.display='none'; $('game').style.display='block';
+  $('again').style.display='none'; $('change').style.display='none'; hideShare();
   say(n<sel.count?`ℹ️ الاختيار ده فيه ${n} سؤال بس، فهتجاوب عليهم كلهم`:'');
   show();
 }
@@ -106,7 +116,7 @@ function show(){
   $('qnum').textContent=`سؤال ${qi+1} من ${qs.length} | النقط: ${score} | ${DIFFS[q[1]]}`;
   $('qtext').textContent=q[2];
   $('opts').innerHTML='';
-  sh(q.slice(3)).forEach(o=>{
+  shuffle(q.slice(3)).forEach(o=>{
     const b=document.createElement('button');
     b.className='qopt'; b.textContent=o;
     b.onclick=()=>answer(b,o===q[3]);
@@ -117,9 +127,9 @@ function show(){
 function answer(b,ok){
   if(answered) return;
   answered=true;
-  if(ok){ score++; run++; b.classList.add('right'); say(run>=3?`${run} إجابات صح ورا بعض! 🔥`:pick(RIGHT)); }
+  if(ok){ score++; run++; b.classList.add('right'); sfx('ok'); say(run>=3?`${run} إجابات صح ورا بعض! 🔥`:pick(RIGHT)); }
   else {
-    run=0; b.classList.add('wrong'); say(pick(WRONG));
+    run=0; b.classList.add('wrong'); sfx('bad'); say(pick(WRONG));
     [...$('opts').children].find(x=>x.textContent===qs[qi][3]).classList.add('right');
   }
   $('qnum').textContent=`سؤال ${qi+1} من ${qs.length} | النقط: ${score} | ${DIFFS[qs[qi][1]]}`;
@@ -132,7 +142,7 @@ function finish(){
   let m;
   if(ratio===1) m = sel.diff===3
       ? `${score} من ${n} في الصعب؟! 🤯 انت موسوعة!${n<20?' جرب 20 سؤال لو قدك 😏':''}`
-      : `العلامة الكاملة! 🤯 بس جرّب الصعب لو قدك 😏`;
+      : 'العلامة الكاملة! 🤯 بس جرّب الصعب لو قدك 😏';
   else if(ratio>=.7) m='حلو أوي! 👏 بس لسه فيه مكان للعلامة الكاملة 😏';
   else if(ratio>=.4) m='مش وحش... بس تقدر تجيب أحسن المرة الجاية 💪';
   else m='جرب تاني، المرة الجاية حظك هيبقى أحسن 🍀';
@@ -141,6 +151,17 @@ function finish(){
     if(prev!=null) m+=` 🏆 رقم قياسي جديد (كان ${prev})!`;
   } else if(prev===score) m+=' نفس رقمك القياسي بالظبط! 😱';
   else m+= prev-score<=2 ? ` فاضلك ${prev-score} وتكسر رقمك (${prev}) 🔥` : ` رقمك القياسي هنا ${prev}... تقدر ترجعله 😏`;
+
+  /* نتيجة التحدي */
+  if(chal && !isNaN(chal.s)){
+    const fs=chal.s;
+    m=(score>fs?`🏆 غلبت صاحبك! انت ${score} وهو ${fs}`
+      :score===fs?`🤝 تعادل مع صاحبك: ${score} لـ ${fs}`
+      :`😅 صاحبك غلبك: هو ${fs} وانت ${score}... ابعتله تحدي جديد!`)+' | '+m;
+  }
+  chal=null;
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+
   const e = ratio===1?'🏆':ratio>=.7?'🎉':ratio>=.4?'👍':'📚';
   $('qnum').textContent='';
   $('qtext').textContent=`${e} خلصت! نتيجتك ${score} من ${n}`;
@@ -149,6 +170,10 @@ function finish(){
   $('again').style.display='inline-block';
   $('change').style.display='inline-block';
   say(m);
+
+  const link=location.href.split(/[?#]/)[0]+`?c=${seed}&cat=${sel.cat}&d=${sel.diff}&n=${sel.count}&s=${score}`;
+  gameOver(ratio>=.5?'win':'lose',
+    `جبت ${score} من ${n} في سؤال وجواب ❓ (${CATS[sel.cat]} · ${DIFFS[sel.diff]})\nدوس على اللينك وجاوب على نفس الأسئلة بالظبط... تقدر تغلبني؟`, link);
 }
 $('qcount').textContent=`عندنا ${QUESTIONS.length} سؤال في 10 فئات. اختار وابدأ!`;
 renderSetup();

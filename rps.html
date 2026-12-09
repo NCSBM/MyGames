@@ -77,6 +77,7 @@ function play(p){
   store.set('rpsStats',S);
   $('vs').textContent=`${icons[p]} ضد ${icons[c]}`;
   $('msg').textContent=`انت اخترت ${names[p]} والكمبيوتر اختار ${names[c]}: ${r}`;
+  gameOver(p===c?'draw':beats[p]===c?'win':'lose', `أطول سلسلة مكاسب ليا في حجرة ورقة مقص ${S.best} ✊✋✌️ تقدر تعديها؟`);
   upd();
 }
 function resetScore(){

@@ -77,6 +77,7 @@ function end(){
   const r=judge(score,prevBest||null,true,'نقطة');
   if(score>best){ best=score; store.set('bestMole',best); }
   msg(`خلص الوقت! نتيجتك ${score}`); say(r.msg); upd();
+  gameOver(r.rec?'win':'lose', `جبت ${score} نقطة في ضرب الخلد 🐹 تقدر تغلبني؟`);
 }
 upd();
 welcome(best,`رقمك القياسي ${best} نقطة`,'الخلد بيستخبى بسرعة... هتلحقه؟ 🐹');

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إنجازاتي | عالم الألعاب</title>
+<meta name="description" content="كل أرقامك القياسية وإحصائياتك في ألعاب عالم الألعاب في مكان واحد، و15 وسام تقدر تفتحهم.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<main>
+  <h1>🏅 إنجازاتي</h1>
+  <div class="status" id="summary"></div>
+  <div class="taunt" id="taunt"></div>
+
+  <h2 style="margin-top:20px">الأوسمة</h2>
+  <div class="badges" id="badges"></div>
+
+  <h2 style="margin-top:20px">أرقامك في كل لعبة</h2>
+  <div class="scards" id="cards"></div>
+
+  <p class="stats">كل البيانات دي محفوظة على جهازك بس، ولو غيّرت الجهاز أو المتصفح مش هتظهر.</p>
+  <button class="btn danger" onclick="$('confirm').style.display='block'">🗑️ امسح كل بياناتي</button>
+  <div class="confirm" id="confirm">
+    <p>متأكد؟ كل أرقامك القياسية وأوسمتك وسلسلة أيامك هتتمسح ومش هترجع تاني.</p>
+    <button class="btn danger" onclick="wipe()">أيوه امسح</button>
+    <button class="btn alt" onclick="$('confirm').style.display='none'">لا خلاص</button>
+  </div>
+</main>
+<footer></footer>
+<script src="common.js"></script>
+<script>
+const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound'];
+const G=(k,d)=>store.get(k,d);
+const xo=G('xoStats',{w:0,l:0,d:0,streak:0,best:0});
+const snake=G('snakeBest',0), mem=G('memBest',{moves:null,time:null});
+const b2048=G('best2048',0), max2048=G('max2048',0);
+const ms=G('msStats',{wins:0,games:0,best:null}), sdk=G('sdkBest',{});
+const guess=G('bestGuess',0), rps=G('rpsStats',{me:0,cpu:0,dr:0,streak:0,best:0});
+const mole=G('bestMole',0), react=G('bestReaction',0), last5=G('reactLast',[]);
+const quiz=G('quizBest',{}), daily=G('daily',{days:{},streak:0,best:0,last:null});
+const words=G('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+
+const t=s=>s==null?'-':fmt(s);
+const perfect=Object.entries(quiz).filter(([k,s])=>s===+k.split('|')[2]);
+const bigPerfect=perfect.some(([k])=>+k.split('|')[2]>=10);
+const avg=last5.length?Math.round(last5.reduce((a,b)=>a+b,0)/last5.length)+' ms':'-';
+
+/* ===== الأوسمة ===== */
+const BADGES=[
+  ['🥇','أول مكسب','اكسب الكمبيوتر في إكس أو',xo.w>=1],
+  ['❌','ملك إكس أو','اكسب 10 مرات في إكس أو',xo.w>=10],
+  ['🔥','سلسلة نار','5 مكاسب ورا بعض في إكس أو',xo.best>=5],
+  ['🐍','ثعبان جامد','اجمع 20 نقطة في الثعبان',snake>=20],
+  ['🧠','ذاكرة حديد','خلّص الذاكرة في 12 محاولة أو أقل',mem.moves!=null&&mem.moves<=12],
+  ['🔢','وصلت 2048','اوصل لمربع 2048',max2048>=2048],
+  ['💣','خبير ألغام','اكسب كاسحة الألغام 5 مرات',ms.wins>=5],
+  ['🏆','أستاذ السودوكو','حل سودوكو صعب',sdk.hard!=null],
+  ['🎯','قناص الأرقام','خمّن الرقم في 5 محاولات أو أقل',guess>0&&guess<=5],
+  ['✊','مبيتغلبش','5 مكاسب ورا بعض في حجرة ورقة مقص',rps.best>=5],
+  ['🐹','صياد الخلد','اضرب 25 خلد في جولة واحدة',mole>=25],
+  ['⚡','إيد برق','رد فعل 250 ملّي ثانية أو أسرع',react>0&&react<=250],
+  ['📚','موسوعة','العلامة الكاملة في سؤال وجواب (10 أسئلة أو أكتر)',bigPerfect],
+  ['🔤','أستاذ الكلمات','اكسب كلمة السر 10 مرات',words.wins>=10],
+  ['📅','ملتزم','العب تحدي النهارده 7 أيام ورا بعض',daily.best>=7]
+];
+$('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
+  `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
+const got=BADGES.filter(b=>b[3]).length;
+$('summary').innerHTML=`فتحت <b>${got}</b> من <b>${BADGES.length}</b> وسام`;
+say(got===0?'لسه مفتحتش أي وسام... يلا ابدأ بأي لعبة 😏'
+  :got===BADGES.length?'فتحت كل الأوسمة! 🤯 انت أسطورة عالم الألعاب'
+  :`فاضلك ${BADGES.length-got} وسام... تقدر تجمعهم كلهم؟ 🔥`);
+
+/* ===== كروت الأرقام ===== */
+const CARDS=[
+  ['❌⭕ إكس أو','xo',[['مكسب / خسارة / تعادل',`${xo.w} / ${xo.l} / ${xo.d}`],['أطول سلسلة مكاسب',xo.best]]],
+  ['🐍 الثعبان','snake',[['أعلى نتيجة',snake||'-']]],
+  ['🧠 الذاكرة','memory',[['أقل محاولات',mem.moves??'-'],['أسرع وقت',t(mem.time)]]],
+  ['🔢 2048','2048',[['أعلى نتيجة',b2048||'-'],['أكبر مربع',max2048||'-']]],
+  ['💣 كاسحة الألغام','minesweeper',[['مرات المكسب',`${ms.wins} من ${ms.games}`],['أسرع وقت',t(ms.best)]]],
+  ['🧩 سودوكو','sudoku',[['سهل',t(sdk.easy)],['متوسط',t(sdk.medium)],['صعب',t(sdk.hard)]]],
+  ['🎯 تخمين الرقم','guess',[['أقل محاولات',guess||'-']]],
+  ['✊ حجرة ورقة مقص','rps',[['انت / الكمبيوتر / تعادل',`${rps.me} / ${rps.cpu} / ${rps.dr}`],['أطول سلسلة مكاسب',rps.best]]],
+  ['🐹 ضرب الخلد','mole',[['أعلى نتيجة',mole||'-']]],
+  ['⚡ سرعة رد الفعل','reaction',[['أحسن وقت',react?react+' ms':'-'],['متوسط آخر 5',avg]]],
+  ['❓ سؤال وجواب','quiz',[['اختيارات لعبتها',Object.keys(quiz).length],['مرات العلامة الكاملة',perfect.length]]],
+  ['🔤 كلمة السر','words',[['لعبت / كسبت',`${words.played} / ${words.wins}`],['أطول سلسلة مكاسب',words.best]]],
+  ['📅 تحدي النهارده','daily',[['أيام لعبتها',Object.keys(daily.days).length],['أطول سلسلة أيام',daily.best]]]
+];
+$('cards').innerHTML=CARDS.map(([title,file,rows])=>
+  `<div class="scard"><h3><a href="${file}.html" style="color:inherit;text-decoration:none">${title}</a></h3>`+
+  rows.map(([l,v])=>`<p>${l}: <b>${v}</b></p>`).join('')+`</div>`).join('');
+
+/* ===== مسح البيانات ===== */
+function wipe(){
+  KEYS.forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+  location.reload();
+}
+</script>
+</body>
+</html>

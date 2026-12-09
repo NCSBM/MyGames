@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحدي النهارده | عالم الألعاب</title>
+<meta name="description" content="تحدي يومي جديد: 5 أسئلة معلومات عامة كل يوم، نفس الأسئلة لكل الناس. حافظ على سلسلة أيامك وشارك نتيجتك مع صحابك.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>📅 تحدي النهارده</h1>
+  <div class="stats" id="stats"></div>
+  <div class="qbox">
+    <div class="status" id="qnum"></div>
+    <div class="taunt" id="taunt"></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="opts"></div>
+    <div class="big" id="grid" style="font-size:2rem"></div>
+    <button class="btn" id="next" onclick="nextQ()" style="display:none">السؤال اللي بعده ⬅️</button>
+  </div>
+  <div class="countdown" id="cd" style="display:none">التحدي الجاي بعد: <b id="cdT"></b></div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل يوم فيه <b>5 أسئلة جديدة</b>: 2 سهل، و2 متوسط، و1 صعب.</li>
+      <li>كل الناس بتجاوب على نفس الأسئلة في نفس اليوم، فقارن نتيجتك بصحابك.</li>
+      <li>عندك محاولة واحدة بس في اليوم، والتحدي الجديد بيبدأ الساعة 12 بالليل.</li>
+      <li>لو لعبت كل يوم <b>سلسلة أيامك</b> بتزيد، ولو فوّت يوم بتبدأ من الأول.</li>
+      <li>شارك نتيجتك بالمربعات 🟩🟥 من غير ما تحرق الإجابات على صحابك.</li>
+    </ul>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="common.js"></script>
+<script src="questions.js"></script>
+<script>
+const KEY=today();
+const now0=new Date(), YEST=today(new Date(now0.getFullYear(),now0.getMonth(),now0.getDate()-1));
+const R=seeded(dateSeed(KEY));
+const byD=d=>QUESTIONS.filter(q=>q[1]===d);
+const qs=[...shuffle(byD(1),R).slice(0,2),...shuffle(byD(2),R).slice(0,2),...shuffle(byD(3),R).slice(0,1)];
+let D=store.get('daily',{days:{},streak:0,best:0,last:null});
+let qi=0, score=0, answered=false, res=[];
+
+function curStreak(){ return (D.last===KEY||D.last===YEST)?D.streak:0; }
+function showStats(){
+  $('stats').innerHTML=`سلسلة الأيام: <b>${curStreak()}</b> 🔥 | الأطول: <b>${D.best}</b> | أيام لعبتها: <b>${Object.keys(D.days).length}</b>`;
+}
+function show(){
+  answered=false; const q=qs[qi];
+  $('qnum').textContent=`سؤال ${qi+1} من 5 | النقط: ${score}`;
+  $('qtext').textContent=q[2];
+  $('opts').innerHTML='';
+  shuffle(q.slice(3)).forEach(o=>{
+    const b=document.createElement('button'); b.className='qopt'; b.textContent=o;
+    b.onclick=()=>answer(b,o===q[3]); $('opts').appendChild(b);
+  });
+  $('next').style.display='none';
+}
+function answer(b,ok){
+  if(answered) return; answered=true;
+  if(ok){ score++; b.classList.add('right'); sfx('ok'); say(pick(['صح! 👏','برافو! ✅','مظبوط! 🔥'])); }
+  else {
+    b.classList.add('wrong'); sfx('bad'); say(pick(['غلط... ركز 😅','لا مش دي 🙈','معلش، اللي جاي ليك 💪']));
+    [...$('opts').children].find(x=>x.textContent===qs[qi][3]).classList.add('right');
+  }
+  res.push(ok?'🟩':'🟥'); $('grid').textContent=res.join('');
+  $('next').textContent=qi===4?'شوف النتيجة 🏁':'السؤال اللي بعده ⬅️';
+  $('next').style.display='inline-block';
+}
+function nextQ(){ qi++; if(qi<5) show(); else finish(); }
+function shareText(s,g){ return `📅 تحدي النهارده في عالم الألعاب (${KEY})\nجبت ${s} من 5 ${g}\nسلسلة أيامي: ${curStreak()} 🔥 تقدر تغلبني؟`; }
+function finish(){
+  const g=res.join('');
+  D.days[KEY]={s:score,g:g};
+  D.streak = D.last===YEST ? D.streak+1 : 1;
+  D.last=KEY; if(D.streak>D.best) D.best=D.streak;
+  store.set('daily',D);
+  let m = score===5 ? '5 من 5! 🤯 انت جامد النهارده... استنانا بكرة 😏'
+        : score>=3 ? 'كويس! بكرة تقدر تجيب العلامة الكاملة 💪'
+        : 'المرة الجاية حظك هيبقى أحسن 🍀 استنى تحدي بكرة';
+  if(D.streak>1) m+=` | سلسلة ${D.streak} أيام ورا بعض 🔥 متقطعهاش!`;
+  done(); say(m);
+  gameOver(score>=3?'win':'lose', shareText(score,g));
+}
+function done(){
+  const r=D.days[KEY];
+  $('qnum').textContent='';
+  $('qtext').textContent=`خلصت تحدي النهارده: ${r.s} من 5`;
+  $('opts').innerHTML=''; $('next').style.display='none';
+  $('grid').textContent=r.g;
+  showStats(); countdown();
+}
+function countdown(){
+  $('cd').style.display='block';
+  const tick=()=>{
+    const n=new Date(), next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);
+    const s=Math.max(0,Math.floor((next-n)/1000));
+    if(s===0){ location.reload(); return; }
+    $('cdT').textContent=[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).padStart(2,'0')).join(':');
+  };
+  tick(); setInterval(tick,1000);
+}
+showStats();
+if(D.days[KEY]){
+  done(); say('لعبت تحدي النهارده خلاص 👌 رجعلنا بكرة لتحدي جديد');
+  share(shareText(D.days[KEY].s,D.days[KEY].g));
+} else {
+  show();
+  say(curStreak()?`سلسلة أيامك ${curStreak()} 🔥 متقطعهاش النهارده!`:'5 أسئلة بس... يلا نشوف 💪');
+}
+</script>
+</body>
+</html>

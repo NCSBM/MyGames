@@ -89,6 +89,7 @@ function finish(){
   if(B.time==null || secs<B.time){ if(B.time!=null) m+=' ⏱️ وكمان كسرت أسرع وقت!'; B.time=secs; }
   store.set('memBest',B); upd();
   say(`🎉 خلصتها في ${moves} محاولة و${fmt(secs)}. ${m}`);
+  gameOver('win', `خلصت لعبة الذاكرة في ${moves} محاولة و${fmt(secs)} 🧠 تقدر تغلبني؟`);
 }
 resetMemory();
 welcome(B.moves,`أقل محاولات ليك ${B.moves}`,'ركز كويس... الكروت مش هتستناك 🧠');

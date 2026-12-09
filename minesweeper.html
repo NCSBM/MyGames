@@ -102,7 +102,8 @@ function click(i){
     over=true; c.boom=true; stopTimer();
     cells.forEach(x=>{ if(x.mine) x.rev=true; });
     S.games++; store.set('msStats',S); showStats();
-    draw(); msg('💥 بوم! خسرت'); say(pick(MSG.lose)); return;
+    draw(); msg('💥 بوم! خسرت'); say(pick(MSG.lose));
+    gameOver('lose', `كسبت ${S.wins} مرة في كاسحة الألغام 💣 تقدر تعمل أحسن مني؟`); return;
   }
   reveal(i); draw();
   if(revealed===R*C-M){
@@ -113,6 +114,7 @@ function click(i){
     if(r.rec) S.best=secs;
     store.set('msStats',S); showStats();
     updFlags(); draw(); msg(`🎉 مبروك! كسبت في ${fmt(secs)}`); say(r.msg);
+    gameOver('win', `كسبت كاسحة الألغام في ${fmt(secs)} 💣 تقدر تغلبني؟`);
   }
 }
 function flagsLeft(){ return M-cells.filter(c=>c.flag).length; }

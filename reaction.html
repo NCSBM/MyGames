@@ -56,6 +56,7 @@ box.addEventListener('pointerdown',()=>{
   if(state==='wait'){
     clearTimeout(timer); state='early';
     set('#b45309','دوس عشان تحاول تاني'); say(pick(EARLY));
+    sfx('lose');
   } else if(state==='go'){
     const ms=Math.round(performance.now()-t0); state='result';
     $('last').textContent=ms+' ms';
@@ -63,6 +64,7 @@ box.addEventListener('pointerdown',()=>{
     const r=judge(ms,best||null,false,'ملّي ثانية');
     if(r.rec){ best=ms; store.set('bestReaction',best); }
     say(r.msg); upd();
+    gameOver(r.rec?'win':'draw', `رد فعلي ${ms} ملّي ثانية ⚡ تقدر تبقى أسرع مني؟`);
     set('','⏱️ '+ms+' ملّي ثانية، دوس عشان تحاول تاني');
   } else {
     state='wait'; say(''); set('#991b1b','استنى اللون الأخضر...');

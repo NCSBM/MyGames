@@ -70,6 +70,7 @@ function guess(){
     if(r.rec){ best=tries; store.set('bestGuess',best); }
     msg(`🎉 صح! الرقم هو ${target}، وخمنته في ${tries} محاولة`);
     say(r.msg);
+    gameOver('win', `خمنت الرقم السري في ${tries} محاولات بس 🎯 تقدر تغلبني؟`);
   } else {
     msg(v<target ? `⬆️ الرقم السري أكبر من ${v}` : `⬇️ الرقم السري أصغر من ${v}`);
     if(best && tries===best) say('خلي بالك... كده عديت رقمك القياسي 😬');
