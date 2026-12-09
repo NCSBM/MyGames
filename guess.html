@@ -55,7 +55,7 @@ function upd(){
   $('hist').textContent=guesses.length?'تخميناتك: '+guesses.join(' ، '):'';
 }
 function newGame(){
-  target=Math.floor(Math.random()*100)+1; tries=0; done=false; guesses=[];
+  target=Math.floor(RND()*100)+1; tries=0; done=false; guesses=[];
   inp.value=''; msg('خمّن رقم من 1 لـ 100'); say(''); upd();
 }
 function guess(){
@@ -71,6 +71,7 @@ function guess(){
     msg(`🎉 صح! الرقم هو ${target}، وخمنته في ${tries} محاولة`);
     say(r.msg);
     gameOver('win', `خمنت الرقم السري في ${tries} محاولات بس 🎯 تقدر تغلبني؟`);
+    roomFinish(tries, `${tries} محاولة`);
   } else {
     msg(v<target ? `⬆️ الرقم السري أكبر من ${v}` : `⬇️ الرقم السري أصغر من ${v}`);
     if(best && tries===best) say('خلي بالك... كده عديت رقمك القياسي 😬');

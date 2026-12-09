@@ -174,9 +174,13 @@ function finish(){
   const link=location.href.split(/[?#]/)[0]+`?c=${seed}&cat=${sel.cat}&d=${sel.diff}&n=${sel.count}&s=${score}`;
   gameOver(ratio>=.5?'win':'lose',
     `جبت ${score} من ${n} في سؤال وجواب ❓ (${CATS[sel.cat]} · ${DIFFS[sel.diff]})\nدوس على اللينك وجاوب على نفس الأسئلة بالظبط... تقدر تغلبني؟`, link);
+  roomFinish(score, `${score} من ${n}`);
 }
 $('qcount').textContent=`عندنا ${QUESTIONS.length} سؤال في 10 فئات. اختار وابدأ!`;
-renderSetup();
+if(ROOM){
+  sel={cat:own(CATS,ROOM.cat)?ROOM.cat:'all', diff:own(DIFFS,ROOM.diff)?ROOM.diff:0, count:own(COUNTS,ROOM.n)?ROOM.n:10};
+  start(ROOM.seed);
+} else renderSetup();
 </script>
 </body>
 </html>

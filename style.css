@@ -167,3 +167,30 @@ canvas{background:#020617;border-radius:12px;border:2px solid #334155;width:100%
 .me svg{width:26px;height:26px;display:block}
 @media (max-width:480px){ .chars{grid-template-columns:repeat(3,1fr)} .m-face{width:54px;height:54px} }
 @media (prefers-reduced-motion:reduce){ .mascot .m-face{animation:none!important} }
+
+/* ===== العب مع صحابك ===== */
+.room-box{max-width:420px;margin:16px auto;display:flex;flex-direction:column;gap:10px;align-items:center}
+.or{color:var(--muted)}
+.room-code{font-size:1.1rem;margin:8px 0}
+.room-code b{color:var(--accent);font-size:1.6rem;letter-spacing:4px;direction:ltr;display:inline-block}
+.btn.sm{padding:6px 12px;font-size:.9rem;margin-top:6px}
+.plist{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.pchip{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid transparent;border-radius:20px;padding:3px 12px 3px 4px;font-size:.9rem}
+.pchip.me-chip{border-color:var(--accent)}
+.pchip b{color:var(--accent);font-size:.8rem}
+.pchip svg,.lp svg{width:30px;height:30px;flex:none}
+.reacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.reacts .opt{padding:4px 10px}
+.countdown-big{font-size:3rem;font-weight:bold;color:var(--accent);min-height:1.3em}
+.live{max-width:560px;margin:8px auto}
+.lp{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:6px 10px;margin:4px 0;text-align:right}
+.lp span{flex:1}
+.lp b{font-size:.9rem;color:var(--muted);font-weight:normal}
+#frame{width:100%;height:78vh;min-height:520px;border:2px solid #334155;border-radius:12px;background:var(--bg);display:none}
+.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-150%);background:var(--card);border:2px solid var(--accent);border-radius:12px;padding:8px 16px;z-index:200;transition:transform .3s;font-weight:bold;max-width:90vw}
+.toast.show{transform:translate(-50%,0)}
+/* اللعبة وهي جوه الأوضة: من غير هيدر ولا زراير لعبة جديدة */
+.in-room header,.in-room footer,.in-room .others,.in-room .howto,.in-room .ad-slot,.in-room #shareBtn,
+.in-room button[onclick^="new"],.in-room button[onclick^="reset"],.in-room #again,.in-room #change{display:none!important}
+.in-room .layout{display:block;padding:0}
+.in-room main{padding-top:6px}

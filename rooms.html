@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>العب مع صحابك | عالم الألعاب</title>
+<meta name="description" content="اعمل أوضة وابعت الكود لصحابك، والعبوا نفس اللعبة في نفس الوقت: اللي يخلص الأول يكسب. ومعاكم مايك وإيموجي.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header></header>
+<main>
+  <h1>👥 العب مع صحابك</h1>
+  <div class="taunt" id="taunt"></div>
+
+  <section id="roomBar" style="display:none">
+    <div class="room-code">كود الأوضة: <b id="codeShow"></b>
+      <button class="btn alt sm" onclick="shareRoom()">📤 ابعت الكود لصحابك</button></div>
+    <div>
+      <button class="btn alt sm" id="micBtn" onclick="toggleVoice()">🎤 شغّل المايك</button>
+      <button class="btn alt sm" id="spkBtn" onclick="toggleSpk()">🔈 صوت صحابك شغال</button>
+      <button class="btn alt sm" id="stopV" onclick="stopVoice()" style="display:none">✖️ اقفل الصوت</button>
+    </div>
+    <div class="reacts" id="reacts"></div>
+    <div class="plist" id="plist"></div>
+  </section>
+
+  <section id="home">
+    <div class="room-box">
+      <button class="btn" onclick="createRoom()">➕ اعمل أوضة جديدة</button>
+      <div class="or">أو ادخل أوضة صاحبك</div>
+      <input id="codeIn" class="num" maxlength="5" placeholder="الكود" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;direction:ltr">
+      <button class="btn alt" onclick="joinRoom()">ادخل الأوضة</button>
+      <div class="pick-err" id="err"></div>
+    </div>
+  </section>
+
+  <section id="lobby" style="display:none">
+    <h3>اللعبة</h3>
+    <div class="opts" id="gameGrid" style="justify-content:center"></div>
+    <h3 style="margin-top:12px">الصعوبة <small class="stats">(في سؤال وجواب والسودوكو)</small></h3>
+    <div class="opts" id="lvlGrid" style="justify-content:center"></div>
+    <button class="btn" id="startBtn" onclick="startGame()">ابدأ الجولة 🚀</button>
+    <p class="stats" id="waitHost">استنى صاحب الأوضة 👑 يختار اللعبة ويبدأ ⏳</p>
+    <button class="linkbtn" onclick="leaveRoom()">🚪 اخرج من الأوضة</button>
+  </section>
+
+  <section id="stage" style="display:none">
+    <div class="countdown-big" id="cdBig"></div>
+    <div class="live" id="live"></div>
+    <iframe id="frame" title="اللعبة"></iframe>
+    <button class="btn alt sm" id="endBtn" onclick="finalize()">⏹️ إنهاء الجولة</button>
+  </section>
+
+  <section id="results" style="display:none">
+    <h2>🏁 نتيجة الجولة</h2>
+    <div class="live" id="rankList"></div>
+    <div id="hostNext">
+      <button class="btn" onclick="startGame()">🔁 جولة تانية</button>
+      <button class="btn alt" onclick="toLobby()">🎮 اختار لعبة تانية</button>
+    </div>
+    <p class="stats" id="waitNext">استنى صاحب الأوضة 👑 يبدأ الجولة الجاية ⏳</p>
+    <button class="linkbtn" onclick="leaveRoom()">🚪 اخرج من الأوضة</button>
+  </section>
+
+  <section class="howto">
+    <h2>إزاي تلعب مع صحابك</h2>
+    <ul>
+      <li>دوس <b>"اعمل أوضة جديدة"</b> وابعت الكود أو اللينك لصحابك. الأوضة بتاخد لحد 8 لاعبين.</li>
+      <li>صاحب الأوضة 👑 بيختار اللعبة والصعوبة ويبدأ، والكل بيلعب <b>نفس الجولة بالظبط</b> في نفس الوقت.</li>
+      <li><b>اللي يخلص الأول يكسب.</b> وفي سؤال وجواب اللي يجاوب صح أكتر يكسب، ولو اتعادلوا يكسب الأسرع.</li>
+      <li>الأول بياخد 3 نقط، والتاني 2، والتالت 1، والنقط بتتجمع طول ما الأوضة مفتوحة.</li>
+      <li>دوس 🎤 عشان تتكلم مع صحابك، وتقدر تكتم نفسك أو تكتمهم في أي وقت.</li>
+      <li>الأوضة بتتقفل وبتتمسح أول ما صاحبها يخرج.</li>
+      <li>ابعت الكود للناس اللي تعرفهم بس، لأن أي حد معاه الكود يقدر يدخل.</li>
+    </ul>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<footer></footer>
+<script src="common.js"></script>
+<script>
+/* لو room.js محملش (مفيش نت أو الملفات مفتوحة بدبل كليك) الزراير تقول السبب بدل ما متعملش حاجة */
+window.createRoom=window.joinRoom=function(){ $('err').textContent='الأوض محتاجة نت، والموقع لازم يكون مفتوح من رابط https 🌐'; };
+</script>
+<script type="module" src="room.js"></script>
+</body>
+</html>

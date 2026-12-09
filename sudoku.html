@@ -52,7 +52,7 @@ const LV={38:['easy','سهل'],46:['medium','متوسط'],52:['hard','صعب']};
 let inputs=[], lv='easy', lvName='سهل', tick=null, t0=0, secs=0, solved=false;
 let B=store.get('sdkBest',{});
 const msg=t=>$('msg').textContent=t;
-const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(RND()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 
 function showStats(){
   const t=k=>B[k]==null?'-':fmt(B[k]);
@@ -112,9 +112,10 @@ function check(){
     showStats();
     msg(`🎉 برافو! حليتها في ${fmt(secs)}`); say(r.msg);
     gameOver('win', `حليت سودوكو ${lvName} في ${fmt(secs)} 🧩 تقدر تغلبني؟`);
+    roomFinish(secs, `حلّها`);
   } else msg(bad?'فيه رقم متكرر ❌':'املا الخانات الفاضية');
 }
-showStats(); newGame(38);
+showStats(); newGame(ROOM && LV[ROOM.lvl] ? ROOM.lvl : 38);
 </script>
 </body>
 </html>

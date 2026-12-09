@@ -53,7 +53,7 @@ function upd(){
 function resetMemory(){
   clearTimeout(flipTimer); clearInterval(tick); tick=null; secs=0;
   const deck=[...emojis,...emojis];
-  for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
+  for(let i=deck.length-1;i>0;i--){ const j=Math.floor(RND()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
   first=null; lock=false; moves=0; matched=0;
   const b=$('memBoard'); b.innerHTML='';
   deck.forEach(em=>{
@@ -90,6 +90,7 @@ function finish(){
   store.set('memBest',B); upd();
   say(`🎉 خلصتها في ${moves} محاولة و${fmt(secs)}. ${m}`);
   gameOver('win', `خلصت لعبة الذاكرة في ${moves} محاولة و${fmt(secs)} 🧠 تقدر تغلبني؟`);
+  roomFinish(secs, `${moves} محاولة`);
 }
 resetMemory();
 welcome(B.moves,`أقل محاولات ليك ${B.moves}`,'ركز كويس... الكروت مش هتستناك 🧠');

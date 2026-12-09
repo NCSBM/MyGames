@@ -18,6 +18,12 @@ function seeded(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a
 function shuffle(arr,rnd){ rnd=rnd||Math.random; for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
 function today(d){ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function dateSeed(k){ return +k.replace(/-/g,''); }
+/* ===== وضع الأوضة: اللعبة شغالة جوه rooms.html ===== */
+const RQ=new URLSearchParams(location.search);
+const ROOM=RQ.has('room')?{seed:+RQ.get('seed')||1,cat:RQ.get('cat')||'all',diff:+RQ.get('d')||0,n:+RQ.get('n')||10,lvl:+RQ.get('lvl')||38}:null;
+const RND=ROOM?seeded(ROOM.seed):Math.random;   /* نفس الأرقام العشوائية عند كل اللي في الأوضة */
+function roomFinish(score,label){ if(ROOM && window.parent!==window) parent.postMessage({type:'gw-finish',score:score,label:label},'/'); }
+if(ROOM) document.body.classList.add('in-room');
 
 /* ===== زيكو: شخصية الموقع ===== */
 const MASCOT='زيكو';
@@ -84,9 +90,9 @@ const MONKEY=`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria
 /* ===== اللاعب: لمرة واحدة بس (بيتمسح لما الصفحة تتقفل) ===== */
 let PLAYER=null;
 try{ PLAYER=JSON.parse(sessionStorage.getItem('player')||'null'); }catch(e){}
-if(PLAYER && (!CHARS[PLAYER.c] || typeof PLAYER.name!=='string')) PLAYER=null;
+if(PLAYER && (!Object.prototype.hasOwnProperty.call(CHARS,PLAYER.c) || typeof PLAYER.name!=='string')) PLAYER=null;
 function savePlayer(p){ PLAYER=p; try{ sessionStorage.setItem('player',JSON.stringify(p)); }catch(e){} }
-function avatar(id){ return CHARS[id]?CHARS[id][1]:''; }
+function avatar(id){ return Object.prototype.hasOwnProperty.call(CHARS,id)?CHARS[id][1]:''; }
 
 /* ===== زيكو بيتكلم ===== */
 function say(t,mood){
@@ -222,7 +228,7 @@ function openPicker(){
 }
 
 /* ===== الهيدر والفوتر ===== */
-const LINKS=[['index.html','كل الألعاب'],['daily.html','📅 تحدي النهارده'],['stats.html','🏅 إنجازاتي'],['about.html','من نحن'],['contact.html','تواصل معنا']];
+const LINKS=[['index.html','كل الألعاب'],['rooms.html','👥 العب مع صحابك'],['daily.html','📅 تحدي النهارده'],['stats.html','🏅 إنجازاتي'],['about.html','من نحن'],['contact.html','تواصل معنا']];
 (function(){
   const h=document.querySelector('header'), f=document.querySelector('footer');
   if(h && !h.children.length) h.innerHTML='<a href="index.html" class="logo">🎮 عالم الألعاب</a><nav></nav>';
@@ -277,7 +283,7 @@ const LINKS=[['index.html','كل الألعاب'],['daily.html','📅 تحدي �
 })();
 
 /* ===== أول زيارة: اختار شخصيتك ===== */
-if(!PLAYER && !['about','contact','privacy','terms','404'].includes(PAGE)) openPicker();
+if(!PLAYER && !ROOM && !['about','contact','privacy','terms','404'].includes(PAGE)) openPicker();
 
 /* ===== لو اللاعب سكت 30 ثانية، زيكو يناديه ===== */
 let idleT=null;

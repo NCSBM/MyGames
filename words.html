@@ -129,10 +129,12 @@ function end(won){
   store.set('wordsStats',S); showStats(); say(m);
   const grid=results.map(r=>r.map(s=>({g:'🟩',y:'🟧',x:'⬜'})[s]).join('')).join('\n');
   gameOver(won?'win':'lose', `🔤 كلمة السر في عالم الألعاب: ${won?row:'X'}/6\n${grid}\nتقدر تحلها أسرع مني؟`);
+  roomFinish(won?row:null, won?`في ${row} محاولات`:'❌ محلّهاش');
 }
 function newGame(){
   const last=store.get('wordsLast','');
-  do{ ans=pick(LIST); }while(LIST.length>1 && ans===last);
+  if(ROOM) ans=LIST[Math.floor(RND()*LIST.length)];
+  else do{ ans=pick(LIST); }while(LIST.length>1 && ans===last);
   store.set('wordsLast',ans);
   row=0; cur=[]; over=false; keyState={}; results=[];
   build(); hideShare(); say('');

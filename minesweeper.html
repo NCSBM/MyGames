@@ -73,7 +73,7 @@ function nbrs(i){
 function plant(safe){
   const ban=new Set([safe,...nbrs(safe)]); let p=0;
   while(p<M){
-    const i=Math.floor(Math.random()*R*C);
+    const i=Math.floor(RND()*R*C);
     if(ban.has(i) || cells[i].mine) continue;
     cells[i].mine=true; p++;
   }
@@ -103,7 +103,7 @@ function click(i){
     cells.forEach(x=>{ if(x.mine) x.rev=true; });
     S.games++; store.set('msStats',S); showStats();
     draw(); msg('💥 بوم! خسرت'); say(pick(MSG.lose));
-    gameOver('lose', `كسبت ${S.wins} مرة في كاسحة الألغام 💣 تقدر تعمل أحسن مني؟`); return;
+    gameOver('lose', `كسبت ${S.wins} مرة في كاسحة الألغام 💣 تقدر تعمل أحسن مني؟`); roomFinish(null,'💥 داس على لغم'); return;
   }
   reveal(i); draw();
   if(revealed===R*C-M){
@@ -115,6 +115,7 @@ function click(i){
     store.set('msStats',S); showStats();
     updFlags(); draw(); msg(`🎉 مبروك! كسبت في ${fmt(secs)}`); say(r.msg);
     gameOver('win', `كسبت كاسحة الألغام في ${fmt(secs)} 💣 تقدر تغلبني؟`);
+    roomFinish(secs, `نضّف الألغام`);
   }
 }
 function flagsLeft(){ return M-cells.filter(c=>c.flag).length; }
@@ -143,6 +144,11 @@ function draw(){
   });
 }
 showStats(); newGame();
+if(ROOM){
+  const s=Math.floor(RND()*R*C); plant(s); started=true; t0=Date.now();
+  tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs); },1000);
+  reveal(s); draw();
+}
 welcome(S.best,`أسرع وقت ليك ${S.best==null?'':fmt(S.best)}`,'خلي بالك... فيه 10 ألغام مستخبيين 💣');
 </script>
 </body>
