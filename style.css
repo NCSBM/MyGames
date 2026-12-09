@@ -138,3 +138,32 @@ canvas{background:#020617;border-radius:12px;border:2px solid #334155;width:100%
 .badge p{color:var(--muted);font-size:.82rem}
 .badge.locked{border-color:#334155;opacity:.45;filter:grayscale(1)}
 .confirm{background:#3f1d1d;border:2px solid #b91c1c;border-radius:12px;padding:16px;max-width:480px;margin:14px auto;display:none}
+
+/* ===== زيكو (شخصية الموقع) ===== */
+.mascot{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px auto;min-height:70px}
+.m-face{width:64px;height:64px;flex:none;cursor:pointer}
+.m-face svg{width:100%;height:100%;display:block}
+.taunt.bubble{background:var(--card);border:2px solid var(--accent);border-radius:14px;padding:10px 14px;color:var(--text);font-weight:normal;text-align:right;position:relative;margin:0;max-width:460px;min-height:0}
+.taunt.bubble::after{content:'';position:absolute;right:-9px;top:50%;transform:translateY(-50%);border:8px solid transparent;border-left-color:var(--accent);border-right:0}
+.taunt.bubble:empty{display:none}
+.mascot.bounce .m-face{animation:mbounce .6s}
+.mascot.sad .m-face{animation:msad .8s}
+@keyframes mbounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+@keyframes msad{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.mascot.float{position:fixed;bottom:14px;left:14px;z-index:50;margin:0;max-width:min(380px,92vw);justify-content:flex-start}
+.mascot.float .bubble{display:none}
+.mascot.float.show .bubble:not(:empty){display:block}
+/* ===== اختيار الشخصية ===== */
+.pick-ov{position:fixed;inset:0;background:rgba(2,6,23,.88);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.pick-box{background:var(--bg);border:2px solid var(--accent);border-radius:18px;padding:20px;max-width:560px;width:100%;text-align:center;max-height:95vh;overflow:auto}
+.pick-box h2{color:var(--accent);margin:6px 0}
+.chars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.char{background:var(--card);border:2px solid transparent;border-radius:12px;padding:6px 4px;cursor:pointer;color:var(--text);font-family:inherit;font-size:.85rem}
+.char svg{width:100%;max-width:64px;display:block;margin:0 auto 4px}
+.char.sel{border-color:var(--accent);background:#3b2f12}
+.pick-err{color:#f87171;min-height:1.4em;font-size:.9rem;margin-top:6px}
+.linkbtn{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-family:inherit;margin-top:10px;font-size:.95rem}
+.me{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid #334155;border-radius:20px;padding:2px 10px 2px 4px;cursor:pointer;color:var(--text);font-family:inherit;font-size:.9rem}
+.me svg{width:26px;height:26px;display:block}
+@media (max-width:480px){ .chars{grid-template-columns:repeat(3,1fr)} .m-face{width:54px;height:54px} }
+@media (prefers-reduced-motion:reduce){ .mascot .m-face{animation:none!important} }
