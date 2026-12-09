@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>إكس أو ضد الكمبيوتر | عالم الألعاب</title>
-<meta name="description" content="العب إكس أو (تيك تاك تو) ضد الكمبيوتر أونلاين ببلاش. هل تقدر تكسبه؟">
+<meta name="description" content="العب إكس أو (تيك تاك تو) ضد الكمبيوتر أونلاين ببلاش، وابني أطول سلسلة مكاسب. هل تقدر تكسبه؟">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <!-- Google Analytics: حط الكود هنا -->
@@ -14,9 +14,12 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>إكس أو</h1>
+  <div class="stats" id="stats"></div>
   <div class="status" id="xoStatus"></div>
+  <div class="taunt" id="taunt"></div>
   <div class="board" id="xoBoard"></div>
   <button class="btn" onclick="resetXO()">لعبة جديدة</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
@@ -27,25 +30,33 @@
       <li>دوس على أي مربع فاضي عشان تحط علامتك.</li>
       <li>أول واحد يكمّل ٣ علامات في صف أو عمود أو قُطر يكسب.</li>
       <li>لو اللوحة اتملت من غير ما حد يكسب تبقى تعادل.</li>
-      <li>نصيحة: الكمبيوتر بيقفل عليك، فحاول تعمل فرصتين للكسب في نفس الوقت!</li>
+      <li>كل مكسب ورا التاني بيزوّد <b>سلسلة المكاسب</b>، والخسارة بتصفّرها. حاول تكسر أطول سلسلة ليك!</li>
+      <li>نصيحة: الكمبيوتر بيقفل عليك، فحاول تعمل فرصتين للكسب في نفس الوقت.</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
 const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 let xo=[], xoOver=false, aiTimer=null;
-const xoStatus=t=>document.getElementById('xoStatus').textContent=t;
+let S=store.get('xoStats',{w:0,l:0,d:0,streak:0,best:0});
+const xoStatus=t=>$('xoStatus').textContent=t;
 
+function showStats(){
+  $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b><br>سلسلة المكاسب: <b>${S.streak}</b> | الأطول: <b>${S.best}</b>`;
+}
 function resetXO(){
-  clearTimeout(aiTimer); aiTimer=null;            // يلغي حركة الكمبيوتر القديمة
+  clearTimeout(aiTimer); aiTimer=null;
   xo=Array(9).fill(''); xoOver=false; renderXO(); xoStatus('دورك! انت X');
 }
 function renderXO(){
-  const b=document.getElementById('xoBoard'); b.innerHTML='';
+  const b=$('xoBoard'); b.innerHTML='';
   xo.forEach((v,i)=>{
     const c=document.createElement('div');
     c.className='cell '+(v==='X'?'x':v==='O'?'o':'');
@@ -61,11 +72,25 @@ function checkXO(){
   const w=winner(xo);
   if(!w) return false;
   xoOver=true;
-  xoStatus(w==='X'?'🎉 مبروك كسبت!':w==='O'?'😅 الكمبيوتر كسب':'🤝 تعادل');
+  if(w==='X'){
+    S.w++; S.streak++;
+    xoStatus('🎉 مبروك كسبت!');
+    if(S.streak>S.best){
+      S.best=S.streak;
+      say(S.best===1?'أول مكسب! 🎉 يلا نبني سلسلة':`🏆 أطول سلسلة مكاسب جديدة: ${S.best}! تقدر توصل لـ ${S.best+1}؟ 😏`);
+    } else say(pick(MSG.win)+` (السلسلة: ${S.streak})`);
+  } else if(w==='O'){
+    S.l++; const lost=S.streak; S.streak=0;
+    xoStatus('😅 الكمبيوتر كسب');
+    say(lost>=2?`ضاعت سلسلة ${lost} مكاسب 😱 ابدأ واحدة جديدة!`:pick(MSG.lose));
+  } else {
+    S.d++; xoStatus('🤝 تعادل'); say(pick(MSG.draw));
+  }
+  store.set('xoStats',S); showStats();
   return true;
 }
 function playXO(i){
-  if(xoOver || aiTimer || xo[i]) return;          // ممنوع تلعب وانت مستني الكمبيوتر
+  if(xoOver || aiTimer || xo[i]) return;
   xo[i]='X';
   if(checkXO()) return;
   xoStatus('الكمبيوتر بيفكر...');
@@ -87,7 +112,8 @@ function aiMove(){
   const pool=corners.length?corners:free;
   return pool[Math.floor(Math.random()*pool.length)];
 }
-resetXO();
+showStats(); resetXO();
+welcome(S.best,`أطول سلسلة مكاسب ليك ${S.best}`,'الكمبيوتر مستنيك... تقدر تكسبه؟ 😏');
 </script>
 </body>
 </html>

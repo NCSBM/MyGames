@@ -14,9 +14,11 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>الثعبان</h1>
   <div class="status">النقط: <b id="score">0</b> &nbsp;|&nbsp; أعلى نتيجة: <b id="best">0</b></div>
+  <div class="taunt" id="taunt"></div>
   <canvas id="snakeCanvas" width="400" height="400"></canvas>
   <div class="pad">
     <span></span><button onclick="setDir(0,-1)">⬆️</button><span></span>
@@ -32,25 +34,27 @@
       <li>على الموبايل: اسحب بصباعك على الشاشة أو استخدم الأزرار.</li>
       <li>كل ما تاكل تفاحة 🔴 بتاخد نقطة والثعبان بيطول.</li>
       <li>لو خبطت في الحيطة أو في جسم الثعبان تخسر.</li>
-      <li>لو خرجت من الصفحة اللعبة بتقف، ولما ترجع حرّك الثعبان عشان تكمل.</li>
-      <li>أعلى نتيجة ليك بتتحفظ على جهازك.</li>
+      <li>أعلى نتيجة ليك بتتحفظ، وحاول تكسرها كل مرة!</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
-const cv=document.getElementById('snakeCanvas'), ctx=cv.getContext('2d'), G=20, N=cv.width/G;
-let snake=[], dir={x:1,y:0}, nextDir=dir, food={x:0,y:0}, score=0, loop=null, best=0, paused=false;
-try{ best=+localStorage.getItem('snakeBest')||0; }catch(e){}
+const cv=$('snakeCanvas'), ctx=cv.getContext('2d'), G=20, N=cv.width/G;
+let snake=[], dir={x:1,y:0}, nextDir=dir, food={x:0,y:0}, score=0, loop=null, paused=false;
+let best=store.get('snakeBest',0), prevBest=0;
 
-function updScore(){ document.getElementById('score').textContent=score; document.getElementById('best').textContent=best; }
+function updScore(){ $('score').textContent=score; $('best').textContent=best; }
 function startSnake(){
   stopSnake(); paused=false;
   snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
-  dir={x:1,y:0}; nextDir=dir; score=0;
+  dir={x:1,y:0}; nextDir=dir; score=0; prevBest=best; say('');
   placeFood(); updScore(); drawSnake();
   loop=setInterval(stepSnake,120);
 }
@@ -63,12 +67,14 @@ function stepSnake(){
   dir=nextDir;
   const h={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
   if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){
-    stopSnake(); drawSnake(); overlay('خسرت! 💀 دوس ابدأ تاني'); return;
+    stopSnake(); drawSnake(); overlay('خسرت! 💀 دوس ابدأ تاني');
+    say(judge(score,prevBest||null,true,'نقطة').msg);
+    return;
   }
   snake.unshift(h);
   if(h.x===food.x && h.y===food.y){
     score++;
-    if(score>best){ best=score; try{ localStorage.setItem('snakeBest',best); }catch(e){} }
+    if(score>best){ best=score; store.set('snakeBest',best); }
     updScore(); placeFood();
   } else snake.pop();
   drawSnake();
@@ -90,15 +96,15 @@ function setDir(x,y){
   nextDir={x,y};
   if(paused){ paused=false; loop=setInterval(stepSnake,120); }   // يكمل بعد الإيقاف
 }
-// الأسهم بتتقفل بس واللعبة شغالة، عشان الصفحة تفضل تنزل بالأسهم عادي
+// لو اللاعب قلب على تابة تانية، اللعبة تقف لوحدها
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && loop){ stopSnake(); paused=true; drawSnake(); overlay('⏸️ متوقفة، حرّك عشان تكمل'); }
+});
+// الأسهم بتتقفل بس واللعبة شغالة
 document.addEventListener('keydown',e=>{
   if(!loop && !paused) return;
   const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
   if(k){ e.preventDefault(); setDir(...k); }
-});
-// لو اللاعب قلب على تابة تانية، اللعبة تقف لوحدها
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden && loop){ stopSnake(); paused=true; drawSnake(); overlay('⏸️ متوقفة، حرّك عشان تكمل'); }
 });
 let tx=0, ty=0;
 cv.addEventListener('touchstart',e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; },{passive:true});
@@ -109,6 +115,7 @@ cv.addEventListener('touchend',e=>{
 });
 updScore();
 ctx.fillStyle='#020617'; ctx.fillRect(0,0,cv.width,cv.height); overlay('دوس "ابدأ" عشان تلعب');
+welcome(best,`رقمك القياسي ${best} نقطة`,'يلا نشوف هتجيب كام 🐍');
 </script>
 </body>
 </html>

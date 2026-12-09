@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>حجرة ورقة مقص | عالم الألعاب</title>
-<meta name="description" content="العب حجرة ورقة مقص ضد الكمبيوتر أونلاين ببلاش، وشوف مين هيكسب أكتر.">
+<meta name="description" content="العب حجرة ورقة مقص ضد الكمبيوتر أونلاين ببلاش، وابني أطول سلسلة مكاسب.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <!-- Google Analytics: حط الكود هنا -->
@@ -14,11 +14,14 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>حجرة ورقة مقص</h1>
   <div class="status">انت: <b id="me">0</b> &nbsp;|&nbsp; تعادل: <b id="dr">0</b> &nbsp;|&nbsp; الكمبيوتر: <b id="cpu">0</b></div>
+  <div class="stats">سلسلة المكاسب: <b id="streak">0</b> | الأطول: <b id="bestS">0</b></div>
   <div class="big" id="vs">❔ ضد ❔</div>
   <div class="status" id="msg">اختار حركتك</div>
+  <div class="taunt" id="taunt"></div>
   <div class="choices">
     <button class="choice" onclick="play('rock')" title="حجرة">✊</button>
     <button class="choice" onclick="play('paper')" title="ورقة">✋</button>
@@ -33,41 +36,56 @@
       <li><b>الحجرة</b> بتكسر المقص.</li>
       <li><b>المقص</b> بيقص الورقة.</li>
       <li><b>الورقة</b> بتغطي الحجرة.</li>
-      <li>لو اخترتوا نفس الحاجة تبقى تعادل. العب كذا جولة وشوف مين يكسب أكتر!</li>
+      <li>لو اخترتوا نفس الحاجة تبقى تعادل.</li>
+      <li>النتيجة بتتحفظ، وكل مكسب ورا التاني بيبني <b>سلسلة مكاسب</b>. حاول تكسر أطول سلسلة ليك!</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
 const icons={rock:'✊',paper:'✋',scissors:'✌️'};
 const names={rock:'حجرة',paper:'ورقة',scissors:'مقص'};
 const beats={rock:'scissors',paper:'rock',scissors:'paper'};
-let me=0, cpu=0, dr=0;
+let S=store.get('rpsStats',{me:0,cpu:0,dr:0,streak:0,best:0});
 
 function upd(){
-  document.getElementById('me').textContent=me;
-  document.getElementById('cpu').textContent=cpu;
-  document.getElementById('dr').textContent=dr;
+  $('me').textContent=S.me; $('cpu').textContent=S.cpu; $('dr').textContent=S.dr;
+  $('streak').textContent=S.streak; $('bestS').textContent=S.best;
 }
 function play(p){
   const keys=Object.keys(icons);
   const c=keys[Math.floor(Math.random()*3)];
   let r;
-  if(p===c){ dr++; r='🤝 تعادل'; }
-  else if(beats[p]===c){ me++; r='🎉 كسبت!'; }
-  else { cpu++; r='😅 الكمبيوتر كسب'; }
-  document.getElementById('vs').textContent=`${icons[p]} ضد ${icons[c]}`;
-  document.getElementById('msg').textContent=`انت اخترت ${names[p]} والكمبيوتر اختار ${names[c]}: ${r}`;
+  if(p===c){ S.dr++; r='🤝 تعادل'; say(pick(MSG.draw)); }
+  else if(beats[p]===c){
+    S.me++; S.streak++; r='🎉 كسبت!';
+    if(S.streak>S.best){
+      S.best=S.streak;
+      say(S.best>1?`🏆 أطول سلسلة مكاسب جديدة: ${S.best}! تقدر توصل ${S.best+1}؟ 😏`:pick(MSG.win));
+    } else say(pick(MSG.win)+` (السلسلة: ${S.streak})`);
+  } else {
+    S.cpu++; r='😅 الكمبيوتر كسب';
+    const lost=S.streak; S.streak=0;
+    say(lost>=2?`ضاعت سلسلة ${lost} مكاسب 😱 ابدأ واحدة جديدة!`:pick(MSG.lose));
+  }
+  store.set('rpsStats',S);
+  $('vs').textContent=`${icons[p]} ضد ${icons[c]}`;
+  $('msg').textContent=`انت اخترت ${names[p]} والكمبيوتر اختار ${names[c]}: ${r}`;
   upd();
 }
 function resetScore(){
-  me=cpu=dr=0; upd();
-  document.getElementById('vs').textContent='❔ ضد ❔';
-  document.getElementById('msg').textContent='اختار حركتك';
+  S.me=0; S.cpu=0; S.dr=0; S.streak=0;   // أطول سلسلة بتفضل محفوظة
+  store.set('rpsStats',S); upd();
+  $('vs').textContent='❔ ضد ❔'; $('msg').textContent='اختار حركتك'; say('');
 }
+upd();
+welcome(S.best,`أطول سلسلة مكاسب ليك ${S.best}`,'الكمبيوتر جاهز... انت جاهز؟ ✊✋✌️');
 </script>
 </body>
 </html>

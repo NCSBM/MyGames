@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>سودوكو | عالم الألعاب</title>
-<meta name="description" content="العب سودوكو أونلاين ببلاش بـ 3 مستويات صعوبة: سهل ومتوسط وصعب. املا الشبكة بالأرقام من 1 لـ 9 من غير تكرار.">
+<meta name="description" content="العب سودوكو أونلاين ببلاش بـ 3 مستويات صعوبة: سهل ومتوسط وصعب. املا الشبكة بالأرقام من 1 لـ 9 من غير تكرار واكسر أسرع وقت ليك.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <!-- Google Analytics: حط الكود هنا -->
@@ -14,6 +14,7 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>سودوكو</h1>
   <div>
@@ -21,7 +22,10 @@
     <button class="btn alt" onclick="newGame(46)">متوسط</button>
     <button class="btn alt" onclick="newGame(52)">صعب</button>
   </div>
+  <div class="stats" id="stats"></div>
+  <div class="status">المستوى: <b id="lvl"></b> &nbsp;|&nbsp; ⏱️ <b id="time">0:00</b></div>
   <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
   <div class="sdk" id="board"></div>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
@@ -31,22 +35,31 @@
       <li>املا كل الخانات الفاضية بأرقام من 1 لـ 9.</li>
       <li>الرقم ميتكررش في نفس <b>الصف</b> أو نفس <b>العمود</b> أو نفس <b>المربع الصغير</b>.</li>
       <li>الأرقام البرتقاني ثابتة ومتتغيرش. ولو حطيت رقم متكرر، الخانة هتنوّر أحمر.</li>
-      <li>بتكسب لما الشبكة كلها تتملي من غير أي تكرار.</li>
+      <li>الوقت بيتحسب، وبيتحفظ أسرع وقت ليك في كل مستوى.</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
-const el=document.getElementById('board');
-let inputs=[];
-const msg=t=>document.getElementById('msg').textContent=t;
+const el=$('board');
+const LV={38:['easy','سهل'],46:['medium','متوسط'],52:['hard','صعب']};
+let inputs=[], lv='easy', lvName='سهل', tick=null, t0=0, secs=0, solved=false;
+let B=store.get('sdkBest',{});
+const msg=t=>$('msg').textContent=t;
 const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 
+function showStats(){
+  const t=k=>B[k]==null?'-':fmt(B[k]);
+  $('stats').innerHTML=`أسرع وقت ⏱️ سهل: <b>${t('easy')}</b> | متوسط: <b>${t('medium')}</b> | صعب: <b>${t('hard')}</b>`;
+}
 function makeSolution(){
-  const pat=(r,c)=>(3*(r%3)+Math.floor(r/3)+c)%9;   // شبكة سودوكو صحيحة
+  const pat=(r,c)=>(3*(r%3)+Math.floor(r/3)+c)%9;
   const rows=[], cols=[];
   sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(r=>rows.push(b*3+r)));
   sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(c=>cols.push(b*3+c)));
@@ -54,6 +67,9 @@ function makeSolution(){
   return rows.flatMap(r=>cols.map(c=>nums[pat(r,c)]));
 }
 function newGame(holes){
+  [lv,lvName]=LV[holes]; $('lvl').textContent=lvName;
+  clearInterval(tick); solved=false; secs=0; t0=Date.now(); $('time').textContent=fmt(0);
+  tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs); },1000);
   const sol=makeSolution();
   const empty=new Set(sh([...Array(81).keys()]).slice(0,holes));
   el.innerHTML=''; inputs=[];
@@ -68,8 +84,10 @@ function newGame(holes){
     el.appendChild(inp); inputs.push(inp);
   });
   msg('املا الخانات الفاضية');
+  welcome(B[lv],`أسرع وقت ليك في ${lvName} ${B[lv]==null?'':fmt(B[lv])}`,`مستوى ${lvName}... يلا نشوف 🧩`);
 }
 function check(){
+  if(solved) return;
   const v=inputs.map(i=>+i.value||0);
   let full=true, bad=false;
   inputs.forEach((inp,i)=>{
@@ -85,10 +103,17 @@ function check(){
     inp.classList.toggle('bad',conflict);
     if(conflict) bad=true;
   });
-  if(full && !bad){ msg('🎉 برافو! حليت السودوكو'); inputs.forEach(i=>i.readOnly=true); }
-  else msg(bad?'فيه رقم متكرر ❌':'املا الخانات الفاضية');
+  if(full && !bad){
+    solved=true; clearInterval(tick);
+    secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs);
+    inputs.forEach(i=>i.readOnly=true);
+    const r=judge(secs,B[lv]??null,false,'ثانية');
+    if(r.rec){ B[lv]=secs; store.set('sdkBest',B); }
+    showStats();
+    msg(`🎉 برافو! حليتها في ${fmt(secs)}`); say(r.msg);
+  } else msg(bad?'فيه رقم متكرر ❌':'املا الخانات الفاضية');
 }
-newGame(38);
+showStats(); newGame(38);
 </script>
 </body>
 </html>

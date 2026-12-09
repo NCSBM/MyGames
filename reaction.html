@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>اختبار سرعة رد الفعل | عالم الألعاب</title>
-<meta name="description" content="اختبر سرعة رد فعلك أونلاين: استنى لما المربع يخضر ودوس بأسرع ما يمكن، واعرف وقتك بالملّي ثانية.">
+<meta name="description" content="اختبر سرعة رد فعلك أونلاين: استنى لما المربع يخضر ودوس بأسرع ما يمكن، واعرف وقتك بالملّي ثانية ومتوسط آخر 5 محاولات.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <!-- Google Analytics: حط الكود هنا -->
@@ -14,9 +14,12 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>اختبار سرعة رد الفعل</h1>
   <div class="status">آخر محاولة: <b id="last">-</b> &nbsp;|&nbsp; أحسن وقت: <b id="best">-</b></div>
+  <div class="stats">متوسط آخر 5 محاولات: <b id="avg">-</b></div>
+  <div class="taunt" id="taunt"></div>
   <div class="react" id="box">دوس هنا عشان تبدأ</div>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
@@ -26,35 +29,48 @@
       <li>استنى لحد ما يقلب <b>أخضر</b>، وده بيحصل في وقت عشوائي.</li>
       <li>أول ما يخضر دوس بأسرع ما تقدر، وهيظهرلك وقتك بالملّي ثانية.</li>
       <li>لو دوست وهو لسه أحمر المحاولة متتحسبش.</li>
+      <li>بيتحفظ أحسن وقت ليك ومتوسط آخر 5 محاولات.</li>
       <li>معظم الناس بيجيبوا حوالي 200 لـ 300 ملّي ثانية. انت هتجيب كام؟</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
-const box=document.getElementById('box');
-let state='idle', t0=0, timer=null, best=0;
-try{ best=+localStorage.getItem('bestReaction')||0; }catch(e){}
-document.getElementById('best').textContent=best?best+' ms':'-';
+const box=$('box');
+let state='idle', t0=0, timer=null;
+let best=store.get('bestReaction',0), last5=store.get('reactLast',[]);
+const EARLY=['بدري! الصبر مفتاح الفرج 😅','استعجلت! الأخضر لسه مجاش 🙈','مش كده! استنى الأخضر 😤'];
 
+function upd(){
+  $('best').textContent=best?best+' ms':'-';
+  $('avg').textContent=last5.length?Math.round(last5.reduce((a,b)=>a+b,0)/last5.length)+' ms':'-';
+}
 function set(bg,text){ box.style.background=bg; box.textContent=text; }
 box.addEventListener('pointerdown',()=>{
   if(state==='wait'){
     clearTimeout(timer); state='early';
-    set('#b45309','بدري قوي! 😅 دوس عشان تحاول تاني');
+    set('#b45309','دوس عشان تحاول تاني'); say(pick(EARLY));
   } else if(state==='go'){
     const ms=Math.round(performance.now()-t0); state='result';
-    document.getElementById('last').textContent=ms+' ms';
-    if(!best || ms<best){ best=ms; try{ localStorage.setItem('bestReaction',best); }catch(e){} document.getElementById('best').textContent=best+' ms'; }
+    $('last').textContent=ms+' ms';
+    last5.push(ms); if(last5.length>5) last5.shift(); store.set('reactLast',last5);
+    const r=judge(ms,best||null,false,'ملّي ثانية');
+    if(r.rec){ best=ms; store.set('bestReaction',best); }
+    say(r.msg); upd();
     set('','⏱️ '+ms+' ملّي ثانية، دوس عشان تحاول تاني');
   } else {
-    state='wait'; set('#991b1b','استنى اللون الأخضر...');
+    state='wait'; say(''); set('#991b1b','استنى اللون الأخضر...');
     timer=setTimeout(()=>{ state='go'; t0=performance.now(); set('#15803d','دوس دلوقتي! ⚡'); }, 1500+Math.random()*2500);
   }
 });
+upd();
+welcome(best,`أحسن وقت ليك ${best} ملّي ثانية`,'إيدك سريعة؟ يلا نشوف ⚡');
 </script>
 </body>
 </html>

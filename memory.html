@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لعبة الذاكرة | عالم الألعاب</title>
-<meta name="description" content="العب لعبة الذاكرة أونلاين ببلاش: اقلب الكروت وطابق الصور المتشابهة في أقل عدد محاولات. تمرين ممتع للتركيز للكبار والصغار.">
+<meta name="description" content="العب لعبة الذاكرة أونلاين ببلاش: اقلب الكروت وطابق الصور المتشابهة في أقل عدد محاولات وأسرع وقت.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <!-- Google Analytics: حط الكود هنا -->
@@ -14,9 +14,12 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>لعبة الذاكرة</h1>
+  <div class="stats" id="stats"></div>
   <div class="status" id="memStatus"></div>
+  <div class="taunt" id="taunt"></div>
   <div class="mem" id="memBoard"></div>
   <button class="btn" onclick="resetMemory()">لعبة جديدة</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
@@ -26,46 +29,69 @@
       <li>فيه ١٦ كارت مقلوبين، وكل صورة متكررة مرتين.</li>
       <li>اقلب كارتين ورا بعض: لو زي بعض هيفضلوا مفتوحين.</li>
       <li>لو مختلفين هيتقفلوا تاني، فحاول تفتكر مكانهم.</li>
-      <li>اللعبة بتخلص لما تطابق كل الكروت. حاول تخلصها في أقل عدد محاولات!</li>
+      <li>الوقت بيبدأ من أول كارت تقلبه.</li>
+      <li>بيتحفظ <b>أقل عدد محاولات</b> و<b>أسرع وقت</b> ليك، حاول تكسرهم!</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
 const emojis=['🍎','🚗','⚽','🐱','🌙','🎸','🍕','🚀'];
-let first=null, lock=false, moves=0, matched=0, flipTimer=null;
-const memStatus=t=>document.getElementById('memStatus').textContent=t;
+let first=null, lock=false, moves=0, matched=0, flipTimer=null, tick=null, t0=0, secs=0;
+let B=store.get('memBest',{moves:null,time:null});
 
+function upd(){
+  $('memStatus').textContent=`المحاولات: ${moves} | الوقت: ${fmt(secs)}`;
+  $('stats').innerHTML=`أقل محاولات: <b>${B.moves??'-'}</b> | أسرع وقت: <b>${B.time==null?'-':fmt(B.time)}</b>`;
+}
 function resetMemory(){
-  clearTimeout(flipTimer);
+  clearTimeout(flipTimer); clearInterval(tick); tick=null; secs=0;
   const deck=[...emojis,...emojis];
   for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
   first=null; lock=false; moves=0; matched=0;
-  memStatus('المحاولات: 0');
-  const b=document.getElementById('memBoard'); b.innerHTML='';
+  const b=$('memBoard'); b.innerHTML='';
   deck.forEach(em=>{
     const c=document.createElement('div');
     c.className='mcard'; c.dataset.em=em; c.textContent='❓';
     c.onclick=()=>flip(c); b.appendChild(c);
   });
+  upd();
 }
 function flip(c){
   if(lock || c.classList.contains('open') || c.classList.contains('done')) return;
+  if(!tick && matched<emojis.length){
+    t0=Date.now();
+    tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); upd(); },1000);
+  }
   c.classList.add('open'); c.textContent=c.dataset.em;
   if(!first){ first=c; return; }
-  moves++; memStatus('المحاولات: '+moves);
+  moves++; upd();
   if(first.dataset.em===c.dataset.em){
     first.classList.add('done'); c.classList.add('done'); first=null; matched++;
-    if(matched===emojis.length) memStatus('🎉 برافو! خلصتها في '+moves+' محاولة');
+    if(matched===emojis.length) finish();
   } else {
     lock=true; const a=first; first=null;
     flipTimer=setTimeout(()=>{ [a,c].forEach(x=>{ x.classList.remove('open'); x.textContent='❓'; }); lock=false; },800);
   }
 }
+function finish(){
+  clearInterval(tick); tick=null;
+  secs=Math.floor((Date.now()-t0)/1000);
+  const r=judge(moves,B.moves,false,'محاولة');
+  let m=r.msg;
+  if(r.rec) B.moves=moves;
+  if(B.time==null || secs<B.time){ if(B.time!=null) m+=' ⏱️ وكمان كسرت أسرع وقت!'; B.time=secs; }
+  store.set('memBest',B); upd();
+  say(`🎉 خلصتها في ${moves} محاولة و${fmt(secs)}. ${m}`);
+}
 resetMemory();
+welcome(B.moves,`أقل محاولات ليك ${B.moves}`,'ركز كويس... الكروت مش هتستناك 🧠');
 </script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>سؤال وجواب: اختبر معلوماتك | عالم الألعاب</title>
-<meta name="description" content="لعبة سؤال وجواب بالعربي: 10 أسئلة معلومات عامة في العلوم والجغرافيا والرياضة. اختبر معلوماتك ببلاش.">
+<meta name="description" content="لعبة سؤال وجواب بالعربي: 500 سؤال في 10 فئات (علوم، جغرافيا، تاريخ، رياضة، فضاء وغيرهم) بـ 3 مستويات صعوبة. اختار عدد الأسئلة واختبر معلوماتك ببلاش.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <!-- Google Analytics: حط الكود هنا -->
@@ -14,93 +14,144 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>سؤال وجواب</h1>
-  <div class="qbox">
+
+  <div id="setup" class="setup">
+    <p class="intro" id="qcount" style="text-align:center"></p>
+    <h3>الفئة</h3><div class="opts" id="catOpts"></div>
+    <h3>الصعوبة</h3><div class="opts" id="diffOpts"></div>
+    <h3>عدد الأسئلة</h3><div class="opts" id="cntOpts"></div>
+    <div class="stats" id="recLine" style="margin-top:14px"></div>
+    <div style="text-align:center"><button class="btn" onclick="start()">ابدأ 🚀</button></div>
+  </div>
+
+  <div id="game" class="qbox" style="display:none">
     <div class="status" id="qnum"></div>
+    <div class="taunt" id="taunt"></div>
     <div class="qtext" id="qtext"></div>
     <div id="opts"></div>
     <button class="btn" id="next" onclick="nextQ()" style="display:none">السؤال اللي بعده ⬅️</button>
-    <button class="btn" id="again" onclick="start()" style="display:none">العب تاني</button>
+    <button class="btn" id="again" onclick="start()" style="display:none">العب تاني 🔁</button>
+    <button class="btn alt" id="change" onclick="toSetup()" style="display:none">غيّر الاختيارات</button>
   </div>
+
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
     <h2>طريقة اللعب</h2>
     <ul>
-      <li>كل جولة فيها <b>10 أسئلة</b> بتتختار عشوائي.</li>
+      <li>اختار <b>الفئة</b> (أو كل الفئات)، و<b>الصعوبة</b> (سهل، أو متوسط، أو صعب، أو مخلوط)، و<b>عدد الأسئلة</b> (5، أو 10، أو 15، أو 20).</li>
+      <li>الأسئلة بتتختار عشوائي من 500 سؤال، فكل جولة مختلفة.</li>
       <li>كل سؤال ليه 4 اختيارات، واحد بس فيهم صح.</li>
       <li>بعد ما تجاوب هيظهرلك الصح بالأخضر والغلط بالأحمر.</li>
-      <li>في الآخر هتعرف نتيجتك من 10. العب تاني وهتلاقي أسئلة مختلفة!</li>
+      <li>بيتحفظ رقم قياسي لكل اختيار لوحده. حاول تجيب العلامة الكاملة في الصعب!</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
+<script src="questions.js"></script>
 <script>
-// [السؤال، الإجابة الصح، غلط، غلط، غلط]
-const Q=[
-  ['إيه أكبر كوكب في المجموعة الشمسية؟','المشتري','زحل','الأرض','نبتون'],
-  ['إيه عاصمة اليابان؟','طوكيو','أوساكا','كيوتو','سيول'],
-  ['إيه أكبر محيط في العالم؟','المحيط الهادي','المحيط الأطلسي','المحيط الهندي','المحيط المتجمد الشمالي'],
-  ['السنة الكبيسة فيها كام يوم؟','366','365','364','360'],
-  ['النباتات بتمتص أنهي غاز عشان تعمل البناء الضوئي؟','ثاني أكسيد الكربون','الأكسجين','النيتروجين','الهيليوم'],
-  ['الشكل السداسي ليه كام ضلع؟','6','5','7','8'],
-  ['إيه أسرع حيوان بري؟','الفهد','الأسد','الحصان','الغزال'],
-  ['المية بتغلي عند كام درجة مئوية عند مستوى سطح البحر؟','100','90','80','120'],
-  ['إيه أصغر عدد أولي؟','2','1','3','0'],
-  ['أنهي كوكب اسمه "الكوكب الأحمر"؟','المريخ','الزهرة','عطارد','المشتري'],
-  ['إيه عاصمة أستراليا؟','كانبرا','سيدني','ملبورن','بيرث'],
-  ['جسم الإنسان البالغ فيه كام عضمة؟','206','201','212','300'],
-  ['إيه أكبر عضو في جسم الإنسان؟','الجلد','الكبد','المخ','الرئة'],
-  ['إيه الرمز الكيميائي للدهب؟','Au','Ag','Fe','Gd'],
-  ['فريق كورة القدم بيلعب في الملعب بكام لاعب؟','11','10','9','12'],
-  ['إيه أكبر صحرا حارة في العالم؟','الصحراء الكبرى','الربع الخالي','صحراء جوبي','صحراء كالاهاري'],
-  ['ناتج 7 × 8 كام؟','56','54','48','64'],
-  ['إيه عاصمة كندا؟','أوتاوا','تورنتو','فانكوفر','مونتريال']
-];
+const CATS={all:'🌍 كل الفئات',sci:'🔬 علوم',geo:'🗺️ جغرافيا',his:'🏛️ تاريخ',spo:'⚽ رياضة',body:'🫀 جسم الإنسان',nat:'🐾 حيوانات ونباتات',space:'🚀 الفضاء',math:'🧮 رياضيات وألغاز',ar:'📖 لغة عربية',gen:'💡 معلومات عامة'};
+const DIFFS={0:'🎲 مخلوط',1:'🟢 سهل',2:'🟡 متوسط',3:'🔴 صعب'};
+const COUNTS={5:'5 أسئلة',10:'10 أسئلة',15:'15 سؤال',20:'20 سؤال'};
+const RIGHT=['صح! 👏','برافو! ✅','مظبوط! 🔥','عليك نور! 💡','جامد! 😎'];
+const WRONG=['غلط... ركز 😅','لا مش دي 🙈','قربت! السؤال الجاي ليك 💪','معلش، خليك في اللي جاي 😉'];
 const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const $=id=>document.getElementById(id);
-let qs=[], qi=0, score=0, answered=false;
 
-function start(){ qs=sh([...Q]).slice(0,10); qi=0; score=0; $('again').style.display='none'; show(); }
+let sel={cat:'all',diff:0,count:10}, rec=store.get('quizBest',{});
+let qs=[], qi=0, score=0, answered=false, run=0;
+
+function pool(){ return QUESTIONS.filter(q=>(sel.cat==='all'||q[0]===sel.cat)&&(!sel.diff||q[1]===sel.diff)); }
+function recKey(n){ return sel.cat+'|'+sel.diff+'|'+n; }
+
+function makeOpts(id,obj,field){
+  const box=$(id); box.innerHTML='';
+  Object.entries(obj).forEach(([k,label])=>{
+    const b=document.createElement('button');
+    b.className='opt'+(String(sel[field])===k?' sel':'');
+    b.textContent=label;
+    b.onclick=()=>{ sel[field]=field==='cat'?k:+k; renderSetup(); };
+    box.appendChild(b);
+  });
+}
+function renderSetup(){
+  makeOpts('catOpts',CATS,'cat'); makeOpts('diffOpts',DIFFS,'diff'); makeOpts('cntOpts',COUNTS,'count');
+  const avail=pool().length, n=Math.min(sel.count,avail), r=rec[recKey(n)];
+  let t=`الأسئلة المتاحة للاختيار ده: <b>${avail}</b>`;
+  if(avail<sel.count) t+=` (هتجاوب على ${avail} بس)`;
+  if(r!=null) t+=` | رقمك القياسي هنا: <b>${r} من ${n}</b> 🏆`;
+  $('recLine').innerHTML=t;
+}
+function toSetup(){ $('game').style.display='none'; $('setup').style.display='block'; renderSetup(); }
+
+function start(){
+  const p=pool(); if(!p.length) return;
+  const n=Math.min(sel.count,p.length);
+  qs=sh([...p]).slice(0,n); qi=0; score=0; run=0;
+  $('setup').style.display='none'; $('game').style.display='block';
+  $('again').style.display='none'; $('change').style.display='none';
+  say(n<sel.count?`ℹ️ الاختيار ده فيه ${n} سؤال بس، فهتجاوب عليهم كلهم`:'');
+  show();
+}
 function show(){
   answered=false;
   const q=qs[qi];
-  $('qnum').textContent=`سؤال ${qi+1} من ${qs.length} | النقط: ${score}`;
-  $('qtext').textContent=q[0];
+  $('qnum').textContent=`سؤال ${qi+1} من ${qs.length} | النقط: ${score} | ${DIFFS[q[1]]}`;
+  $('qtext').textContent=q[2];
   $('opts').innerHTML='';
-  sh(q.slice(1)).forEach(o=>{
+  sh(q.slice(3)).forEach(o=>{
     const b=document.createElement('button');
     b.className='qopt'; b.textContent=o;
-    b.onclick=()=>pick(b,o===q[1]);
+    b.onclick=()=>answer(b,o===q[3]);
     $('opts').appendChild(b);
   });
   $('next').style.display='none';
 }
-function pick(b,ok){
+function answer(b,ok){
   if(answered) return;
   answered=true;
-  if(ok){ score++; b.classList.add('right'); }
+  if(ok){ score++; run++; b.classList.add('right'); say(run>=3?`${run} إجابات صح ورا بعض! 🔥`:pick(RIGHT)); }
   else {
-    b.classList.add('wrong');
-    [...$('opts').children].find(x=>x.textContent===qs[qi][1]).classList.add('right');
+    run=0; b.classList.add('wrong'); say(pick(WRONG));
+    [...$('opts').children].find(x=>x.textContent===qs[qi][3]).classList.add('right');
   }
-  $('qnum').textContent=`سؤال ${qi+1} من ${qs.length} | النقط: ${score}`;
+  $('qnum').textContent=`سؤال ${qi+1} من ${qs.length} | النقط: ${score} | ${DIFFS[qs[qi][1]]}`;
   $('next').textContent = qi===qs.length-1 ? 'شوف النتيجة 🏁' : 'السؤال اللي بعده ⬅️';
   $('next').style.display='inline-block';
 }
 function nextQ(){ qi++; if(qi<qs.length) show(); else finish(); }
 function finish(){
-  const e = score>=9?'🏆':score>=7?'🎉':score>=5?'👍':'📚';
+  const n=qs.length, ratio=score/n, k=recKey(n), prev=rec[k];
+  let m;
+  if(ratio===1) m = sel.diff===3
+      ? `${score} من ${n} في الصعب؟! 🤯 انت موسوعة!${n<20?' جرب 20 سؤال لو قدك 😏':''}`
+      : `العلامة الكاملة! 🤯 بس جرّب الصعب لو قدك 😏`;
+  else if(ratio>=.7) m='حلو أوي! 👏 بس لسه فيه مكان للعلامة الكاملة 😏';
+  else if(ratio>=.4) m='مش وحش... بس تقدر تجيب أحسن المرة الجاية 💪';
+  else m='جرب تاني، المرة الجاية حظك هيبقى أحسن 🍀';
+  if(prev==null || score>prev){
+    rec[k]=score; store.set('quizBest',rec);
+    if(prev!=null) m+=` 🏆 رقم قياسي جديد (كان ${prev})!`;
+  } else if(prev===score) m+=' نفس رقمك القياسي بالظبط! 😱';
+  else m+= prev-score<=2 ? ` فاضلك ${prev-score} وتكسر رقمك (${prev}) 🔥` : ` رقمك القياسي هنا ${prev}... تقدر ترجعله 😏`;
+  const e = ratio===1?'🏆':ratio>=.7?'🎉':ratio>=.4?'👍':'📚';
   $('qnum').textContent='';
-  $('qtext').textContent=`${e} خلصت! نتيجتك ${score} من ${qs.length}`;
+  $('qtext').textContent=`${e} خلصت! نتيجتك ${score} من ${n}`;
   $('opts').innerHTML='';
   $('next').style.display='none';
   $('again').style.display='inline-block';
+  $('change').style.display='inline-block';
+  say(m);
 }
-start();
+$('qcount').textContent=`عندنا ${QUESTIONS.length} سؤال في 10 فئات. اختار وابدأ!`;
+renderSetup();
 </script>
 </body>
 </html>

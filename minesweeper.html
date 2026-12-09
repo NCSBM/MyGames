@@ -14,10 +14,13 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>كاسحة الألغام</h1>
-  <div class="status">🚩 الأعلام الباقية: <b id="flags">10</b></div>
+  <div class="stats" id="stats"></div>
+  <div class="status">🚩 الأعلام الباقية: <b id="flags">10</b> &nbsp;|&nbsp; ⏱️ <b id="time">0:00</b></div>
   <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
   <button class="btn alt" id="fm" onclick="toggleMode()">🔍 وضع الكشف</button>
   <div class="ms" id="board"></div>
   <button class="btn" onclick="newGame()">لعبة جديدة</button>
@@ -30,23 +33,33 @@
       <li>الرقم اللي بيظهر بيقولك فيه كام لغم في الخانات اللي حواليه (الـ 8 اللي جنبه).</li>
       <li>لو شاكك إن خانة فيها لغم حط عليها علم 🚩: كليك يمين على الكمبيوتر، أو غيّر لـ "وضع العلم" من الزرار على الموبايل.</li>
       <li>بتكسب لما تكشف كل الخانات الآمنة، وبتخسر لو دوست على لغم 💣.</li>
+      <li>بيتحفظ عدد مرات المكسب وأسرع وقت ليك.</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
-const R=9, C=9, M=10, el=document.getElementById('board');
+const R=9, C=9, M=10, el=$('board');
 const NC=['','#60a5fa','#4ade80','#f87171','#c084fc','#fb923c','#22d3ee','#e2e8f0','#94a3b8'];
-let cells=[], started=false, over=false, revealed=0, flagMode=false;
-const msg=t=>document.getElementById('msg').textContent=t;
+let cells=[], started=false, over=false, revealed=0, flagMode=false, tick=null, t0=0, secs=0;
+let S=store.get('msStats',{wins:0,games:0,best:null});
+const msg=t=>$('msg').textContent=t;
 
+function showStats(){
+  $('stats').innerHTML=`مكسب <b>${S.wins}</b> من <b>${S.games}</b> | أسرع وقت: <b>${S.best==null?'-':fmt(S.best)}</b>`;
+}
+function stopTimer(){ clearInterval(tick); tick=null; }
 function newGame(){
+  stopTimer(); secs=0; $('time').textContent=fmt(0);
   cells=Array.from({length:R*C},()=>({mine:false,n:0,rev:false,flag:false,boom:false}));
   started=false; over=false; revealed=0;
-  msg('اكشف كل الخانات اللي مفيهاش ألغام'); updFlags(); draw();
+  msg('اكشف كل الخانات اللي مفيهاش ألغام'); say(''); updFlags(); draw();
 }
 function nbrs(i){
   const r=Math.floor(i/C), c=i%C, o=[];
@@ -81,29 +94,37 @@ function click(i){
   if(c.rev) return;
   if(flagMode){ toggleFlag(i); return; }
   if(c.flag) return;
-  if(!started){ plant(i); started=true; }
+  if(!started){
+    plant(i); started=true; t0=Date.now();
+    tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs); },1000);
+  }
   if(c.mine){
-    over=true; c.boom=true;
+    over=true; c.boom=true; stopTimer();
     cells.forEach(x=>{ if(x.mine) x.rev=true; });
-    draw(); msg('💥 بوم! خسرت، جرب تاني'); return;
+    S.games++; store.set('msStats',S); showStats();
+    draw(); msg('💥 بوم! خسرت'); say(pick(MSG.lose)); return;
   }
   reveal(i); draw();
   if(revealed===R*C-M){
-    over=true;
+    over=true; stopTimer(); secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs);
     cells.forEach(x=>{ if(x.mine) x.flag=true; });
-    updFlags(); draw(); msg('🎉 مبروك! كشفت كل الخانات');
+    S.games++; S.wins++;
+    const r=judge(secs,S.best,false,'ثانية');
+    if(r.rec) S.best=secs;
+    store.set('msStats',S); showStats();
+    updFlags(); draw(); msg(`🎉 مبروك! كسبت في ${fmt(secs)}`); say(r.msg);
   }
 }
 function flagsLeft(){ return M-cells.filter(c=>c.flag).length; }
 function toggleFlag(i){
   if(over || cells[i].rev) return;
-  if(!cells[i].flag && flagsLeft()<=0){ msg('خلصت الأعلام! شيل علم الأول 🚩'); return; }   // مفيش أكتر من 10 أعلام
+  if(!cells[i].flag && flagsLeft()<=0){ say('خلصت الأعلام! شيل علم الأول 🚩'); return; }   // مفيش أكتر من 10 أعلام
   cells[i].flag=!cells[i].flag; updFlags(); draw();
 }
-function updFlags(){ document.getElementById('flags').textContent=flagsLeft(); }
+function updFlags(){ $('flags').textContent=flagsLeft(); }
 function toggleMode(){
   flagMode=!flagMode;
-  document.getElementById('fm').textContent=flagMode?'🚩 وضع العلم':'🔍 وضع الكشف';
+  $('fm').textContent=flagMode?'🚩 وضع العلم':'🔍 وضع الكشف';
 }
 function draw(){
   el.innerHTML='';
@@ -119,7 +140,8 @@ function draw(){
     el.appendChild(d);
   });
 }
-newGame();
+showStats(); newGame();
+welcome(S.best,`أسرع وقت ليك ${S.best==null?'':fmt(S.best)}`,'خلي بالك... فيه 10 ألغام مستخبيين 💣');
 </script>
 </body>
 </html>

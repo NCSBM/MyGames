@@ -14,10 +14,12 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>تخمين الرقم</h1>
   <div class="status">المحاولات: <b id="tries">0</b> &nbsp;|&nbsp; أحسن نتيجة: <b id="best">-</b></div>
   <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
   <input class="num" id="inp" type="text" inputmode="numeric" placeholder="اكتب رقم" autocomplete="off">
   <br><button class="btn" onclick="guess()">خمّن</button>
   <button class="btn alt" onclick="newGame()">رقم جديد</button>
@@ -29,44 +31,54 @@
       <li>الكمبيوتر اختار رقم سري من <b>1 لـ 100</b>.</li>
       <li>اكتب تخمينك ودوس "خمّن" أو Enter.</li>
       <li>هيقولك الرقم السري أكبر ⬆️ ولا أصغر ⬇️ من تخمينك.</li>
-      <li>حاول توصل للرقم في أقل عدد محاولات. نصيحة: ابدأ بـ 50 وكل مرة قسّم المسافة نصين، وكده تقدر توصل في 7 محاولات أو أقل.</li>
+      <li>بيتحفظ أقل عدد محاولات خمنت فيه الرقم، حاول تكسره!</li>
+      <li>نصيحة: ابدأ بـ 50 وكل مرة قسّم المسافة نصين، وكده تقدر توصل في 7 محاولات أو أقل.</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
-const inp=document.getElementById('inp');
-let target=0, tries=0, done=false, best=0, guesses=[];
-try{ best=+localStorage.getItem('bestGuess')||0; }catch(e){}
-const msg=t=>document.getElementById('msg').textContent=t;
+const inp=$('inp');
+let target=0, tries=0, done=false, guesses=[];
+let best=store.get('bestGuess',0);
+const msg=t=>$('msg').textContent=t;
 
 function upd(){
-  document.getElementById('tries').textContent=tries;
-  document.getElementById('best').textContent=best||'-';
-  document.getElementById('hist').textContent=guesses.length?'تخميناتك: '+guesses.join(' ، '):'';
+  $('tries').textContent=tries;
+  $('best').textContent=best||'-';
+  $('hist').textContent=guesses.length?'تخميناتك: '+guesses.join(' ، '):'';
 }
 function newGame(){
   target=Math.floor(Math.random()*100)+1; tries=0; done=false; guesses=[];
-  inp.value=''; msg('خمّن رقم من 1 لـ 100'); upd();
+  inp.value=''; msg('خمّن رقم من 1 لـ 100'); say(''); upd();
 }
 function guess(){
   if(done) return;
-  const raw=inp.value.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).trim(); // يقبل الأرقام العربي
+  const raw=inp.value.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).trim();
   const v=parseInt(raw,10);
   if(isNaN(v) || v<1 || v>100){ msg('اكتب رقم صحيح من 1 لـ 100'); return; }
   tries++; guesses.push(v); inp.value='';
   if(v===target){
     done=true;
-    if(!best || tries<best){ best=tries; try{ localStorage.setItem('bestGuess',best); }catch(e){} }
+    const r=judge(tries,best||null,false,'محاولة');
+    if(r.rec){ best=tries; store.set('bestGuess',best); }
     msg(`🎉 صح! الرقم هو ${target}، وخمنته في ${tries} محاولة`);
-  } else msg(v<target ? `⬆️ الرقم السري أكبر من ${v}` : `⬇️ الرقم السري أصغر من ${v}`);
+    say(r.msg);
+  } else {
+    msg(v<target ? `⬆️ الرقم السري أكبر من ${v}` : `⬇️ الرقم السري أصغر من ${v}`);
+    if(best && tries===best) say('خلي بالك... كده عديت رقمك القياسي 😬');
+  }
   upd();
 }
 inp.addEventListener('keydown',e=>{ if(e.key==='Enter') guess(); });
 newGame();
+welcome(best,`رقمك القياسي ${best} محاولات`,'الرقم السري مستنيك... تقدر تخمنه بسرعة؟ 🎯');
 </script>
 </body>
 </html>

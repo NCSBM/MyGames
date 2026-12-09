@@ -14,10 +14,12 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>ضرب الخلد</h1>
   <div class="status">النقط: <b id="score">0</b> &nbsp;|&nbsp; الوقت: <b id="time">30</b> &nbsp;|&nbsp; أعلى نتيجة: <b id="best">0</b></div>
   <div class="status" id="msg">دوس ابدأ</div>
+  <div class="taunt" id="taunt"></div>
   <div class="holes" id="holes"></div>
   <button class="btn" onclick="start()">ابدأ</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
@@ -28,32 +30,32 @@
       <li>الخلد 🐹 هيطلع من حفرة عشوائية كل شوية.</li>
       <li>دوس عليه بسرعة قبل ما يستخبى، وكل ضربة بنقطة.</li>
       <li>كل ما نقطك تزيد، الخلد بيبقى أسرع!</li>
+      <li>أعلى نتيجة ليك بتتحفظ، وحاول تكسرها.</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
-const wrap=document.getElementById('holes'), holes=[];
-let score=0, time=30, active=-1, gameT=null, moleT=null, running=false, best=0;
-try{ best=+localStorage.getItem('bestMole')||0; }catch(e){}
-const msg=t=>document.getElementById('msg').textContent=t;
+const wrap=$('holes'), holes=[];
+let score=0, time=30, active=-1, gameT=null, moleT=null, running=false;
+let best=store.get('bestMole',0), prevBest=0;
+const msg=t=>$('msg').textContent=t;
 
 for(let i=0;i<9;i++){
   const h=document.createElement('div'); h.className='hole';
   h.addEventListener('pointerdown',()=>hit(i));
   wrap.appendChild(h); holes.push(h);
 }
-function upd(){
-  document.getElementById('score').textContent=score;
-  document.getElementById('time').textContent=time;
-  document.getElementById('best').textContent=best;
-}
+function upd(){ $('score').textContent=score; $('time').textContent=time; $('best').textContent=best; }
 function start(){
   if(running) return;
-  score=0; time=30; running=true; upd(); msg('اضرب الخلد! 🔨');
+  score=0; time=30; running=true; prevBest=best; upd(); msg('اضرب الخلد! 🔨'); say('');
   gameT=setInterval(()=>{ time--; upd(); if(time<=0) end(); },1000);
   pop();
 }
@@ -72,11 +74,12 @@ function hit(i){
 function end(){
   running=false; clearInterval(gameT); clearTimeout(moleT);
   holes.forEach(h=>h.textContent=''); active=-1;
-  if(score>best){ best=score; try{ localStorage.setItem('bestMole',best); }catch(e){} msg(`🏆 رقم قياسي جديد: ${score}!`); }
-  else msg(`خلص الوقت! نتيجتك ${score}`);
-  upd();
+  const r=judge(score,prevBest||null,true,'نقطة');
+  if(score>best){ best=score; store.set('bestMole',best); }
+  msg(`خلص الوقت! نتيجتك ${score}`); say(r.msg); upd();
 }
 upd();
+welcome(best,`رقمك القياسي ${best} نقطة`,'الخلد بيستخبى بسرعة... هتلحقه؟ 🐹');
 </script>
 </body>
 </html>

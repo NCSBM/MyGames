@@ -14,10 +14,13 @@
   <a href="index.html" class="logo">🎮 عالم الألعاب</a>
   <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
 </header>
+<div class="layout">
 <main>
   <h1>2048</h1>
   <div class="status">النقط: <b id="score">0</b> &nbsp;|&nbsp; أعلى نتيجة: <b id="best">0</b></div>
+  <div class="stats">أكبر مربع وصلته: <b id="maxT">0</b></div>
   <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
   <div class="g2048" id="board"></div>
   <button class="btn" onclick="newGame()">لعبة جديدة</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
@@ -28,23 +31,30 @@
       <li>لما مربعين عليهم نفس الرقم يخبطوا في بعض بيتجمعوا في مربع واحد (2+2=4، 4+4=8...).</li>
       <li>بعد كل حركة بيظهر مربع جديد عليه 2 أو 4.</li>
       <li>هدفك توصل لمربع عليه <b>2048</b>، واللعبة بتخلص لما اللوحة تتملي ومتبقاش فيه حركة.</li>
+      <li>بيتحفظ أعلى نتيجة ليك وأكبر مربع وصلته.</li>
       <li>نصيحة: خلي أكبر رقم في ركن واحد وابني حواليه.</li>
     </ul>
   </section>
 </main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
 <footer>
   <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
   <p>© 2026 عالم الألعاب</p>
 </footer>
+<script src="common.js"></script>
 <script>
-const el=document.getElementById('board');
+const el=$('board');
 // ألوان خاصة بالموقع: برتقاني للأرقام الصغيرة، أزرق للمتوسطة، بنفسجي للكبيرة
 const colors={2:'#fef3c7',4:'#fde68a',8:'#fcd34d',16:'#fbbf24',32:'#f59e0b',64:'#ea580c',128:'#38bdf8',256:'#0ea5e9',512:'#0284c7',1024:'#a78bfa',2048:'#7c3aed'};
-let g=[], score=0, best=0, over=false, won=false;
-try{ best=+localStorage.getItem('best2048')||0; }catch(e){}
-const msg=t=>document.getElementById('msg').textContent=t;
+let g=[], score=0, over=false, won=false;
+let best=store.get('best2048',0), maxT=store.get('max2048',0), prevBest=0;
+const msg=t=>$('msg').textContent=t;
 
-function newGame(){ g=Array(16).fill(0); score=0; over=false; won=false; add(); add(); draw(); msg(''); }
+function newGame(){
+  g=Array(16).fill(0); score=0; over=false; won=false; prevBest=best;
+  add(); add(); draw(); msg(''); say('');
+}
 function add(){
   const e=[]; g.forEach((v,i)=>{ if(!v) e.push(i); });
   if(e.length) g[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4;
@@ -56,8 +66,7 @@ function draw(){
     if(v){ d.textContent=v; d.style.background=colors[v]||'#4c1d95'; d.style.color=v<=32?'#1e293b':'#fff'; }
     el.appendChild(d);
   });
-  document.getElementById('score').textContent=score;
-  document.getElementById('best').textContent=best;
+  $('score').textContent=score; $('best').textContent=best; $('maxT').textContent=maxT;
 }
 function slide(row){
   const a=row.filter(v=>v);
@@ -65,6 +74,10 @@ function slide(row){
     if(a[i]===a[i+1]){
       a[i]*=2; score+=a[i];
       if(a[i]===2048 && !won){ won=true; msg('🎉 وصلت لـ 2048! تقدر تكمل لو عايز'); }
+      if(a[i]>maxT){
+        maxT=a[i]; store.set('max2048',maxT);
+        if(maxT>=128) say(`🔥 أول مرة توصل لـ ${maxT}! كمّل وشوف هتوصل لفين`);
+      }
       a.splice(i+1,1);
     }
   }
@@ -82,10 +95,13 @@ function move(d){
   }
   if(g.join()!==before){
     add();
-    if(score>best){ best=score; try{ localStorage.setItem('best2048',best); }catch(e){} }
+    if(score>best){ best=score; store.set('best2048',best); }
   }
   draw();
-  if(!canMove()){ over=true; msg('خلصت الحركات! 😅 نتيجتك: '+score); }
+  if(!canMove()){
+    over=true; msg('خلصت الحركات! نتيجتك: '+score);
+    say(judge(score,prevBest||null,true,'نقطة').msg);
+  }
 }
 function canMove(){
   if(g.includes(0)) return true;
@@ -95,9 +111,8 @@ function canMove(){
   }
   return false;
 }
-// الأسهم بتتقفل بس واللعبة لسه شغالة
 document.addEventListener('keydown',e=>{
-  if(over) return;
+  if(over) return;   // الأسهم بتتقفل بس واللعبة شغالة
   const d={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key];
   if(d){ e.preventDefault(); move(d); }
 });
@@ -109,6 +124,7 @@ el.addEventListener('touchend',e=>{
   move(Math.abs(dx)>Math.abs(dy) ? (dx>0?'R':'L') : (dy>0?'D':'U'));
 });
 newGame();
+welcome(best,`رقمك القياسي ${best} نقطة`,'يلا نشوف هتوصل لـ 2048 ولا لأ 🔢');
 </script>
 </body>
 </html>
