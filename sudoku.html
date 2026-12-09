@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سودوكو | عالم الألعاب</title>
+<meta name="description" content="العب سودوكو أونلاين ببلاش بـ 3 مستويات صعوبة: سهل ومتوسط وصعب. املا الشبكة بالأرقام من 1 لـ 9 من غير تكرار.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
+  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
+</header>
+<main>
+  <h1>سودوكو</h1>
+  <div>
+    <button class="btn alt" onclick="newGame(38)">سهل</button>
+    <button class="btn alt" onclick="newGame(46)">متوسط</button>
+    <button class="btn alt" onclick="newGame(52)">صعب</button>
+  </div>
+  <div class="status" id="msg"></div>
+  <div class="sdk" id="board"></div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الشبكة فيها 9 صفوف و9 أعمدة، ومتقسمة لـ 9 مربعات صغيرة (3×3).</li>
+      <li>املا كل الخانات الفاضية بأرقام من 1 لـ 9.</li>
+      <li>الرقم ميتكررش في نفس <b>الصف</b> أو نفس <b>العمود</b> أو نفس <b>المربع الصغير</b>.</li>
+      <li>الأرقام البرتقاني ثابتة ومتتغيرش. ولو حطيت رقم متكرر، الخانة هتنوّر أحمر.</li>
+      <li>بتكسب لما الشبكة كلها تتملي من غير أي تكرار.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
+  <p>© 2026 عالم الألعاب</p>
+</footer>
+<script>
+const el=document.getElementById('board');
+let inputs=[];
+const msg=t=>document.getElementById('msg').textContent=t;
+const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+function makeSolution(){
+  const pat=(r,c)=>(3*(r%3)+Math.floor(r/3)+c)%9;   // شبكة سودوكو صحيحة
+  const rows=[], cols=[];
+  sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(r=>rows.push(b*3+r)));
+  sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(c=>cols.push(b*3+c)));
+  const nums=sh([1,2,3,4,5,6,7,8,9]);
+  return rows.flatMap(r=>cols.map(c=>nums[pat(r,c)]));
+}
+function newGame(holes){
+  const sol=makeSolution();
+  const empty=new Set(sh([...Array(81).keys()]).slice(0,holes));
+  el.innerHTML=''; inputs=[];
+  sol.forEach((v,i)=>{
+    const inp=document.createElement('input');
+    inp.setAttribute('inputmode','numeric'); inp.autocomplete='off';
+    if(!empty.has(i)){ inp.value=v; inp.readOnly=true; inp.className='given'; }
+    inp.addEventListener('input',()=>{
+      inp.value=inp.value.replace(/[١-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[^1-9]/g,'').slice(-1);
+      check();
+    });
+    el.appendChild(inp); inputs.push(inp);
+  });
+  msg('املا الخانات الفاضية');
+}
+function check(){
+  const v=inputs.map(i=>+i.value||0);
+  let full=true, bad=false;
+  inputs.forEach((inp,i)=>{
+    const r=Math.floor(i/9), c=i%9, x=v[i];
+    let conflict=false;
+    if(x){
+      for(let j=0;j<81;j++){
+        if(j===i || v[j]!==x) continue;
+        const rr=Math.floor(j/9), cc=j%9;
+        if(rr===r || cc===c || (Math.floor(rr/3)===Math.floor(r/3) && Math.floor(cc/3)===Math.floor(c/3))){ conflict=true; break; }
+      }
+    } else full=false;
+    inp.classList.toggle('bad',conflict);
+    if(conflict) bad=true;
+  });
+  if(full && !bad){ msg('🎉 برافو! حليت السودوكو'); inputs.forEach(i=>i.readOnly=true); }
+  else msg(bad?'فيه رقم متكرر ❌':'املا الخانات الفاضية');
+}
+newGame(38);
+</script>
+</body>
+</html>

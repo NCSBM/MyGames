@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الثعبان | عالم الألعاب</title>
+<meta name="description" content="العب لعبة الثعبان الكلاسيكية أونلاين ببلاش. كُل التفاح، كبّر الثعبان، واكسر الرقم القياسي بتاعك. تشتغل بالكيبورد أو بالسحب على الموبايل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
+  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
+</header>
+<main>
+  <h1>الثعبان</h1>
+  <div class="status">النقط: <b id="score">0</b> &nbsp;|&nbsp; أعلى نتيجة: <b id="best">0</b></div>
+  <canvas id="snakeCanvas" width="400" height="400"></canvas>
+  <div class="pad">
+    <span></span><button onclick="setDir(0,-1)">⬆️</button><span></span>
+    <button onclick="setDir(-1,0)">⬅️</button><button onclick="setDir(0,1)">⬇️</button><button onclick="setDir(1,0)">➡️</button>
+  </div>
+  <button class="btn" onclick="startSnake()">ابدأ</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس <b>ابدأ</b> والثعبان هيبدأ يتحرك.</li>
+      <li>على الكمبيوتر: استخدم الأسهم في الكيبورد.</li>
+      <li>على الموبايل: اسحب بصباعك على الشاشة أو استخدم الأزرار.</li>
+      <li>كل ما تاكل تفاحة 🔴 بتاخد نقطة والثعبان بيطول.</li>
+      <li>لو خبطت في الحيطة أو في جسم الثعبان تخسر.</li>
+      <li>لو خرجت من الصفحة اللعبة بتقف، ولما ترجع حرّك الثعبان عشان تكمل.</li>
+      <li>أعلى نتيجة ليك بتتحفظ على جهازك.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
+  <p>© 2026 عالم الألعاب</p>
+</footer>
+<script>
+const cv=document.getElementById('snakeCanvas'), ctx=cv.getContext('2d'), G=20, N=cv.width/G;
+let snake=[], dir={x:1,y:0}, nextDir=dir, food={x:0,y:0}, score=0, loop=null, best=0, paused=false;
+try{ best=+localStorage.getItem('snakeBest')||0; }catch(e){}
+
+function updScore(){ document.getElementById('score').textContent=score; document.getElementById('best').textContent=best; }
+function startSnake(){
+  stopSnake(); paused=false;
+  snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+  dir={x:1,y:0}; nextDir=dir; score=0;
+  placeFood(); updScore(); drawSnake();
+  loop=setInterval(stepSnake,120);
+}
+function stopSnake(){ if(loop){ clearInterval(loop); loop=null; } }
+function placeFood(){
+  do{ food={x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N)}; }
+  while(snake.some(s=>s.x===food.x && s.y===food.y));
+}
+function stepSnake(){
+  dir=nextDir;
+  const h={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){
+    stopSnake(); drawSnake(); overlay('خسرت! 💀 دوس ابدأ تاني'); return;
+  }
+  snake.unshift(h);
+  if(h.x===food.x && h.y===food.y){
+    score++;
+    if(score>best){ best=score; try{ localStorage.setItem('snakeBest',best); }catch(e){} }
+    updScore(); placeFood();
+  } else snake.pop();
+  drawSnake();
+}
+function drawSnake(){
+  ctx.fillStyle='#020617'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#ef4444'; ctx.beginPath();
+  ctx.arc(food.x*G+G/2, food.y*G+G/2, G/2-2, 0, Math.PI*2); ctx.fill();
+  snake.forEach((s,i)=>{ ctx.fillStyle=i?'#22c55e':'#86efac'; ctx.fillRect(s.x*G+1,s.y*G+1,G-2,G-2); });
+}
+function overlay(text){
+  ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#fff'; ctx.font='bold 24px Tahoma'; ctx.textAlign='center';
+  ctx.fillText(text, cv.width/2, cv.height/2);
+}
+function setDir(x,y){
+  if(!loop && !paused) return;
+  if(x===-dir.x && y===-dir.y) return;
+  nextDir={x,y};
+  if(paused){ paused=false; loop=setInterval(stepSnake,120); }   // يكمل بعد الإيقاف
+}
+// الأسهم بتتقفل بس واللعبة شغالة، عشان الصفحة تفضل تنزل بالأسهم عادي
+document.addEventListener('keydown',e=>{
+  if(!loop && !paused) return;
+  const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(k){ e.preventDefault(); setDir(...k); }
+});
+// لو اللاعب قلب على تابة تانية، اللعبة تقف لوحدها
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && loop){ stopSnake(); paused=true; drawSnake(); overlay('⏸️ متوقفة، حرّك عشان تكمل'); }
+});
+let tx=0, ty=0;
+cv.addEventListener('touchstart',e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; },{passive:true});
+cv.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<20) return;
+  Math.abs(dx)>Math.abs(dy) ? setDir(dx>0?1:-1,0) : setDir(0,dy>0?1:-1);
+});
+updScore();
+ctx.fillStyle='#020617'; ctx.fillRect(0,0,cv.width,cv.height); overlay('دوس "ابدأ" عشان تلعب');
+</script>
+</body>
+</html>

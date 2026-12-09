@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حجرة ورقة مقص | عالم الألعاب</title>
+<meta name="description" content="العب حجرة ورقة مقص ضد الكمبيوتر أونلاين ببلاش، وشوف مين هيكسب أكتر.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
+  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
+</header>
+<main>
+  <h1>حجرة ورقة مقص</h1>
+  <div class="status">انت: <b id="me">0</b> &nbsp;|&nbsp; تعادل: <b id="dr">0</b> &nbsp;|&nbsp; الكمبيوتر: <b id="cpu">0</b></div>
+  <div class="big" id="vs">❔ ضد ❔</div>
+  <div class="status" id="msg">اختار حركتك</div>
+  <div class="choices">
+    <button class="choice" onclick="play('rock')" title="حجرة">✊</button>
+    <button class="choice" onclick="play('paper')" title="ورقة">✋</button>
+    <button class="choice" onclick="play('scissors')" title="مقص">✌️</button>
+  </div>
+  <button class="btn alt" onclick="resetScore()">صفّر النتيجة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اختار حجرة ✊ أو ورقة ✋ أو مقص ✌️، والكمبيوتر هيختار في نفس الوقت.</li>
+      <li><b>الحجرة</b> بتكسر المقص.</li>
+      <li><b>المقص</b> بيقص الورقة.</li>
+      <li><b>الورقة</b> بتغطي الحجرة.</li>
+      <li>لو اخترتوا نفس الحاجة تبقى تعادل. العب كذا جولة وشوف مين يكسب أكتر!</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
+  <p>© 2026 عالم الألعاب</p>
+</footer>
+<script>
+const icons={rock:'✊',paper:'✋',scissors:'✌️'};
+const names={rock:'حجرة',paper:'ورقة',scissors:'مقص'};
+const beats={rock:'scissors',paper:'rock',scissors:'paper'};
+let me=0, cpu=0, dr=0;
+
+function upd(){
+  document.getElementById('me').textContent=me;
+  document.getElementById('cpu').textContent=cpu;
+  document.getElementById('dr').textContent=dr;
+}
+function play(p){
+  const keys=Object.keys(icons);
+  const c=keys[Math.floor(Math.random()*3)];
+  let r;
+  if(p===c){ dr++; r='🤝 تعادل'; }
+  else if(beats[p]===c){ me++; r='🎉 كسبت!'; }
+  else { cpu++; r='😅 الكمبيوتر كسب'; }
+  document.getElementById('vs').textContent=`${icons[p]} ضد ${icons[c]}`;
+  document.getElementById('msg').textContent=`انت اخترت ${names[p]} والكمبيوتر اختار ${names[c]}: ${r}`;
+  upd();
+}
+function resetScore(){
+  me=cpu=dr=0; upd();
+  document.getElementById('vs').textContent='❔ ضد ❔';
+  document.getElementById('msg').textContent='اختار حركتك';
+}
+</script>
+</body>
+</html>

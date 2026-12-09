@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إكس أو ضد الكمبيوتر | عالم الألعاب</title>
+<meta name="description" content="العب إكس أو (تيك تاك تو) ضد الكمبيوتر أونلاين ببلاش. هل تقدر تكسبه؟">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
+  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
+</header>
+<main>
+  <h1>إكس أو</h1>
+  <div class="status" id="xoStatus"></div>
+  <div class="board" id="xoBoard"></div>
+  <button class="btn" onclick="resetXO()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت بتلعب بـ <b>X</b> والكمبيوتر بيلعب بـ <b>O</b>.</li>
+      <li>دوس على أي مربع فاضي عشان تحط علامتك.</li>
+      <li>أول واحد يكمّل ٣ علامات في صف أو عمود أو قُطر يكسب.</li>
+      <li>لو اللوحة اتملت من غير ما حد يكسب تبقى تعادل.</li>
+      <li>نصيحة: الكمبيوتر بيقفل عليك، فحاول تعمل فرصتين للكسب في نفس الوقت!</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
+  <p>© 2026 عالم الألعاب</p>
+</footer>
+<script>
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let xo=[], xoOver=false, aiTimer=null;
+const xoStatus=t=>document.getElementById('xoStatus').textContent=t;
+
+function resetXO(){
+  clearTimeout(aiTimer); aiTimer=null;            // يلغي حركة الكمبيوتر القديمة
+  xo=Array(9).fill(''); xoOver=false; renderXO(); xoStatus('دورك! انت X');
+}
+function renderXO(){
+  const b=document.getElementById('xoBoard'); b.innerHTML='';
+  xo.forEach((v,i)=>{
+    const c=document.createElement('div');
+    c.className='cell '+(v==='X'?'x':v==='O'?'o':'');
+    c.textContent=v; c.onclick=()=>playXO(i); b.appendChild(c);
+  });
+}
+function winner(bd){
+  for(const [a,b,c] of lines) if(bd[a] && bd[a]===bd[b] && bd[a]===bd[c]) return bd[a];
+  return bd.every(v=>v) ? 'draw' : null;
+}
+function checkXO(){
+  renderXO();
+  const w=winner(xo);
+  if(!w) return false;
+  xoOver=true;
+  xoStatus(w==='X'?'🎉 مبروك كسبت!':w==='O'?'😅 الكمبيوتر كسب':'🤝 تعادل');
+  return true;
+}
+function playXO(i){
+  if(xoOver || aiTimer || xo[i]) return;          // ممنوع تلعب وانت مستني الكمبيوتر
+  xo[i]='X';
+  if(checkXO()) return;
+  xoStatus('الكمبيوتر بيفكر...');
+  aiTimer=setTimeout(()=>{
+    aiTimer=null;
+    xo[aiMove()]='O';
+    if(!checkXO()) xoStatus('دورك!');
+  },400);
+}
+function aiMove(){
+  for(const p of ['O','X'])
+    for(const l of lines){
+      const v=l.map(i=>xo[i]);
+      if(v.filter(x=>x===p).length===2 && v.includes('')) return l[v.indexOf('')];
+    }
+  if(!xo[4]) return 4;
+  const free=[]; xo.forEach((v,i)=>{ if(!v) free.push(i); });
+  const corners=free.filter(i=>[0,2,6,8].includes(i));
+  const pool=corners.length?corners:free;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+resetXO();
+</script>
+</body>
+</html>

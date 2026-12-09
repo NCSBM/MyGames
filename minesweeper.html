@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كاسحة الألغام | عالم الألعاب</title>
+<meta name="description" content="العب كاسحة الألغام (Minesweeper) أونلاين ببلاش: اكشف كل الخانات الآمنة واستخدم الأرقام عشان تعرف مكان الألغام.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
+  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
+</header>
+<main>
+  <h1>كاسحة الألغام</h1>
+  <div class="status">🚩 الأعلام الباقية: <b id="flags">10</b></div>
+  <div class="status" id="msg"></div>
+  <button class="btn alt" id="fm" onclick="toggleMode()">🔍 وضع الكشف</button>
+  <div class="ms" id="board"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اللوحة فيها 81 خانة، ومستخبي فيها <b>10 ألغام</b>.</li>
+      <li>دوس على أي خانة عشان تكشفها، وأول ضغطة دايماً آمنة.</li>
+      <li>الرقم اللي بيظهر بيقولك فيه كام لغم في الخانات اللي حواليه (الـ 8 اللي جنبه).</li>
+      <li>لو شاكك إن خانة فيها لغم حط عليها علم 🚩: كليك يمين على الكمبيوتر، أو غيّر لـ "وضع العلم" من الزرار على الموبايل.</li>
+      <li>بتكسب لما تكشف كل الخانات الآمنة، وبتخسر لو دوست على لغم 💣.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
+  <p>© 2026 عالم الألعاب</p>
+</footer>
+<script>
+const R=9, C=9, M=10, el=document.getElementById('board');
+const NC=['','#60a5fa','#4ade80','#f87171','#c084fc','#fb923c','#22d3ee','#e2e8f0','#94a3b8'];
+let cells=[], started=false, over=false, revealed=0, flagMode=false;
+const msg=t=>document.getElementById('msg').textContent=t;
+
+function newGame(){
+  cells=Array.from({length:R*C},()=>({mine:false,n:0,rev:false,flag:false,boom:false}));
+  started=false; over=false; revealed=0;
+  msg('اكشف كل الخانات اللي مفيهاش ألغام'); updFlags(); draw();
+}
+function nbrs(i){
+  const r=Math.floor(i/C), c=i%C, o=[];
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    if(!dr && !dc) continue;
+    const rr=r+dr, cc=c+dc;
+    if(rr>=0 && rr<R && cc>=0 && cc<C) o.push(rr*C+cc);
+  }
+  return o;
+}
+function plant(safe){
+  const ban=new Set([safe,...nbrs(safe)]); let p=0;
+  while(p<M){
+    const i=Math.floor(Math.random()*R*C);
+    if(ban.has(i) || cells[i].mine) continue;
+    cells[i].mine=true; p++;
+  }
+  cells.forEach((c,i)=>c.n=nbrs(i).filter(j=>cells[j].mine).length);
+}
+function reveal(i){
+  const stack=[i];
+  while(stack.length){
+    const j=stack.pop(), c=cells[j];
+    if(c.rev || c.flag) continue;
+    c.rev=true; revealed++;
+    if(!c.n && !c.mine) nbrs(j).forEach(k=>{ if(!cells[k].rev) stack.push(k); });
+  }
+}
+function click(i){
+  if(over) return;
+  const c=cells[i];
+  if(c.rev) return;
+  if(flagMode){ toggleFlag(i); return; }
+  if(c.flag) return;
+  if(!started){ plant(i); started=true; }
+  if(c.mine){
+    over=true; c.boom=true;
+    cells.forEach(x=>{ if(x.mine) x.rev=true; });
+    draw(); msg('💥 بوم! خسرت، جرب تاني'); return;
+  }
+  reveal(i); draw();
+  if(revealed===R*C-M){
+    over=true;
+    cells.forEach(x=>{ if(x.mine) x.flag=true; });
+    updFlags(); draw(); msg('🎉 مبروك! كشفت كل الخانات');
+  }
+}
+function flagsLeft(){ return M-cells.filter(c=>c.flag).length; }
+function toggleFlag(i){
+  if(over || cells[i].rev) return;
+  if(!cells[i].flag && flagsLeft()<=0){ msg('خلصت الأعلام! شيل علم الأول 🚩'); return; }   // مفيش أكتر من 10 أعلام
+  cells[i].flag=!cells[i].flag; updFlags(); draw();
+}
+function updFlags(){ document.getElementById('flags').textContent=flagsLeft(); }
+function toggleMode(){
+  flagMode=!flagMode;
+  document.getElementById('fm').textContent=flagMode?'🚩 وضع العلم':'🔍 وضع الكشف';
+}
+function draw(){
+  el.innerHTML='';
+  cells.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='mc'+(c.rev?' rev':'');
+    if(c.rev){
+      if(c.mine){ d.textContent='💣'; if(c.boom) d.style.background='#b91c1c'; }
+      else if(c.n){ d.textContent=c.n; d.style.color=NC[c.n]; }
+    } else if(c.flag) d.textContent='🚩';
+    d.onclick=()=>click(i);
+    d.oncontextmenu=e=>{ e.preventDefault(); toggleFlag(i); };
+    el.appendChild(d);
+  });
+}
+newGame();
+</script>
+</body>
+</html>

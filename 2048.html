@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة 2048 | عالم الألعاب</title>
+<meta name="description" content="العب 2048 أونلاين ببلاش: حرّك المربعات واجمع الأرقام المتشابهة لحد ما توصل للرقم 2048. تشتغل بالأسهم أو بالسحب على الموبايل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
+  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
+</header>
+<main>
+  <h1>2048</h1>
+  <div class="status">النقط: <b id="score">0</b> &nbsp;|&nbsp; أعلى نتيجة: <b id="best">0</b></div>
+  <div class="status" id="msg"></div>
+  <div class="g2048" id="board"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>حرّك كل المربعات مرة واحدة بالأسهم في الكيبورد، أو اسحب بصباعك على اللوحة في الموبايل.</li>
+      <li>لما مربعين عليهم نفس الرقم يخبطوا في بعض بيتجمعوا في مربع واحد (2+2=4، 4+4=8...).</li>
+      <li>بعد كل حركة بيظهر مربع جديد عليه 2 أو 4.</li>
+      <li>هدفك توصل لمربع عليه <b>2048</b>، واللعبة بتخلص لما اللوحة تتملي ومتبقاش فيه حركة.</li>
+      <li>نصيحة: خلي أكبر رقم في ركن واحد وابني حواليه.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
+  <p>© 2026 عالم الألعاب</p>
+</footer>
+<script>
+const el=document.getElementById('board');
+// ألوان خاصة بالموقع: برتقاني للأرقام الصغيرة، أزرق للمتوسطة، بنفسجي للكبيرة
+const colors={2:'#fef3c7',4:'#fde68a',8:'#fcd34d',16:'#fbbf24',32:'#f59e0b',64:'#ea580c',128:'#38bdf8',256:'#0ea5e9',512:'#0284c7',1024:'#a78bfa',2048:'#7c3aed'};
+let g=[], score=0, best=0, over=false, won=false;
+try{ best=+localStorage.getItem('best2048')||0; }catch(e){}
+const msg=t=>document.getElementById('msg').textContent=t;
+
+function newGame(){ g=Array(16).fill(0); score=0; over=false; won=false; add(); add(); draw(); msg(''); }
+function add(){
+  const e=[]; g.forEach((v,i)=>{ if(!v) e.push(i); });
+  if(e.length) g[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4;
+}
+function draw(){
+  el.innerHTML='';
+  g.forEach(v=>{
+    const d=document.createElement('div'); d.className='t';
+    if(v){ d.textContent=v; d.style.background=colors[v]||'#4c1d95'; d.style.color=v<=32?'#1e293b':'#fff'; }
+    el.appendChild(d);
+  });
+  document.getElementById('score').textContent=score;
+  document.getElementById('best').textContent=best;
+}
+function slide(row){
+  const a=row.filter(v=>v);
+  for(let i=0;i<a.length-1;i++){
+    if(a[i]===a[i+1]){
+      a[i]*=2; score+=a[i];
+      if(a[i]===2048 && !won){ won=true; msg('🎉 وصلت لـ 2048! تقدر تكمل لو عايز'); }
+      a.splice(i+1,1);
+    }
+  }
+  while(a.length<4) a.push(0);
+  return a;
+}
+function move(d){
+  if(over) return;
+  const before=g.join();
+  for(let k=0;k<4;k++){
+    const idx=(d==='L'||d==='R') ? [0,1,2,3].map(j=>k*4+j) : [0,1,2,3].map(j=>j*4+k);
+    if(d==='R'||d==='D') idx.reverse();
+    const res=slide(idx.map(i=>g[i]));
+    idx.forEach((i,j)=>g[i]=res[j]);
+  }
+  if(g.join()!==before){
+    add();
+    if(score>best){ best=score; try{ localStorage.setItem('best2048',best); }catch(e){} }
+  }
+  draw();
+  if(!canMove()){ over=true; msg('خلصت الحركات! 😅 نتيجتك: '+score); }
+}
+function canMove(){
+  if(g.includes(0)) return true;
+  for(let i=0;i<16;i++){
+    if(i%4<3 && g[i]===g[i+1]) return true;
+    if(i<12 && g[i]===g[i+4]) return true;
+  }
+  return false;
+}
+// الأسهم بتتقفل بس واللعبة لسه شغالة
+document.addEventListener('keydown',e=>{
+  if(over) return;
+  const d={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key];
+  if(d){ e.preventDefault(); move(d); }
+});
+let sx=0, sy=0;
+el.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+el.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<25) return;
+  move(Math.abs(dx)>Math.abs(dy) ? (dx>0?'R':'L') : (dy>0?'D':'U'));
+});
+newGame();
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الذاكرة | عالم الألعاب</title>
+<meta name="description" content="العب لعبة الذاكرة أونلاين ببلاش: اقلب الكروت وطابق الصور المتشابهة في أقل عدد محاولات. تمرين ممتع للتركيز للكبار والصغار.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 عالم الألعاب</a>
+  <nav><a href="index.html">كل الألعاب</a><a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a></nav>
+</header>
+<main>
+  <h1>لعبة الذاكرة</h1>
+  <div class="status" id="memStatus"></div>
+  <div class="mem" id="memBoard"></div>
+  <button class="btn" onclick="resetMemory()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>فيه ١٦ كارت مقلوبين، وكل صورة متكررة مرتين.</li>
+      <li>اقلب كارتين ورا بعض: لو زي بعض هيفضلوا مفتوحين.</li>
+      <li>لو مختلفين هيتقفلوا تاني، فحاول تفتكر مكانهم.</li>
+      <li>اللعبة بتخلص لما تطابق كل الكروت. حاول تخلصها في أقل عدد محاولات!</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a>
+  <p>© 2026 عالم الألعاب</p>
+</footer>
+<script>
+const emojis=['🍎','🚗','⚽','🐱','🌙','🎸','🍕','🚀'];
+let first=null, lock=false, moves=0, matched=0, flipTimer=null;
+const memStatus=t=>document.getElementById('memStatus').textContent=t;
+
+function resetMemory(){
+  clearTimeout(flipTimer);
+  const deck=[...emojis,...emojis];
+  for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
+  first=null; lock=false; moves=0; matched=0;
+  memStatus('المحاولات: 0');
+  const b=document.getElementById('memBoard'); b.innerHTML='';
+  deck.forEach(em=>{
+    const c=document.createElement('div');
+    c.className='mcard'; c.dataset.em=em; c.textContent='❓';
+    c.onclick=()=>flip(c); b.appendChild(c);
+  });
+}
+function flip(c){
+  if(lock || c.classList.contains('open') || c.classList.contains('done')) return;
+  c.classList.add('open'); c.textContent=c.dataset.em;
+  if(!first){ first=c; return; }
+  moves++; memStatus('المحاولات: '+moves);
+  if(first.dataset.em===c.dataset.em){
+    first.classList.add('done'); c.classList.add('done'); first=null; matched++;
+    if(matched===emojis.length) memStatus('🎉 برافو! خلصتها في '+moves+' محاولة');
+  } else {
+    lock=true; const a=first; first=null;
+    flipTimer=setTimeout(()=>{ [a,c].forEach(x=>{ x.classList.remove('open'); x.textContent='❓'; }); lock=false; },800);
+  }
+}
+resetMemory();
+</script>
+</body>
+</html>
