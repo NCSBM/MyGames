@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shooting Gallery Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../gallery.html">
+<link rel="alternate" hreflang="en" href="gallery.html">
+<meta name="description" content="Play Shooting Gallery online for free: targets glide past in rows, tap to hit them before you run out of shots.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎯 Shooting Gallery</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Targets glide across 3 rows at different speeds.</li>
+      <li>Tap a target to hit it. 🎯 = 1, 🦆 = 3, ⭐ = 5.</li>
+      <li>Don’t hit a 💣: it costs 5 points.</li>
+      <li>You have 20 shots, and a hit refunds a shot half the time.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Shooting Gallery: precision and speed</h2>
+    <p>Shooting galleries are among the most famous fairground games in the world.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Aim slightly ahead of a target in its direction.<br><b>2.</b> Don’t waste shots on fast far targets.</p>
+    <h3>Why play</h3>
+    <p>It builds accuracy and reactions.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='galleryBest', ROWS=[150,270,390]; let tg,ammo,score,st='ready',t,fx,spawn;
+function reset(){ tg=[]; ammo=20; score=0; t=0; fx=[]; spawn=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
+function end(){ st='over'; msg(LG(`خلصت الطلقات! ${score} — دوس عشان تعيد`,`Out of shots! ${score} — tap to retry`)); finish(K,score,'نقطة','points',`جبت ${score} في ميدان الرماية 🎯 تقدر تعدّيني؟`,`I scored ${score} in Shooting Gallery 🎯 Can you beat me?`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.8) reset(); return; } if(st==='ready'){ st='play'; t=0; msg(''); return; } if(ammo<=0) return; const p=pt(e); ammo--; sfx('click'); fx.push({x:p.x,y:p.y,l:.3,c:'#fff'});
+  for(let i=tg.length-1;i>=0;i--){ const g=tg[i]; if(Math.hypot(g.x-p.x,g.y-p.y)<g.s/2+4){ tg.splice(i,1); score+=g.v; fx.push({x:g.x,y:g.y,l:.7,s:(g.v>0?'+':'')+g.v}); sfx(g.v>0?'ok':'bad'); if(g.v>0&&Math.random()<.5) ammo++; break; } }
+  score=Math.max(0,score); if(ammo<=0) setTimeout(()=>{ if(st==='play') end(); },400); });
+function step(dt){ t+=dt; fx.forEach(f=>{ f.l-=dt; f.y-=f.s?30*dt:0; }); fx=fx.filter(f=>f.l>0); if(st!=='play') return; spawn-=dt;
+  if(spawn<=0){ spawn=.45; const r=Math.floor(Math.random()*3), d=r%2?-1:1, k=Math.random(); const [e,v,s]=k<.55?['🎯',1,46]:k<.8?['🦆',3,38]:k<.88?['⭐',5,30]:['💣',-5,40]; tg.push({x:d>0?-30:W+30,y:ROWS[r],v:d*(70+r*35+t*1.2),e,vv:v,s}); tg[tg.length-1].v=v; tg[tg.length-1].sp=d*(70+r*35+t*1.2); }
+  for(const g of tg){ g.x+=g.sp*dt; } tg=tg.filter(g=>g.x>-40&&g.x<W+40); }
+function render(){ x.fillStyle='#7c2d12'; x.fillRect(0,0,W,H); for(let i=0;i<3;i++){ x.fillStyle=i%2?'#9a3412':'#b45309'; x.fillRect(0,ROWS[i]+28,W,14); }
+  x.fillStyle='#dc2626'; for(let i=0;i<W;i+=40){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+40,0); x.lineTo(i+20,40); x.fill(); }
+  for(const g of tg){ x.save(); x.translate(g.x,g.y); if(g.sp<0) x.scale(-1,1); emo(g.e,0,0,g.s); x.restore(); }
+  for(const f of fx){ if(f.s) txt(f.s,f.x,f.y,22,'#facc15'); else { x.strokeStyle=`rgba(255,255,255,${f.l*3})`; x.lineWidth=2; x.beginPath(); x.arc(f.x,f.y,12,0,7); x.stroke(); } }
+  txt(score,50,70,28); txt('🔫 '+ammo,W-60,70,20); if(st==='ready') txt(LG('دوس عشان تبدأ','Tap to start'),W/2,480,22); if(st==='over') txt(LG(`${score} نقطة`,`${score} points`),W/2,480,30); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('صوّب يا {n} 🎯','Take aim, {n} 🎯'));
+
+</script>
+</body>
+</html>

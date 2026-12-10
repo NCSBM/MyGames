@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة البلياردو أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="pool.html">
+<link rel="alternate" hreflang="en" href="en/pool.html">
+<meta name="description" content="العب البلياردو أونلاين ببلاش: دخّل كل الكور في الجيوب بأقل عدد ضربات، ومتدخلش الكورة البيضا.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎱 البلياردو</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب من الكورة البيضا لورا عشان تنشّن (زي النبلة)، وسيب عشان تضرب.</li>
+      <li>دخّل الـ 7 كور الملونة في الجيوب الستة.</li>
+      <li>لو الكورة البيضا دخلت، بتتحسب ضربة زيادة (عقوبة) وترجع مكانها.</li>
+      <li>أقل عدد ضربات = أحسن نتيجة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>البلياردو: هندسة على الترابيزة</h2>
+    <p>البلياردو لعبة زوايا وقوة، وكل ضربة محتاجة حساب.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> نشّن على النقطة اللي ورا الكورة من ناحية الجيب.<br><b>2.</b> الضربة الهادية أدق.<br><b>3.</b> فكّر الكورة البيضا هتقف فين.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتعلّم الزوايا والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='poolBest', TX=20, TY=60, TW=320, TH=440, BR=10, PR=17; let balls,cue,shots,drag,st,t,pots;
+const POCK=[[TX,TY],[TX+TW,TY],[TX,TY+TH/2],[TX+TW,TY+TH/2],[TX,TY+TH],[TX+TW,TY+TH]];
+const COLS=['#facc15','#2563eb','#dc2626','#7c3aed','#f97316','#16a34a','#111827'];
+function reset(){ balls=[]; let i=0; for(let r=0;r<4&&i<7;r++) for(let c=0;c<=r&&i<7;c++,i++) balls.push({x:TX+TW/2+(c-r/2)*BR*2.1,y:TY+130-r*BR*1.85,vx:0,vy:0,c:COLS[i],in:false});
+  cue={x:TX+TW/2,y:TY+TH-110,vx:0,vy:0,c:'#f8fafc',in:false,cue:true}; shots=0; pots=0; st='aim'; t=0; hideShare(); showBest(K,true); msg(LG('اسحب من الكورة البيضا لورا 🎱','Drag back from the white ball 🎱')); }
+const all=()=>balls.concat([cue]);
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.6) reset(); return; } if(st!=='aim') return; const p=pt(e); if(Math.hypot(p.x-cue.x,p.y-cue.y)<70) drag={c:p}; });
+cv.addEventListener('pointermove',e=>{ if(drag) drag.c=pt(e); });
+cv.addEventListener('pointerup',()=>{ if(!drag) return; let dx=cue.x-drag.c.x, dy=cue.y-drag.c.y; drag=null; const L=Math.hypot(dx,dy); if(L<8) return; const m=Math.min(L,140)/L*7.5; cue.vx=dx*m; cue.vy=dy*m; shots++; st='roll'; sfx('click'); });
+function step(dt){ t+=dt; if(st!=='roll') return; const sub=6, d=dt/sub; const B=all().filter(b=>!b.in);
+  for(let s=0;s<sub;s++){ for(const b of B){ if(b.in) continue; b.x+=b.vx*d; b.y+=b.vy*d; if(b.x<TX+BR){ b.x=TX+BR; b.vx=Math.abs(b.vx)*.85; } if(b.x>TX+TW-BR){ b.x=TX+TW-BR; b.vx=-Math.abs(b.vx)*.85; } if(b.y<TY+BR){ b.y=TY+BR; b.vy=Math.abs(b.vy)*.85; } if(b.y>TY+TH-BR){ b.y=TY+TH-BR; b.vy=-Math.abs(b.vy)*.85; }
+      for(const [px,py] of POCK) if(Math.hypot(b.x-px,b.y-py)<PR){ b.in=true; b.vx=b.vy=0; sfx(b.cue?'bad':'ok'); if(!b.cue) pots++; } }
+    for(let i=0;i<B.length;i++) for(let j=i+1;j<B.length;j++){ const a=B[i], c=B[j]; if(a.in||c.in) continue; const dx=c.x-a.x, dy=c.y-a.y, dd=Math.hypot(dx,dy); if(dd<BR*2&&dd>0){ const nx=dx/dd, ny=dy/dd, ov=BR*2-dd; a.x-=nx*ov/2; a.y-=ny*ov/2; c.x+=nx*ov/2; c.y+=ny*ov/2;
+      const rel=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny; if(rel>0){ a.vx-=rel*nx*.96; a.vy-=rel*ny*.96; c.vx+=rel*nx*.96; c.vy+=rel*ny*.96; if(rel>40) sfx('tick'); } } } }
+  const f=Math.pow(.55,dt); let moving=false; for(const b of B){ b.vx*=f; b.vy*=f; if(Math.hypot(b.vx,b.vy)<6){ b.vx=b.vy=0; } else moving=true; }
+  if(!moving){ if(cue.in){ cue.in=false; shots++; cue.x=TX+TW/2; cue.y=TY+TH-110; for(const b of balls) if(!b.in&&Math.hypot(b.x-cue.x,b.y-cue.y)<BR*2.2) cue.y-=BR*3; msg(LG('الكورة البيضا دخلت! +1 ضربة عقوبة','The white ball went in! +1 penalty shot')); } else msg(LG(`ضربات: ${shots} · دخلت ${pots}/7`,`Shots: ${shots} · Potted ${pots}/7`));
+    if(balls.every(b=>b.in)){ st='over'; t=0; msg(LG(`🏆 دخّلت كل الكور في ${shots} ضربة!`,`🏆 All balls potted in ${shots} shots!`)); finish(K,shots,'ضربة','shots',`دخّلت كل كور البلياردو في ${shots} ضربة 🎱 تقدر تعمل أقل؟`,`I cleared the pool table in ${shots} shots 🎱 Can you do fewer?`,true); } else st='aim'; } }
+function render(){ x.fillStyle='#3f1d0b'; x.fillRect(0,0,W,H); x.fillStyle='#166534'; x.fillRect(TX,TY,TW,TH); x.strokeStyle='#14532d'; x.lineWidth=2; x.strokeRect(TX,TY,TW,TH);
+  x.fillStyle='#020617'; for(const [px,py] of POCK){ x.beginPath(); x.arc(px,py,PR,0,7); x.fill(); }
+  if(drag&&st==='aim'){ let dx=cue.x-drag.c.x, dy=cue.y-drag.c.y; const L=Math.hypot(dx,dy)||1, m=Math.min(L,140)/L; x.strokeStyle='rgba(255,255,255,.6)'; x.setLineDash([6,6]); x.beginPath(); x.moveTo(cue.x,cue.y); x.lineTo(cue.x+dx*m*2.2,cue.y+dy*m*2.2); x.stroke(); x.setLineDash([]); x.strokeStyle='#d6a96b'; x.lineWidth=5; x.beginPath(); x.moveTo(cue.x-dx/L*(14),cue.y-dy/L*14); x.lineTo(cue.x-dx/L*(14+m*140+80),cue.y-dy/L*(14+m*140+80)); x.stroke(); }
+  for(const b of all()){ if(b.in) continue; x.fillStyle=b.c; x.beginPath(); x.arc(b.x,b.y,BR,0,7); x.fill(); x.fillStyle='rgba(255,255,255,.4)'; x.beginPath(); x.arc(b.x-3,b.y-3,3,0,7); x.fill(); }
+  txt(LG(`ضربات ${shots}`,`Shots ${shots}`),80,30,18); txt(`${pots}/7`,W-50,30,18); if(st==='over') txt(LG(`${shots} ضربة`,`${shots} shots`),W/2,300,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,'-')} ضربة`,`Your best is ${bestOf(K,'-')} shots`),LG('نشّن يا {n} 🎱','Line it up, {n} 🎱'));
+
+</script>
+</body>
+</html>

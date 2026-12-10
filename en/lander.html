@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moon Lander Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../lander.html">
+<link rel="alternate" hreflang="en" href="lander.html">
+<meta name="description" content="Play Moon Lander online for free: steer the rocket and set it down gently on the landing pad before the fuel runs out.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚀 Moon Lander</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap the left or right of the screen to rotate, and the middle (or ⬆️) to fire the engine.</li>
+      <li>Keyboard: ⬅️➡️ to rotate, ⬆️ or Space for thrust.</li>
+      <li>Touch down on the green pad slowly and upright.</li>
+      <li>Each safe landing scores points, plus leftover fuel. Each level gets harder.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Moon Lander: space physics</h2>
+    <p>Moon lander games are among the oldest computer games, made in the days of the Apollo missions.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Slow down early, not right above the ground.<br><b>2.</b> Straighten up before touchdown.<br><b>3.</b> Save fuel.</p>
+    <h3>Why play</h3>
+    <p>It teaches gravity and inertia.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='landerBest'; let L,ground,pad,fuel,lv,score,st='ready',t,thr=0,rotD=0,keys={};
+function level(){ ground=[]; let y=440; for(let i=0;i<=24;i++){ y=Math.max(360,Math.min(510,y+(Math.random()-.5)*70)); ground.push(y); } const pi=2+Math.floor(Math.random()*19); const w=Math.max(2,4-Math.floor(lv/3)); for(let i=pi;i<pi+w&&i<=24;i++) ground[i]=ground[pi]; pad=[pi*15,(pi+w-1)*15,ground[pi]];
+  L={x:60+Math.random()*240,y:60,vx:(Math.random()-.5)*40,vy:0,a:0}; fuel=100; }
+function reset(){ lv=1; score=0; t=0; level(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); msg(LG(`💥 تحطمت! ${score} — دوس عشان تعيد`,`💥 Crashed! ${score} — tap to retry`)); finish(K,score,'نقطة','points',`جبت ${score} في الهبوط على القمر 🚀 تقدر تعدّيني؟`,`I scored ${score} in Moon Lander 🚀 Can you beat me?`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.6) reset(); return; } if(st==='landed'){ lv++; level(); st='play'; msg(''); return; } if(st==='ready'){ st='play'; t=0; msg(''); } const p=pt(e); if(p.x<W*.3) rotD=-1; else if(p.x>W*.7) rotD=1; else thr=1; });
+addEventListener('pointerup',()=>{ thr=0; rotD=0; }); addEventListener('keydown',e=>{ keys[e.code]=1; if(['Space','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code)){ e.preventDefault(); if(st==='ready'){ st='play'; t=0; msg(''); } if(st==='landed'){ lv++; level(); st='play'; msg(''); } } }); addEventListener('keyup',e=>keys[e.code]=0);
+const gy=X=>{ const i=Math.max(0,Math.min(23,Math.floor(X/15))), f=X/15-i; return ground[i]*(1-f)+ground[i+1]*f; };
+function step(dt){ t+=dt; if(st!=='play') return; const r=rotD||(keys.ArrowLeft?-1:keys.ArrowRight?1:0), th=(thr||keys.ArrowUp||keys.Space)&&fuel>0; L.a+=r*2.2*dt; L.a=Math.max(-1.4,Math.min(1.4,L.a));
+  const g=40+lv*4; L.vy+=g*dt; if(th){ L.vx+=Math.sin(L.a)*110*dt; L.vy-=Math.cos(L.a)*110*dt; fuel=Math.max(0,fuel-12*dt); } L.x+=L.vx*dt; L.y+=L.vy*dt; if(L.x<0) L.x=W; if(L.x>W) L.x=0;
+  if(L.y+12>=gy(L.x)){ const onPad=L.x-8>=pad[0]&&L.x+8<=pad[1]+15, soft=L.vy<45&&Math.abs(L.vx)<25&&Math.abs(L.a)<.3;
+    if(onPad&&soft){ const pts=50+Math.round(fuel)+lv*10; score+=pts; st='landed'; sfx('win'); msg(LG(`✅ هبوط ناجح! +${pts} · دوس للمرحلة ${lv+1}`,`✅ Safe landing! +${pts} · tap for level ${lv+1}`)); } else end(); } }
+function render(){ x.fillStyle='#020617'; x.fillRect(0,0,W,H); x.fillStyle='#fff'; for(let i=0;i<40;i++) x.fillRect((i*97)%W,(i*53)%300,1.5,1.5);
+  x.fillStyle='#64748b'; x.beginPath(); x.moveTo(0,H); ground.forEach((y,i)=>x.lineTo(i*15,y)); x.lineTo(W,H); x.fill(); x.fillStyle='#22c55e'; x.fillRect(pad[0],pad[2]-3,pad[1]-pad[0]+15,5);
+  x.save(); x.translate(L.x,L.y); x.rotate(L.a); if((thr||keys.ArrowUp||keys.Space)&&fuel>0&&st==='play'){ x.fillStyle='#f97316'; x.beginPath(); x.moveTo(-5,12); x.lineTo(5,12); x.lineTo(0,24+Math.random()*8); x.fill(); }
+  x.fillStyle='#e2e8f0'; x.beginPath(); x.moveTo(0,-14); x.lineTo(9,8); x.lineTo(-9,8); x.fill(); x.strokeStyle='#e2e8f0'; x.lineWidth=2; x.beginPath(); x.moveTo(-7,8); x.lineTo(-11,14); x.moveTo(7,8); x.lineTo(11,14); x.stroke(); x.restore();
+  txt(LG(`مرحلة ${lv}`,`Level ${lv}`),50,24,14); txt(score,W/2,24,20); txt(`⛽ ${Math.round(fuel)}`,W-44,24,14); const sv=L.vy<45&&Math.abs(L.vx)<25; txt(`↓${Math.round(L.vy)} →${Math.round(L.vx)}`,W/2,48,13,sv?'#22c55e':'#ef4444');
+  if(st==='ready') txt(LG('شمال/يمين للف · النص للمحرك','Left/right rotate · middle thrust'),W/2,250,15); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('انزل بالراحة يا {n} 🚀','Gently does it, {n} 🚀'));
+
+</script>
+</body>
+</html>

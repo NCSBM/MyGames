@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة السومو أونلاين ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="sumo.html">
+<link rel="alternate" hreflang="en" href="en/sumo.html">
+<meta name="description" content="العب السومو أونلاين ببلاش ضد الكمبيوتر: زق الخصم برّه الحلبة قبل ما يزقك. أول واحد يكسب 3 جولات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🤼 السومو</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب بصباعك أو الماوس (أو الأسهم) عشان تتحرك ناحية المكان ده.</li>
+      <li>اخبط في الكمبيوتر بسرعة عشان تزقه برّه الدايرة.</li>
+      <li>اللي يخرج برّه الحلبة يخسر الجولة. أول واحد يكسب 3 جولات.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>السومو: قوة وتوازن</h2>
+    <p>السومو رياضة يابانية قديمة: الهدف تزق الخصم برّه الحلبة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> خليك في نص الحلبة.<br><b>2.</b> اخبط من الجنب مش من قدام.<br><b>3.</b> لو الخصم على الحافة اخبطه بسرعة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي رد الفعل والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='sumoStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const CX=W/2, CY=290, RR=150, R=24; let A,B,tgt,sc,st,t,keys={};
+function round(){ A={x:CX,y:CY+70,vx:0,vy:0}; B={x:CX,y:CY-70,vx:0,vy:0}; tgt=null; st='ready'; t=0; msg(LG(`${sc[0]} - ${sc[1]} · دوس عشان تبدأ`,`${sc[0]} - ${sc[1]} · tap to start`)); }
+function newGame(){ sc=[0,0]; hideShare(); stats(); round(); }
+window.newGame=newGame;
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='done'){ if(t<.6) return; if(sc[0]>=3||sc[1]>=3) newGame(); else round(); return; } if(st==='ready'){ st='play'; msg(''); } tgt=pt(e); });
+cv.addEventListener('pointermove',e=>{ if(tgt) tgt=pt(e); }); addEventListener('pointerup',()=>tgt=null);
+addEventListener('keydown',e=>{ keys[e.code]=1; if(st==='ready'&&e.code.startsWith('Arrow')){ st='play'; msg(''); } }); addEventListener('keyup',e=>keys[e.code]=0);
+function push(o,ax,ay,dt,acc){ const L=Math.hypot(ax,ay); if(L>1){ o.vx+=ax/L*acc*dt; o.vy+=ay/L*acc*dt; } }
+function step(dt){ t+=dt; if(st!=='play') return;
+  if(tgt) push(A,tgt.x-A.x,tgt.y-A.y,dt,520); else push(A,(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),dt,520);
+  /* الكمبيوتر: يروح ورا اللاعب ويحاول يزقه لبرّه، ويرجع للنص لو قرب من الحافة */ const dB=Math.hypot(B.x-CX,B.y-CY); let ax,ay; if(dB>RR*.75){ ax=CX-B.x; ay=CY-B.y; } else { const ox=A.x-CX, oy=A.y-CY, ol=Math.hypot(ox,oy)||1; ax=A.x-ox/ol*10-B.x; ay=A.y-oy/ol*10-B.y; } push(B,ax,ay,dt,430);
+  for(const o of [A,B]){ o.vx*=Math.pow(.25,dt); o.vy*=Math.pow(.25,dt); o.x+=o.vx*dt; o.y+=o.vy*dt; }
+  const dx=B.x-A.x, dy=B.y-A.y, d=Math.hypot(dx,dy); if(d<R*2&&d>0){ const nx=dx/d, ny=dy/d, ov=R*2-d; A.x-=nx*ov/2; A.y-=ny*ov/2; B.x+=nx*ov/2; B.y+=ny*ov/2; const rel=(A.vx-B.vx)*nx+(A.vy-B.vy)*ny; if(rel>0){ const k=rel*1.6; A.vx-=k*nx*.5; A.vy-=k*ny*.5; B.vx+=k*nx*.5; B.vy+=k*ny*.5; if(rel>80) sfx('tick'); } }
+  const outA=Math.hypot(A.x-CX,A.y-CY)>RR, outB=Math.hypot(B.x-CX,B.y-CY)>RR; if(outA||outB){ st='done'; t=0; if(outB&&!outA) sc[0]++; else if(outA&&!outB) sc[1]++; sfx(outB&&!outA?'win':'bad');
+    if(sc[0]>=3){ msg(LG(`🏆 كسبت ${sc[0]}-${sc[1]}!`,`🏆 You win ${sc[0]}-${sc[1]}!`)); return result('win','كسبت الكمبيوتر في السومو 🤼','I beat the computer at Sumo Push 🤼'); }
+    if(sc[1]>=3){ msg(LG(`😅 الكمبيوتر كسب ${sc[1]}-${sc[0]}`,`😅 The computer won ${sc[1]}-${sc[0]}`)); return result('lose','الكمبيوتر غلبني في السومو 🤼 تقدر تكسبه؟','The computer beat me at Sumo Push 🤼 Can you win?'); }
+    msg((outB&&!outA?LG('✅ زقيته برّه!','✅ You pushed it out!'):LG('❌ خرجت برّه!','❌ You went out!'))+` ${sc[0]}-${sc[1]} · `+LG('دوس للجولة الجاية','tap for next round')); } }
+function render(){ x.fillStyle='#1c1917'; x.fillRect(0,0,W,H); x.fillStyle='#d6a96b'; x.beginPath(); x.arc(CX,CY,RR+R,0,7); x.fill(); x.strokeStyle='#f8fafc'; x.lineWidth=4; x.beginPath(); x.arc(CX,CY,RR,0,7); x.stroke();
+  for(const [o,c,e] of [[A,'#2563eb','🙂'],[B,'#dc2626','🤖']]){ x.fillStyle=c; x.beginPath(); x.arc(o.x,o.y,R,0,7); x.fill(); emo(e,o.x,o.y,26); }
+  txt(`${sc[0]} - ${sc[1]}`,W/2,40,28); }
+newGame(); runLoop(step,render);
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('زقّه يا {n} 🤼','Push hard, {n} 🤼'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frog Leap Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../frogleap.html">
+<link rel="alternate" hreflang="en" href="frogleap.html">
+<meta name="description" content="Play Frog Leap online for free: press and hold to charge the jump, release to leap onto the next lily pad.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐸 Frog Leap</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Press and hold: the longer you hold, the longer the leap.</li>
+      <li>Release to jump.</li>
+      <li>Land on the next pad for a point, dead center for two.</li>
+      <li>Fall in the water and it’s over.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Frog Leap: judging distance</h2>
+    <p>A simple game all about judging distance and time.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Count in your head while holding.<br><b>2.</b> Small pads need more precision.</p>
+    <h3>Why play</h3>
+    <p>It builds distance judgment.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='frogleapBest', WY=360; let pads,fx,fy,charge,holding,jmp,cam,score,st='ready',t;
+function pad(px){ return {x:px,r:16+Math.random()*16}; }
+function reset(){ pads=[{x:60,r:28}]; let px=60; for(let i=0;i<6;i++){ px+=70+Math.random()*90; pads.push(pad(px)); } fx=60; fy=WY; charge=0; holding=false; jmp=null; cam=0; score=0; t=0; st='ready'; hideShare(); msg(LG('اضغط وخليك ضاغط 👆','Press and hold 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); msg(LG(`وقعت في المية! ${score} — دوس عشان تعيد`,`Splash! ${score} — tap to retry`)); finish(K,score,'نقطة','points',`جبت ${score} في قفزة الضفدع 🐸 تقدر تعدّيني؟`,`I scored ${score} in Frog Leap 🐸 Can you beat me?`); }
+function down(){ if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; msg(''); } if(!jmp){ holding=true; charge=0; } }
+function up(){ if(!holding||jmp||st!=='play') return; holding=false; const dist=charge*260; jmp={x0:fx,d:dist,p:0}; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); down(); }); addEventListener('pointerup',up); addEventListener('keydown',e=>{ if(e.code==='Space'&&!e.repeat){ e.preventDefault(); down(); } }); addEventListener('keyup',e=>{ if(e.code==='Space') up(); });
+function step(dt){ t+=dt; if(st!=='play') return; if(holding){ charge=Math.min(1.2,charge+dt*.8); }
+  if(jmp){ jmp.p+=dt*1.8; const p=Math.min(1,jmp.p); fx=jmp.x0+jmp.d*p; fy=WY-Math.sin(p*Math.PI)*(40+jmp.d*.35);
+    if(p>=1){ jmp=null; fy=WY; const on=pads.find(q=>Math.abs(q.x-fx)<=q.r); if(!on) return end(); const idx=pads.indexOf(on); if(idx>0){ score+=Math.abs(on.x-fx)<6?2:1; sfx(Math.abs(on.x-fx)<6?'win':'ok'); pads=pads.slice(idx); let px=pads[pads.length-1].x; while(pads.length<7){ px+=70+Math.random()*(90+Math.min(40,score*2)); pads.push(pad(px)); } } } }
+  cam+=((fx-60)-cam)*Math.min(1,dt*3); }
+function render(){ x.fillStyle='#0e7490'; x.fillRect(0,0,W,H); x.fillStyle='#155e75'; for(let i=0;i<8;i++){ x.fillRect(((i*83-cam*.5)%W+W)%W,120+i*50,40,3); }
+  x.save(); x.translate(-cam,0); for(const q of pads){ x.fillStyle='#16a34a'; x.beginPath(); x.ellipse(q.x,WY+10,q.r,q.r*.45,0,0,7); x.fill(); x.fillStyle='#15803d'; x.beginPath(); x.arc(q.x,WY+10,2,0,7); x.fill(); }
+  emo(st==='over'?'💦':'🐸',fx,fy-6,34); if(holding){ x.fillStyle='#facc15'; x.fillRect(fx-20,fy-44,40*charge/1.2,6); x.strokeStyle='#fff'; x.strokeRect(fx-20,fy-44,40,6); } x.restore();
+  txt(score,W/2,50,36); if(st==='ready') txt(LG('اضغط وخليك ضاغط','Press and hold'),W/2,200,22); if(st==='over') txt(LG('وقعت!','Splash!'),W/2,200,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('نط يا {n} 🐸','Leap, {n} 🐸'));
+
+</script>
+</body>
+</html>

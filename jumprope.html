@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة نط الحبل أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="jumprope.html">
+<link rel="alternate" hreflang="en" href="en/jumprope.html">
+<meta name="description" content="العب نط الحبل أونلاين ببلاش: الحبل بيلف وانت لازم تنط في الوقت المظبوط، والسرعة بتزيد كل شوية.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪢 نط الحبل</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الحبل بيلف حواليك.</li>
+      <li>دوس على الشاشة (أو المسافة) عشان تنط لما الحبل يقرب من رجلك.</li>
+      <li>كل نطة صح بنقطة، والحبل بيسرّع.</li>
+      <li>لو الحبل خبط في رجلك تخسر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>نط الحبل: إيقاع وتوقيت</h2>
+    <p>نط الحبل من أشهر ألعاب الطفولة ورياضة مفيدة جدًا للقلب.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> بص على ظل الحبل تحت.<br><b>2.</b> نط على الإيقاع، متستعجلش.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي الإحساس بالإيقاع.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='jumpropeBest', GY=430, CXr=W/2; let ph,sp,jy,jv,score,st='ready',t,passed;
+function reset(){ ph=Math.PI; sp=2.6; jy=0; jv=0; score=0; t=0; passed=false; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); msg(LG(`اتخبطت! ${score} — دوس عشان تعيد`,`Tripped! ${score} — tap to retry`)); finish(K,score,'نطة','jumps',`نطيت الحبل ${score} مرة 🪢 تقدر تعدّيني؟`,`I did ${score} rope jumps 🪢 Can you beat me?`); }
+function jump(){ if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; t=0; msg(''); } if(jy===0){ jv=430; sfx('click'); } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); jump(); }); addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); jump(); } });
+function step(dt){ t+=dt; if(st!=='play') return; ph+=sp*dt; if(jy>0||jv>0){ jv-=1300*dt; jy+=jv*dt; if(jy<=0){ jy=0; jv=0; } }
+  const a=((ph%(Math.PI*2))+Math.PI*2)%(Math.PI*2); /* الحبل تحت لما a قريب من π/2 */ const near=Math.abs(a-Math.PI/2)<.18;
+  if(near&&!passed){ if(jy<12) return end(); passed=true; score++; sp=Math.min(7,sp+.12); sfx('ok'); } if(!near) passed=false; }
+function render(){ x.fillStyle='#fef3c7'; x.fillRect(0,0,W,H); x.fillStyle='#a3a3a3'; x.fillRect(0,GY+40,W,H-GY-40);
+  const a=ph, ry=GY-60+Math.sin(a)*100, front=Math.cos(a)>0; x.fillStyle='rgba(0,0,0,.15)'; x.beginPath(); x.ellipse(CXr,GY+42,60,6,0,0,7); x.fill();
+  const drawRope=()=>{ x.strokeStyle='#dc2626'; x.lineWidth=4; x.beginPath(); x.moveTo(50,GY-60); x.quadraticCurveTo(CXr,ry*2-(GY-60),W-50,GY-60); x.stroke(); };
+  if(!front) drawRope(); emo(st==='over'?'😵':'🧒',CXr,GY-jy,70); if(front) drawRope(); emo('🧍',36,GY-50,50); emo('🧍',W-36,GY-50,50);
+  txt(score,W/2,60,40); if(st==='ready') txt(LG('دوس عشان تنط','Tap to jump'),W/2,130,22); if(st==='over') txt(LG('اتخبطت!','Tripped!'),W/2,130,30); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('نط يا {n} 🪢','Jump, {n} 🪢'));
+
+</script>
+</body>
+</html>
