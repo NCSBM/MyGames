@@ -3,93 +3,140 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لعبة سباق العربيات أونلاين | عالم الألعاب</title>
-<link rel="alternate" hreflang="ar" href="race.html">
-<link rel="alternate" hreflang="en" href="en/race.html">
-<meta name="description" content="العب سباق العربيات أونلاين ببلاش: سوق في الطريق السريع، اهرب من العربيات واجمع الفلوس، وكل ما تكمل السرعة بتزيد.">
+<title>سباق سريع | عالم الألعاب</title>
+<meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0f172a">
-<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+.rc{max-width:520px;margin:0 auto;text-align:center}
+.rc h1{font-size:1.5rem;margin:6px 0}
+.rbar{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin:6px 0 10px;color:var(--muted)}
+.rbar b{color:var(--accent)}
+.rgrid{display:grid;gap:6px;margin:0 auto;max-width:440px}
+.rgrid button{aspect-ratio:1;border:0;border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:1.3rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+.rgrid button.done{background:#14532d;color:#86efac}
+.rgrid button.emo{font-size:clamp(1.2rem,6vw,2rem)}
+.rq{font-size:2rem;font-weight:800;margin:12px 0}
+.ropts{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:360px;margin:0 auto}
+.ropts button{padding:14px;border:0;border-radius:12px;background:var(--card);color:var(--text);font:inherit;font-size:1.3rem;font-weight:800;cursor:pointer}
+.rpen{color:#f87171;font-weight:800;min-height:1.6em}
+.rref{width:min(320px,80vw);height:200px;margin:10px auto;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;cursor:pointer;user-select:none;background:#7f1d1d}
+.rref.go{background:#16a34a}
+.rtype{font-size:1.25rem;background:var(--card);padding:12px;border-radius:12px;margin:10px 0;line-height:1.9}
+#tIn{width:100%;box-sizing:border-box;font:inherit;font-size:1.1rem;padding:10px;border-radius:10px;border:1px solid var(--muted);background:var(--bg);color:var(--text)}
+.rmem button.up{background:#1e3a8a}
+</style>
 </head>
 <body>
 <header></header>
-<div class="layout">
-<main>
-  <h1>🏎️ سباق العربيات</h1>
-  <div class="stats" id="stats"></div>
-  <div class="taunt" id="taunt"></div>
-  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
-  <div class="status" id="msg"></div>
-  <div class="ad-slot"></div>
-  <section class="howto">
-    <h2>طريقة اللعب</h2>
-    <ul>
-      <li>دوس على <b>يمين</b> الشاشة أو <b>شمالها</b> (أو الأسهم) عشان تغيّر الحارة.</li>
-      <li>اهرب من العربيات اللي جاية قدامك، ولو خبطت اللعبة بتخلص.</li>
-      <li>اجمع 🪙 عشان تاخد نقط زيادة. السرعة بتزيد كل شوية.</li>
-    </ul>
-  </section>
-  <section class="howto article">
-    <h2>سباق العربيات: أعصاب وسرعة</h2>
-    <p>ألعاب السباق اللي بتهرب فيها من العربيات من أقدم ألعاب الأركيد. الفكرة بسيطة بس كل ما السرعة تزيد بتحتاج تركيز أكتر.</p>
-    <h3>حيل عشان تكسب</h3>
-    <p><b>1.</b> بص لقدام مش على عربيتك.<br><b>2.</b> متجريش ورا كل عملة، الأمان الأول.<br><b>3.</b> خليك في النص عشان تقدر تروح يمين أو شمال بسرعة.</p>
-    <h3>فايدة اللعبة</h3>
-    <p>بتقوي سرعة رد الفعل والتركيز.</p>
-  </section>
+<main class="rc">
+  <h1 id="rTitle">🏁 سباق سريع</h1>
+  <div class="rbar"><span id="rProg"></span><span>⏱️ <b id="rTime">0.0</b></span></div>
+  <div class="rpen" id="rPen"></div>
+  <div id="rBox"></div>
 </main>
-<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
-</div>
 <footer></footer>
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
-
-const msg=t=>$('msg').textContent=t;
-const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
-function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
-function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
-function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
-let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
-function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
-function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
-/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
-function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
-  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
-  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
-
-const K='raceBest', LANES=[75,180,285]; let car, cars, coins, spd, dist, bonus, st='ready', stripes=0, spawn=0;
-function reset(){ car={l:1,x:LANES[1]}; cars=[]; coins=[]; spd=220; dist=0; bonus=0; st='ready'; spawn=0; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
-function move(d){ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } car.l=Math.max(0,Math.min(2,car.l+d)); sfx('click'); }
-cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e); if(st!=='play'){ move(0); return; } move(p.x<W/2?-1:1); });
-addEventListener('keydown',e=>{ if(e.code==='ArrowLeft'){ e.preventDefault(); move(-1);} if(e.code==='ArrowRight'){ e.preventDefault(); move(1);} });
-const score=()=>Math.floor(dist/10)+bonus;
-function step(dt){ stripes=(stripes+spd*dt)%60; car.x+=(LANES[car.l]-car.x)*Math.min(1,dt*14);
-  if(st!=='play') return;
-  dist+=spd*dt; spd=Math.min(620,spd+9*dt); spawn-=dt;
-  if(spawn<=0){ spawn=Math.max(.42,1.1-spd/900)+Math.random()*.3; const free=[0,1,2].filter(l=>!cars.some(c=>c.l===l&&c.y<90));
-    const l=free[Math.floor(Math.random()*free.length)]; if(l!==undefined){ cars.push({l,y:-60,e:pick(['🚗','🚙','🚕','🚌','🚓'])});
-      if(cars.filter(c=>c.y<0).length>=2) {} }
-    if(Math.random()<.45){ const cl=[0,1,2].filter(q=>q!==l); coins.push({l:cl[Math.floor(Math.random()*2)],y:-40}); } }
-  cars.forEach(c=>c.y+=spd*dt*.75); coins.forEach(c=>c.y+=spd*dt);
-  for(const c of coins) if(!c.got&&Math.abs(LANES[c.l]-car.x)<40&&Math.abs(c.y-460)<36){ c.got=true; bonus+=5; sfx('ok'); }
-  for(const c of cars) if(Math.abs(LANES[c.l]-car.x)<46&&Math.abs(c.y-460)<58){ st='over'; sfx('bad'); msg(LG(`خبطت! المسافة ${score()} — دوس عشان تعيد`,`Crash! Distance ${score()} — tap to retry`));
-      finish(K,score(),'متر','m',`سقت ${score()} متر في سباق العربيات 🏎️ تقدر تعدّيني؟`,`I drove ${score()} m in Lane Racer 🏎️ Can you beat me?`); return; }
-  cars=cars.filter(c=>c.y<H+80); coins=coins.filter(c=>c.y<H+40&&!c.got); }
-function render(){ x.fillStyle='#166534'; x.fillRect(0,0,W,H); x.fillStyle='#374151'; x.fillRect(22,0,W-44,H);
-  x.fillStyle='#f8fafc'; for(let y=-60+stripes;y<H;y+=60){ x.fillRect(126,y,6,32); x.fillRect(230,y,6,32); }
-  x.fillStyle='#facc15'; x.fillRect(24,0,4,H); x.fillRect(W-28,0,4,H);
-  coins.forEach(c=>emo('🪙',LANES[c.l],c.y,30));
-  cars.forEach(c=>{ x.save(); x.translate(LANES[c.l],c.y); x.rotate(Math.PI/2); emo(c.e,0,0,64); x.restore(); });
-  x.save(); x.translate(car.x,460); x.rotate(-Math.PI/2); emo('🏎️',0,0,64); x.restore();
-  txt(score(),W/2,40,38);
-  if(st==='ready') txt(LG('دوس يمين أو شمال 👈👉','Tap left or right 👈👉'),W/2,260,22);
-  if(st==='over') txt(LG('💥 خبطت!','💥 Crash!'),W/2,250,34); }
-reset(); runLoop(step,render);
-welcome(bestOf(K,0),LG(`أحسن مسافة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اربط الحزام يا {n}! 🏎️','Buckle up, {n}! 🏎️'));
-
+/* سباقات قصيرة (من دقيقة لـ 3) لفقرة "سباق ألعاب" في كازينو الألعاب. كل اللاعبين بياخدوا نفس الجولة بنفس الـ seed */
+const RACES={
+  schulte:['🔢','رتّب الأرقام','دوس على الأرقام من 1 لـ 25 بالترتيب'],
+  math:['➕','حساب سريع','حل 12 مسألة. الغلط بيوقفك ثانيتين'],
+  odd:['🔍','لاقي المختلف','لاقي الإيموجي المختلف في 8 جولات'],
+  stroop:['🎨','لون الكلمة','دوس على لون الخط مش الكلمة، 15 مرة'],
+  memo:['🧠','ذاكرة سريعة','لاقي 6 أزواج'],
+  reflex:['⚡','أسرع إيد','دوس أول ما المربع يخضر، 5 مرات'],
+  type:['⌨️','اكتب بسرعة','اكتب الجملة زي ما هي']
+};
+const M=RACES[RQ.get('m')]?RQ.get('m'):'schulte', R=RND, box=$('rBox');
+const ri=n=>Math.floor(R()*n);
+let t0=0, done=false, lock=0, tick=null;
+$('rTitle').textContent=RACES[M][0]+' '+RACES[M][1];
+function start(){ t0=performance.now(); tick=setInterval(()=>{ if(!done) $('rTime').textContent=((performance.now()-t0)/1000).toFixed(1); },100); }
+function prog(t){ $('rProg').textContent=t; }
+function penalty(s){ lock=performance.now()+s*1000; $('rPen').textContent=`❌ غلط! استنى ${s} ثانية`; sfx('bad'); setTimeout(()=>{ if(performance.now()>=lock) $('rPen').textContent=''; },s*1000+30); }
+const locked=()=>performance.now()<lock||done;
+function finish(){
+  if(done) return; done=true; clearInterval(tick);
+  const s=(performance.now()-t0)/1000; $('rTime').textContent=s.toFixed(1); sfx('win');
+  box.innerHTML=`<div class="pcard">🏁 خلّصت في <b>${s.toFixed(1)}</b> ثانية!</div>`;
+  roomFinish(Math.round(s*10),'⏱️ '+s.toFixed(1)+' ث');
+}
+/* 1) رتّب الأرقام */
+function schulte(){
+  const nums=shuffle(Array.from({length:25},(_,i)=>i+1),R); let next=1;
+  box.innerHTML='<div class="rgrid" style="grid-template-columns:repeat(5,1fr)">'+nums.map(n=>`<button data-n="${n}">${n}</button>`).join('')+'</div>';
+  prog('الجاي: 1');
+  box.querySelector('.rgrid').onclick=e=>{ const b=e.target.closest('button'); if(!b||locked()) return;
+    if(+b.dataset.n===next){ b.classList.add('done'); sfx('click'); next++; prog('الجاي: '+next); if(next>25) finish(); } else penalty(1); };
+}
+/* 2) حساب سريع */
+function math(){
+  const qs=[]; for(let i=0;i<12;i++){ const op=ri(3); let a,b,ans,t;
+    if(op===0){ a=5+ri(45); b=5+ri(45); ans=a+b; t=`${a} + ${b}`; }
+    else if(op===1){ a=20+ri(60); b=1+ri(a-1); ans=a-b; t=`${a} − ${b}`; }
+    else { a=2+ri(9); b=2+ri(9); ans=a*b; t=`${a} × ${b}`; }
+    const opts=new Set([ans]); while(opts.size<4){ const d=ans+(ri(2)?1:-1)*(1+ri(op===2?10:9)); if(d>=0) opts.add(d); }
+    qs.push({t,ans,opts:shuffle([...opts],R)}); }
+  let i=0; const show=()=>{ prog(`مسألة ${i+1} من 12`); const q=qs[i];
+    box.innerHTML=`<div class="rq" dir="ltr">${q.t} = ?</div><div class="ropts">`+q.opts.map(o=>`<button data-v="${o}">${o}</button>`).join('')+'</div>'; };
+  box.onclick=e=>{ const b=e.target.closest('button[data-v]'); if(!b||locked()) return;
+    if(+b.dataset.v===qs[i].ans){ sfx('ok'); i++; if(i>=12) finish(); else show(); } else penalty(2); };
+  show();
+}
+/* 3) لاقي المختلف */
+const ODD=[['😀','😃'],['🐶','🐱'],['🍎','🍅'],['⭐','🌟'],['🔵','🟣'],['🌙','🌛'],['🍊','🍑'],['🐸','🐢'],['🚗','🚕'],['💛','🧡'],['🌲','🌳'],['🐟','🐠'],['🍪','🍩'],['⚽','🏀'],['😺','😸'],['🌼','🌻']];
+function odd(){
+  let r=0; const pairs=shuffle(ODD.slice(),R).slice(0,8);
+  const show=()=>{ prog(`جولة ${r+1} من 8`); const n=4+Math.min(2,Math.floor(r/3)), at=ri(n*n), [a,b]=pairs[r];
+    box.innerHTML=`<div class="rgrid" style="grid-template-columns:repeat(${n},1fr)">`+Array.from({length:n*n},(_,k)=>`<button class="emo" data-k="${k===at?1:0}">${k===at?b:a}</button>`).join('')+'</div>'; };
+  box.onclick=e=>{ const b=e.target.closest('button[data-k]'); if(!b||locked()) return;
+    if(b.dataset.k==='1'){ sfx('ok'); r++; if(r>=8) finish(); else show(); } else penalty(2); };
+  show();
+}
+/* 4) لون الكلمة */
+const COLS=[['أحمر','#ef4444'],['أزرق','#3b82f6'],['أخضر','#22c55e'],['أصفر','#facc15']];
+function stroop(){
+  const rs=Array.from({length:15},()=>{ const w=ri(4); let c=ri(4); if(c===w) c=(c+1+ri(3))%4; return {w,c}; }); let i=0;
+  const show=()=>{ prog(`${i+1} من 15`); const q=rs[i];
+    box.innerHTML=`<p class="stats">دوس على <b>لون الخط</b></p><div class="rq" style="color:${COLS[q.c][1]};font-size:2.6rem">${COLS[q.w][0]}</div><div class="ropts">`+COLS.map((c,k)=>`<button data-c="${k}">${c[0]}</button>`).join('')+'</div>'; };
+  box.onclick=e=>{ const b=e.target.closest('button[data-c]'); if(!b||locked()) return;
+    if(+b.dataset.c===rs[i].c){ sfx('ok'); i++; if(i>=15) finish(); else show(); } else penalty(2); };
+  show();
+}
+/* 5) ذاكرة سريعة */
+function memo(){
+  const em=shuffle(['🍎','🚀','🐱','⚽','🎈','🌙','🍕','🎸','🐢','🌈'],R).slice(0,6), cards=shuffle([...em,...em],R);
+  let open=[], got=0, busy=false;
+  box.innerHTML='<div class="rgrid rmem" style="grid-template-columns:repeat(4,1fr)">'+cards.map((c,k)=>`<button class="emo" data-k="${k}">❔</button>`).join('')+'</div>';
+  prog('أزواج: 0 من 6');
+  box.querySelector('.rgrid').onclick=e=>{ const b=e.target.closest('button'); if(!b||busy||done||b.classList.contains('done')||open.includes(b)) return;
+    b.textContent=cards[+b.dataset.k]; b.classList.add('up'); open.push(b); sfx('click');
+    if(open.length===2){ const [x,y]=open;
+      if(cards[+x.dataset.k]===cards[+y.dataset.k]){ x.classList.add('done'); y.classList.add('done'); open=[]; got++; prog(`أزواج: ${got} من 6`); sfx('ok'); if(got===6) finish(); }
+      else { busy=true; setTimeout(()=>{ x.textContent=y.textContent='❔'; x.classList.remove('up'); y.classList.remove('up'); open=[]; busy=false; },600); } } };
+}
+/* 6) أسرع إيد */
+function reflex(){
+  const waits=Array.from({length:5},()=>900+ri(2200)); let i=0, green=false, tm=null;
+  box.innerHTML='<div class="rref" id="rRef">استنى الأخضر...</div>'; const el=$('rRef');
+  const arm=()=>{ green=false; el.classList.remove('go'); el.textContent='استنى الأخضر...'; prog(`${i+1} من 5`); tm=setTimeout(()=>{ green=true; el.classList.add('go'); el.textContent='دوس دلوقتي! 👆'; },waits[i]); };
+  el.onpointerdown=()=>{ if(done) return;
+    if(!green){ if(locked()) return; clearTimeout(tm); penalty(1); setTimeout(arm,1000); return; }
+    sfx('ok'); i++; if(i>=5) finish(); else arm(); };
+  arm();
+}
+/* 7) اكتب بسرعة */
+const SENT=['الشمس طالعة والجو حلو النهارده','اللي يضحك الأخير يضحك كتير','كل يوم بنتعلم حاجة جديدة','الحكم دايمًا عنده حق في الكازينو','زيكو بيحب الموز والألعاب','القطة نامت جنب الشباك','الصبر مفتاح الفرج','يلا نلعب جولة كمان'];
+function type(){
+  const s=SENT[ri(SENT.length)], nz=x=>x.replace(/[ً-ْ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+  box.innerHTML=`<div class="rtype">${esc(s)}</div><input id="tIn" autocomplete="off" placeholder="اكتب الجملة هنا...">`;
+  prog('اكتبها صح'); const inp=$('tIn'); inp.focus();
+  inp.oninput=()=>{ if(nz(inp.value)===nz(s)) finish(); };
+}
+box.innerHTML=`<div class="pcard">${RACES[M][0]} <b>${RACES[M][1]}</b><br><small>${RACES[M][2]}</small></div><p class="rq" id="rCd">3</p>`;
+let cd=3; const ci=setInterval(()=>{ cd--; if(cd>0){ $('rCd').textContent=cd; sfx('click'); } else { clearInterval(ci); start(); ({schulte,math,odd,stroop,memo,reflex,type})[M](); } },800);
 </script>
 </body>
 </html>
