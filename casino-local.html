@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كازينو الألعاب على جهاز واحد: لوحة الحكم | عالم الألعاب</title>
+<meta name="description" content="لوحة حكم كازينو الألعاب على شاشة واحدة: 3 متسابقين وجرس ونقط وكروت إنذار وطرد ومؤقت وفقرات وأسئلة جاهزة للحكم.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  .cz{--panel:#1c1f29;--panel2:#232736;--line:#2e3345;--muted:#8a8fa3;--acc:#e8763a;--acc2:#f2a65a;--yellow:#f4c430;--red:#e04848;--green:#4fbf8a;max-width:1100px;margin:0 auto;text-align:start;user-select:none}
+  .cz button{font-family:inherit;cursor:pointer;border:none}
+  .cz-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+  .cz-logo{font-size:28px;font-weight:800}.cz-logo span{color:var(--acc)}
+  .cz-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .pill{background:var(--panel);border:1px solid var(--line);padding:6px 14px;border-radius:999px;font-size:14px;color:var(--muted)}
+  .pill b{color:var(--text)}
+  .pill input{width:46px;background:transparent;border:none;color:var(--text);font:inherit;font-weight:800;text-align:center}
+  .segments{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .seg{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:10px;font-size:14px}
+  .seg:hover{color:var(--text)}
+  .seg.active{background:var(--acc);border-color:var(--acc);color:#1a1a1a;font-weight:800}
+  .qbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .qbox .qt{flex:1;min-width:220px;font-size:1.15rem;font-weight:700}
+  .qbox .qa{color:var(--muted);font-size:.95rem;margin-top:4px}
+  .qbox .qa.hide b{filter:blur(6px)}
+  .qbox button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:700}
+  .players{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:22px}
+  .player{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px;text-align:center;position:relative;transition:.25s}
+  .player.selected{border-color:var(--muted)}
+  .player.buzzed{border-color:var(--acc);box-shadow:0 0 0 4px rgba(232,118,58,.18),0 0 40px rgba(232,118,58,.25);transform:translateY(-4px)}
+  .crown{position:absolute;top:12px;left:14px;font-size:20px;opacity:0;transition:.3s}
+  .player.leader .crown{opacity:1}
+  .pkey{position:absolute;top:12px;right:14px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+  .avatar{width:84px;height:84px;border-radius:50%;margin:4px auto 10px;display:grid;place-items:center;font-size:32px;font-weight:800;background:var(--panel2);border:2px solid var(--line);color:var(--acc2)}
+  .name{background:transparent;border:none;color:var(--text);font:inherit;font-size:20px;font-weight:700;text-align:center;width:100%;outline:none;border-bottom:1px dashed transparent}
+  .name:focus{border-bottom-color:var(--line)}
+  .score{font-size:88px;font-weight:800;line-height:1.1;margin:6px 0;font-variant-numeric:tabular-nums;transition:color .3s}
+  .score.neg{color:var(--red)}
+  .score.bump{animation:bump .35s}
+  @keyframes bump{50%{transform:scale(1.18)}}
+  .cards-mini{display:flex;justify-content:center;gap:6px;height:26px;margin-bottom:12px}
+  .mini{width:18px;height:26px;border-radius:3px}.mini.y{background:var(--yellow)}.mini.r{background:var(--red)}
+  .btns{display:flex;gap:8px;justify-content:center}
+  .btns button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 0;width:56px;font-weight:800;font-size:16px}
+  .btns button:hover{border-color:var(--acc)}
+  .btns .minus{color:var(--red)}.btns .plus{color:var(--green)}
+  .controls{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:stretch}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+  .box h3{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:12px}
+  .ref-cards{display:flex;gap:14px;align-items:center}
+  .ref{width:70px;height:98px;border-radius:10px;font-weight:800;font-size:13px;color:#1a1a1a;display:grid;place-items:end center;padding-bottom:8px;transition:.2s;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .ref:hover{transform:translateY(-6px) rotate(-3deg)}
+  .ref.y{background:var(--yellow)}.ref.r{background:var(--red);color:#fff}
+  .ref-note{font-size:13px;color:var(--muted);line-height:1.7;flex:1}.ref-note b{color:var(--text)}
+  .bell-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px 30px}
+  .bigbell{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f5f5f5,#b9bcc4 45%,#6e7280 100%);box-shadow:0 10px 0 #3b3f4c,0 18px 30px rgba(0,0,0,.5);position:relative;transition:transform .08s,box-shadow .08s}
+  .bigbell::after{content:'';position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:26px;height:20px;border-radius:6px 6px 2px 2px;background:linear-gradient(#e0e0e0,#8c909c)}
+  .bigbell:active,.bigbell.ring{transform:translateY(8px);box-shadow:0 2px 0 #3b3f4c,0 6px 14px rgba(0,0,0,.5)}
+  .bell-status{font-size:15px;color:var(--muted);min-height:24px;text-align:center}.bell-status b{color:var(--acc)}
+  .open-btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 16px;border-radius:999px;font-size:13px}
+  .timer{font-size:64px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
+  .timer.low{color:var(--red)}
+  .bar{height:6px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:10px 0 14px}
+  .bar i{display:block;height:100%;width:100%;background:var(--acc);transition:width 1s linear}
+  .t-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .t-btns button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-size:14px}
+  .cz-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px;flex-wrap:wrap}
+  .log{font-size:14px;color:var(--muted)}.log b{color:var(--text)}
+  .ghost{background:transparent;border:1px solid var(--line)!important;color:var(--muted);padding:8px 16px;border-radius:10px;font-size:13px}
+  .ghost:hover{color:var(--text)}
+  .hint{font-size:12px;color:var(--muted)}
+  .flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;z-index:8}
+  .flash.show{opacity:.25}
+  .overlay{position:fixed;inset:0;background:rgba(10,11,15,.85);display:none;place-items:center;z-index:90}
+  .overlay.show{display:grid}
+  .win{text-align:center;background:var(--panel);border:2px solid var(--acc);border-radius:24px;padding:40px 60px}
+  .win .t{color:var(--muted);font-size:18px}
+  .win .n{font-size:52px;font-weight:800;color:var(--acc);margin:8px 0}
+  .win button{margin-top:18px;background:var(--acc);color:#1a1a1a;font-weight:800;padding:10px 26px;border-radius:12px;font-size:16px}
+  @media (max-width:900px){.players,.controls{grid-template-columns:1fr}.score{font-size:64px}}
+</style>
+</head>
+<body>
+<header></header>
+<main>
+<div class="cz">
+  <div class="cz-head">
+    <div class="cz-logo">🎰 كازينو <span>الألعاب</span> <small class="hint">على جهاز واحد</small></div>
+    <div class="cz-meta">
+      <div class="pill">الجولة <b id="round">1</b></div>
+      <div class="pill">الهدف <input id="target" type="number" value="10" min="1" max="99"> نقطة</div>
+    </div>
+  </div>
+
+  <div class="segments" id="segments"></div>
+  <div class="qbox">
+    <div class="qt"><div id="qText">اختار فقرة ودوس "سؤال" عشان أقترح عليك سؤال 👇</div><div class="qa hide" id="qAns"></div></div>
+    <button onclick="nextQ()">💡 سؤال</button>
+    <button onclick="toggleAns()">👁️ الإجابة</button>
+  </div>
+
+  <div class="players" id="players"></div>
+
+  <div class="controls">
+    <div class="box">
+      <h3>كروت الحكم</h3>
+      <div class="ref-cards">
+        <button class="ref y" onclick="giveCard('y')">إنذار</button>
+        <button class="ref r" onclick="giveCard('r')">طرد</button>
+        <div class="ref-note">الكارت بيروح <b>للي ضرب الجرس</b> أو للي انت دايس على كارته.<br>كارتين أصفر = أحمر · الأحمر = <b>−3</b></div>
+      </div>
+    </div>
+    <div class="box bell-wrap">
+      <button class="bigbell" id="bell" onclick="openBell()" title="افتح الجرس" aria-label="افتح الجرس"></button>
+      <div class="bell-status" id="bellStatus">الجرس مفتوح</div>
+      <button class="open-btn" onclick="openBell()">افتح الجرس (Space)</button>
+    </div>
+    <div class="box">
+      <h3>المؤقت</h3>
+      <div class="timer" id="timer">0</div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="t-btns">
+        <button onclick="startTimer(5)">5 ث</button><button onclick="startTimer(10)">10 ث</button><button onclick="startTimer(30)">30 ث</button><button onclick="stopTimer()">إيقاف</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cz-foot">
+    <div class="log" id="log">جاهزين... بسم الله</div>
+    <div class="hint">المفاتيح: 1 · 2 · 3 للجرس · Space يفتح الجرس · Enter صح · Backspace غلط · Y / R للكروت</div>
+    <div style="display:flex;gap:8px">
+      <button class="ghost" onclick="nextRound()">جولة جديدة</button>
+      <button class="ghost" onclick="resetAll()">تصفير الحلقة</button>
+    </div>
+  </div>
+</div>
+
+<section class="howto">
+  <h2>إزاي تلعبوا على جهاز واحد؟</h2>
+  <ul>
+    <li>افتحوا الصفحة دي على لابتوب أو شاشة كبيرة، والحكم يقعد قدام الكيبورد.</li>
+    <li>كل متسابق ليه زرار: 1 و2 و3. أول واحد يدوس زراره هو اللي ضرب الجرس 🔔 وبيبدأ عدّاد 5 ثواني.</li>
+    <li>الحكم يختار الفقرة، ويدوس "💡 سؤال" عشان ياخد سؤال جاهز، وزرار "👁️ الإجابة" بيوريه الإجابة.</li>
+    <li>Enter يعني الإجابة صح (+1)، وBackspace يعني غلط (−1)، وعادي الرصيد ينزل بالسالب.</li>
+    <li>كارتين أصفر بيبقوا أحمر، والكارت الأحمر بيخصم 3 نقط. وأول واحد يوصل للهدف يكسب الحلقة 🏆</li>
+    <li>عايزين تلعبوا كل واحد من موبايله؟ <a href="rooms.html?g=judge">اعملوا أوضة كازينو أونلاين</a>.</li>
+  </ul>
+</section>
+</main>
+<footer></footer>
+
+<div class="flash" id="flash"></div>
+<div class="overlay" id="overlay">
+  <div class="win">
+    <div class="t">فاز بالحلقة 🏆</div>
+    <div class="n" id="winner"></div>
+    <div class="t" id="winScore"></div>
+    <button onclick="closeWin()">تمام</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="questions.js"></script>
+<script src="casino.js"></script>
+<script src="casino2.js"></script>
+<script>
+/* لوحة حكم كازينو الألعاب على جهاز واحد (من غير إنترنت ولا أوض) */
+const SEGS=Object.entries(CASINO).filter(([k])=>k!=='race');
+const DEFAULT=()=>({round:1,segment:0,selected:0,locked:null,players:[{name:'اللاعب الأول',score:0,y:0,r:0},{name:'اللاعب التاني',score:0,y:0,r:0},{name:'اللاعب التالت',score:0,y:0,r:0}]});
+function load(){ try{ const v=JSON.parse(localStorage.getItem('casino_state')); return v&&Array.isArray(v.players)&&v.players.length===3?v:null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem('casino_state',JSON.stringify(S)); }catch(e){} }
+let S=load()||DEFAULT(), timerId=null, timeLeft=0, timeTotal=0;
+S.players.forEach(p=>{ p.score=+p.score||0; p.y=+p.y||0; p.r=+p.r||0; p.name=String(p.name||'لاعب').slice(0,20); });
+if(!(S.segment>=0&&S.segment<SEGS.length)) S.segment=0;
+
+let czAudio;
+function tone(f,d,type='sine',vol=.25){ try{ czAudio=czAudio||new (window.AudioContext||window.webkitAudioContext)(); const actx=czAudio, o=actx.createOscillator(), g=actx.createGain();
+  o.type=type; o.frequency.value=f; g.gain.setValueAtTime(vol,actx.currentTime); g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+d); }catch(e){} }
+const ding=()=>{ tone(1320,1.4); tone(2640,.9,'sine',.12); }, buzzBad=()=>tone(140,.5,'square',.15), tick=()=>tone(880,.08,'sine',.1);
+
+function render(){
+  $('round').textContent=S.round;
+  $('segments').innerHTML=SEGS.map(([k,x],i)=>`<button class="seg ${i===S.segment?'active':''}" onclick="setSeg(${i})">${x.ic} ${esc(x.n)}</button>`).join('');
+  const max=Math.max(...S.players.map(p=>p.score)), leaders=S.players.filter(p=>p.score===max).length;
+  $('players').innerHTML=S.players.map((p,i)=>`
+    <div class="player ${S.locked===i?'buzzed':''} ${S.selected===i&&S.locked===null?'selected':''} ${p.score===max&&leaders===1?'leader':''}" onclick="selectP(${i})">
+      <span class="pkey">${i+1}</span><span class="crown">👑</span>
+      <div class="avatar">${esc(p.name.trim()[0]||'؟')}</div>
+      <input class="name" value="${esc(p.name)}" maxlength="20" onclick="event.stopPropagation()" onchange="rename(${i},this.value)" aria-label="اسم اللاعب ${i+1}">
+      <div class="score ${p.score<0?'neg':''}" id="sc${i}" dir="ltr">${p.score}</div>
+      <div class="cards-mini">${'<span class="mini y"></span>'.repeat(Math.min(p.y,1))}${'<span class="mini r"></span>'.repeat(Math.min(p.r,6))}</div>
+      <div class="btns" onclick="event.stopPropagation()">
+        <button class="minus" onclick="addScore(${i},-1)">−1</button><button class="plus" onclick="addScore(${i},1)">+1</button><button class="plus" onclick="addScore(${i},2)">+2</button>
+      </div>
+    </div>`).join('');
+  $('bellStatus').innerHTML=S.locked===null?'الجرس مفتوح':`ضرب الجرس: <b>${esc(S.players[S.locked].name)}</b>`;
+  save();
+}
+const log=html=>{ $('log').innerHTML=html; };
+const nm=i=>'<b>'+esc(S.players[i].name)+'</b>';
+window.setSeg=i=>{ S.segment=i; log(`فقرة: <b>${esc(SEGS[i][1].n)}</b>`); render(); nextQ(); };
+window.selectP=i=>{ S.selected=i; render(); };
+window.rename=(i,v)=>{ S.players[i].name=v.trim().slice(0,20)||`لاعب ${i+1}`; render(); };
+window.addScore=(i,d)=>{ S.players[i].score+=d; log(`${nm(i)} ${d>0?'+':''}${d}`); if(d<0) buzzBad(); else sfx('ok'); render();
+  $('sc'+i).classList.add('bump'); checkWin(i); };
+function buzz(i){ if(S.locked!==null) return; S.locked=i; S.selected=i; ding();
+  const b=$('bell'); b.classList.add('ring'); setTimeout(()=>b.classList.remove('ring'),150);
+  log(`${nm(i)} ضرب الجرس 🔔`); render(); startTimer(5); }
+window.openBell=()=>{ S.locked=null; stopTimer(); render(); };
+window.giveCard=type=>{ const i=S.locked!==null?S.locked:S.selected, p=S.players[i];
+  if(type==='y'){ p.y++; if(p.y>=2){ p.y=0; type='r'; log(`${nm(i)} كارتين أصفر = أحمر 🟥`); } else { flash('#f4c430'); log(`🟨 إنذار لـ ${nm(i)}`); } }
+  if(type==='r'){ p.r++; p.score-=3; flash('#e04848'); buzzBad(); log(`🟥 كارت أحمر لـ ${nm(i)} (−3)`); }
+  render(); };
+function checkWin(i){ const t=Math.max(1,+$('target').value||10);
+  if(S.players[i].score>=t){ $('winner').textContent=S.players[i].name; $('winScore').textContent=`${S.players[i].score} نقطة`; $('overlay').classList.add('show'); ding(); sfx('win'); } }
+window.closeWin=()=>$('overlay').classList.remove('show');
+window.nextRound=()=>{ S.round++; S.locked=null; stopTimer(); log(`بداية الجولة <b>${S.round}</b>`); render(); };
+window.resetAll=()=>{ if(!confirm('تصفير كل النقط والكروت؟')) return; const names=S.players.map(p=>p.name); S=DEFAULT(); S.players.forEach((p,i)=>p.name=names[i]); log('الحلقة اتصفرت'); render(); };
+/* اقتراح سؤال من فقرات الكازينو */
+const used=new Set();
+window.nextQ=()=>{ const [k,x]=SEGS[S.segment]; let t='', a='';
+  if(!x.items){ const all=typeof QUESTIONS!=='undefined'?QUESTIONS:[]; if(!all.length) return; const q=all[Math.floor(Math.random()*all.length)]; t=q[2]; a=q[3]; }
+  else { let pool=x.items.filter(it=>!used.has(k+it[0])); if(!pool.length){ x.items.forEach(it=>used.delete(k+it[0])); pool=x.items; } const it=pool[Math.floor(Math.random()*pool.length)]; used.add(k+it[0]);
+    if(k==='tf'){ t=it[0]+'... صح ولا غلط؟'; a=it[1]; } else if(k==='proverb'){ t='كمّل المثل: «'+it[0]+'...»'; a=it[0]+' '+it[1]; }
+    else if(k==='fast3'){ t='قول 3 '+it[0]+' في 5 ثواني!'; a='الحكم يعدّ'; } else if(k==='song'){ t='غنّي أي أغنية فيها كلمة «'+it[0]+'»'; a='الحكم يحكم'; }
+    else if(k==='describe'){ t='🎭 وصّف للمتسابقين من غير ما تقول الكلمة'; a=it[0]+' | ممنوع: '+it[1]; } else if(k==='odd'){ t='مين الغريب؟ '+it[0].split('|').join('، '); a=it[1]; }
+    else if(k==='dare'){ t='🎲 تحدي: '+it[0]; a='الحكم يقيّم'; } else { t=it[0]; a=it[1]||''; } }
+  $('qText').textContent=t; $('qAns').innerHTML='🔑 الإجابة: <b>'+esc(a)+'</b>'; $('qAns').classList.add('hide'); openBell(); };
+window.toggleAns=()=>$('qAns').classList.toggle('hide');
+/* المؤقت */
+window.startTimer=sec=>{ stopTimer(); timeLeft=timeTotal=sec; drawTimer();
+  timerId=setInterval(()=>{ timeLeft--; drawTimer(); if(timeLeft<=3&&timeLeft>0) tick(); if(timeLeft<=0){ stopTimer(false); buzzBad(); log('الوقت خلص ⏰'); } },1000); };
+window.stopTimer=(clear=true)=>{ clearInterval(timerId); timerId=null; if(clear){ timeLeft=0; timeTotal=0; drawTimer(); } };
+function drawTimer(){ const t=$('timer'); t.textContent=timeLeft; t.classList.toggle('low',timeLeft<=3&&timeTotal>0); $('bar').style.width=timeTotal?(timeLeft/timeTotal*100)+'%':'100%'; }
+function flash(c){ const f=$('flash'); f.style.background=c; f.classList.add('show'); setTimeout(()=>f.classList.remove('show'),350); }
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.code==='Space')) e.preventDefault();
+  if(['1','2','3','١','٢','٣'].includes(e.key)) buzz(('123'.indexOf(e.key)+1||'١٢٣'.indexOf(e.key)+1)-1);
+  else if(e.code==='Space'){ e.preventDefault(); openBell(); }
+  else if(e.key==='Enter'&&S.locked!==null){ addScore(S.locked,1); openBell(); }
+  else if(e.key==='Backspace'&&S.locked!==null){ e.preventDefault(); addScore(S.locked,-1); openBell(); }
+  else if(e.key.toLowerCase()==='y') giveCard('y');
+  else if(e.key.toLowerCase()==='r') giveCard('r');
+  else if(e.key==='Escape') closeWin();
+});
+render(); drawTimer();
+</script>
+</body>
+</html>

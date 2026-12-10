@@ -681,3 +681,23 @@ body.voice-lock .vlock-note{display:block}
 .toast{transform:translate(-50%,calc(-100% - 20px))}
 .toast.show{transform:translate(-50%,0)}
 @media(min-width:1000px){body.has-vside .mascot.float{left:294px}}
+.jtop{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.jpill{background:var(--card);border:1px solid #334155;border-radius:999px;padding:4px 14px;color:var(--muted);font-size:.9rem;display:inline-flex;align-items:center;gap:6px}
+.jpill b{color:var(--text)}
+.jpill select{background:var(--bg);color:var(--text);border:1px solid #334155;border-radius:8px;font:inherit;padding:0 4px}
+.jtimer{position:relative;overflow:hidden;min-width:96px;justify-content:center}
+.jtimer b{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.jtimer i{position:absolute;left:0;right:0;bottom:0;height:3px;background:#0b1220}
+.jtimer em{display:block;height:100%;width:0;background:var(--accent);transition:width .5s linear}
+.jtimer.low b{color:#ef4444}
+.jsc{position:relative}
+.jcrown{position:absolute;top:6px;left:8px;font-size:1.1rem}
+.jsc-n.neg{color:#ef4444}
+.jsc-n.bump{animation:jbump .4s}
+@keyframes jbump{50%{transform:scale(1.25)}}
+.jminis{display:flex;gap:4px;justify-content:center;min-height:16px;margin:2px 0}
+.jminis i{width:11px;height:16px;border-radius:2px;display:block}
+.jminis i.y{background:#facc15}.jminis i.r{background:#ef4444}
+.jadj button.mn{color:#f87171}
+.jsc .jadj{max-width:150px}
+.jtimebtns .opt{padding:4px 10px}
