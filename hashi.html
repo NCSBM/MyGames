@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز الكباري بين الجزر (هاشي) أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="hashi.html">
+<link rel="alternate" hreflang="en" href="en/hashi.html">
+<meta name="description" content="العب لغز الكباري أونلاين ببلاش: وصّل الجزر بكباري بحيث كل جزيرة يطلع منها عدد كباري زي الرقم اللي عليها.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🌉 الكباري</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="360" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">لغز جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل جزيرة عليها رقم = عدد الكباري اللي لازم تطلع منها.</li>
+      <li>دوس على جزيرة وبعدين على جزيرة تانية في نفس الصف أو العمود: كوبري واحد ← اتنين ← مفيش.</li>
+      <li>الكباري مستقيمة ومينفعش تعدي على بعض، وأقصى حاجة كوبريين بين أي جزيرتين.</li>
+      <li>كل الجزر لازم تبقى متوصلة ببعض.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الكباري: لغز ياباني</h2>
+    <p>لغز "هاشي" الياباني معناه "الكوبري"، ومحتاج تفكير منطقي.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> جزيرة رقمها 8 في النص لازم كوبريين في كل اتجاه.<br><b>2.</b> جزيرة 1 جنبها جزيرة 1 بس... متوصلهمش ببعض لو كده هيتعزلوا.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التفكير المنطقي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function showSolved(K){ $('stats').innerHTML=LG('ألغاز اتحلت','Puzzles solved')+` <b>${bestOf(K,0)}</b>`; }
+function solvedIt(K,shAr,shEn){ store.set(K,bestOf(K,0)+1); showSolved(K); say(pick(MSG.win)); sfx('win'); gameOver('win',LG(shAr,shEn)); }
+
+function sizes(list,cur,lab){ $('sz').innerHTML=list.map(s=>`<button class="opt${s===cur?' sel':''}" onclick="setSize(${s})">${lab(s)}</button>`).join(''); }
+
+const K='hashiSolved'; let n=7,isl,need,br,sel,over,CS,O;
+window.setSize=s=>{ n=s; newGame(); };
+const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+function cellsBetween(a,b){ const ar=Math.floor(a/n), ac=a%n, br_=Math.floor(b/n), bc=b%n, o=[]; if(ar===br_) for(let c=Math.min(ac,bc)+1;c<Math.max(ac,bc);c++) o.push(ar*n+c); else for(let r=Math.min(ar,br_)+1;r<Math.max(ar,br_);r++) o.push(r*n+ac); return o; }
+function gen(){ for(;;){ const occ=new Map(), used=new Set(), B=new Map(); const first=Math.floor(Math.random()*n*n); occ.set(first,0); const list=[first]; const target=Math.round(n*n*.26);
+  for(let it=0;it<500&&list.length<target;it++){ const a=pick(list), [dr,dc]=pick([[1,0],[-1,0],[0,1],[0,-1]]), d=2+Math.floor(Math.random()*3); const r=Math.floor(a/n)+dr*d, c=a%n+dc*d; if(r<0||r>=n||c<0||c>=n) continue; const b=r*n+c; if(occ.has(b)||used.has(b)) continue;
+    const mid=cellsBetween(a,b); if(mid.some(k=>occ.has(k)||used.has(k))) continue; if([[1,0],[-1,0],[0,1],[0,-1]].some(([x0,y0])=>{ const rr=r+x0, cc=c+y0; return rr>=0&&rr<n&&cc>=0&&cc<n&&occ.has(rr*n+cc); })) continue;
+    occ.set(b,0); list.push(b); mid.forEach(k=>used.add(k)); B.set(key(a,b),1+(Math.random()<.4?1:0)); }
+  if(list.length<target*.7) continue; isl=list; window.hsol=B; need={}; for(const k of isl) need[k]=0; for(const [kk,v] of B){ const [a,b]=kk.split('-').map(Number); need[a]+=v; need[b]+=v; } return; } }
+function newGame(){ over=false; sel=-1; hideShare(); showSolved(K); sizes([7,9],n,s=>`${s}×${s}`); CS=Math.floor(330/n); O=(360-CS*n)/2; gen(); br=new Map(); msg(LG('دوس جزيرة وبعدين جزيرة تانية 🌉','Tap an island, then another 🌉')); }
+window.newGame=newGame;
+const cnt=k=>{ let s=0; for(const [kk,v] of br){ const [a,b]=kk.split('-').map(Number); if(a===k||b===k) s+=v; } return s; };
+function crosses(a,b){ const mid=new Set(cellsBetween(a,b)); const hz=Math.floor(a/n)===Math.floor(b/n); for(const [kk,v] of br){ if(!v) continue; const [p,q]=kk.split('-').map(Number); if(kk===key(a,b)) continue; const h2=Math.floor(p/n)===Math.floor(q/n); if(h2===hz) continue; if(cellsBetween(p,q).some(k=>mid.has(k))) return true; } return false; }
+function solved(){ if(!isl.every(k=>cnt(k)===need[k])) return false; const seen=new Set([isl[0]]), q=[isl[0]]; while(q.length){ const k=q.pop(); for(const [kk,v] of br){ if(!v) continue; const [a,b]=kk.split('-').map(Number); const o=a===k?b:b===k?a:-1; if(o>=0&&!seen.has(o)){ seen.add(o); q.push(o); } } } return seen.size===isl.length; }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(over) return; const p=pt(e); const c=Math.floor((p.x-O)/CS), r=Math.floor((p.y-O)/CS); if(r<0||r>=n||c<0||c>=n) return; const k=r*n+c; if(!isl.includes(k)){ sel=-1; return; }
+  if(sel<0||sel===k){ sel=sel===k?-1:k; sfx('click'); return; } const a=sel; sel=-1; const same=Math.floor(a/n)===r||a%n===c; if(!same){ sel=k; return; }
+  const mid=cellsBetween(a,k); if(mid.some(m=>isl.includes(m))){ sfx('bad'); return; } if(crosses(a,k)){ sfx('bad'); msg(LG('الكباري مينفعش تعدي على بعض','Bridges cannot cross')); return; }
+  const kk=key(a,k); br.set(kk,((br.get(kk)||0)+1)%3); sfx('ok'); if(solved()){ over=true; msg(LG('🎉 حليت اللغز!','🎉 Puzzle solved!')); solvedIt(K,'حليت لغز الكباري 🌉','I solved a Bridges puzzle 🌉'); } else msg(''); });
+function render(){ x.fillStyle='#0c4a6e'; x.fillRect(0,0,W,H); const C=k=>[O+(k%n)*CS+CS/2,O+Math.floor(k/n)*CS+CS/2];
+  x.strokeStyle='#fde68a'; x.lineWidth=3; for(const [kk,v] of br){ if(!v) continue; const [a,b]=kk.split('-').map(Number), [x1,y1]=C(a), [x2,y2]=C(b); const hz=y1===y2; for(const o of v===1?[0]:[-4,4]){ x.beginPath(); x.moveTo(x1+(hz?0:o),y1+(hz?o:0)); x.lineTo(x2+(hz?0:o),y2+(hz?o:0)); x.stroke(); } }
+  for(const k of isl){ const [X,Y]=C(k), d=cnt(k), ok=d===need[k], ovr=d>need[k]; x.fillStyle=k===sel?'#facc15':ok?'#22c55e':ovr?'#ef4444':'#f8fafc'; x.beginPath(); x.arc(X,Y,CS*.38,0,7); x.fill(); x.fillStyle='#0f172a'; x.font=`bold ${CS*.4}px sans-serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(need[k],X,Y+1); } }
+newGame(); runLoop(()=>{},render);
+welcome(bestOf(K,0),LG(`حليت ${bestOf(K,0)} لغز`,`You solved ${bestOf(K,0)} puzzles`),LG('ابني الكباري يا {n} 🌉','Build the bridges, {n} 🌉'));
+
+</script>
+</body>
+</html>

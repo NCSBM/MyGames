@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rotate Picture Puzzle Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../rotatepic.html">
+<link rel="alternate" hreflang="en" href="rotatepic.html">
+<meta name="description" content="Play Rotate Picture online for free: every piece of the picture is turned, tap pieces to rotate them until the picture is right.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔃 Rotate Picture</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <img class="psprev" id="prev" alt="">
+  <div class="pzg rtp" id="board"></div>
+  <button class="btn" onclick="newGame()">New picture</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The picture is split into pieces, each turned at an angle.</li>
+      <li>Tap a piece to rotate it a quarter turn.</li>
+      <li>Restore the picture to match the preview in as few turns as you can.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Rotate Picture: visual focus</h2>
+    <p>A simple visual puzzle that needs attention to detail.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Follow lines and the horizon.<br><b>2.</b> Start with pieces that show an emoji.</p>
+    <h3>Why play</h3>
+    <p>It builds visual perception.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function sizes(list,cur,lab){ $('sz').innerHTML=list.map(s=>`<button class="opt${s===cur?' sel':''}" onclick="setSize(${s})">${lab(s)}</button>`).join(''); }
+function paint(){ const c=document.createElement('canvas'); c.width=c.height=400; const g=c.getContext('2d'); const hue=Math.random()*360;
+  const gr=g.createLinearGradient(0,0,0,400); gr.addColorStop(0,`hsl(${hue},80%,70%)`); gr.addColorStop(1,`hsl(${(hue+60)%360},70%,45%)`); g.fillStyle=gr; g.fillRect(0,0,400,400);
+  g.fillStyle=`hsl(${(hue+180)%360},70%,60%)`; g.beginPath(); g.arc(80+Math.random()*240,90,45,0,7); g.fill();
+  for(let i=0;i<3;i++){ g.fillStyle=`hsla(${(hue+120+i*30)%360},50%,${30+i*10}%,.9)`; g.beginPath(); g.moveTo(0,400); const base=230+i*50; for(let x0=0;x0<=400;x0+=40) g.lineTo(x0,base-Math.random()*90); g.lineTo(400,400); g.fill(); }
+  const E=['🏠','🌳','🐪','🚗','⛵','🐘','🦒','🌴','🎈','🐱','🦋','🌻','🏰','🚀'];
+  g.textAlign='center'; g.textBaseline='middle'; for(let i=0;i<6;i++){ g.font=`${50+Math.random()*50}px serif`; g.fillText(pick(E),40+Math.random()*320,130+Math.random()*240); }
+  g.strokeStyle='rgba(255,255,255,.5)'; g.lineWidth=6; g.beginPath(); g.moveTo(0,Math.random()*400); g.bezierCurveTo(130,Math.random()*400,270,Math.random()*400,400,Math.random()*400); g.stroke();
+  return c.toDataURL('image/png'); }
+let n=4,img,rot,moves,over;
+window.setSize=s=>{ n=s; newGame(); };
+const K=()=>'rotatepicBest'+n;
+function newGame(){ over=false; moves=0; hideShare(); sizes([3,4,5],n,s=>`${s}×${s}`); showBest(K(),true); img=paint(); $('prev').src=img; do { rot=[...Array(n*n)].map(()=>Math.floor(Math.random()*4)); } while(rot.filter(v=>!v).length>n); draw(); msg(LG('لف القطع 🔃','Rotate the pieces 🔃')); }
+window.newGame=newGame;
+function draw(){ const b=$('board'); b.style.gridTemplateColumns=`repeat(${n},1fr)`; b.classList.toggle('win',over);
+  b.innerHTML=rot.map((v,k)=>{ const r=Math.floor(k/n), c=k%n; return `<div class="c" onclick="tap(${k})" style="background-image:url(${img});background-size:${n*100}% ${n*100}%;background-position:${c*100/(n-1)}% ${r*100/(n-1)}%;transform:rotate(${v*90}deg)"></div>`; }).join(''); }
+window.tap=k=>{ if(over) return; rot[k]=(rot[k]+1)%4; moves++; sfx('click'); draw(); msg(LG(`لفات: ${moves}`,`Turns: ${moves}`));
+  if(rot.every(v=>!v)){ over=true; draw(); msg(LG(`🎉 الصورة اتظبطت في ${moves} لفة!`,`🎉 Fixed in ${moves} turns!`)); finish(K(),moves,'لفة','turns',`ظبطت الصورة ${n}×${n} في ${moves} لفة 🔃`,`I fixed a ${n}×${n} Rotate Picture in ${moves} turns 🔃`,true); } };
+newGame();
+welcome(bestOf('rotatepicBest4',0),LG(`أقل لفات ليك ${bestOf('rotatepicBest4','-')}`,`Your best is ${bestOf('rotatepicBest4','-')} turns`),LG('لف الصورة يا {n} 🔃','Rotate the picture, {n} 🔃'));
+
+</script>
+</body>
+</html>

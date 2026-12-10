@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Same Colour Block Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../samegame.html">
+<link rel="alternate" hreflang="en" href="samegame.html">
+<meta name="description" content="Play Same Colour online for free: tap a group of same-coloured blocks to clear it; bigger groups score far more.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🟪 Same Colour</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap a group of two or more touching blocks of the same colour.</li>
+      <li>The group vanishes, blocks above fall and empty columns close up.</li>
+      <li>Points = (blocks − 2)², so big groups are worth much more.</li>
+      <li>Clear the whole board for a 1000 bonus.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Same Colour: grow before you pop</h2>
+    <p>A 90s classic whose secret is growing one big colour group before clearing it.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Pick one colour and grow it.<br><b>2.</b> Only pop small groups if it joins bigger ones.</p>
+    <h3>Why play</h3>
+    <p>It trains planning ahead.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='samegameBest', C=10, R=12, CS=34, OX=(W-C*CS)/2, OY=60, COL=['#ef4444','#3b82f6','#22c55e','#eab308']; let G,score,over,hov,t;
+function reset(){ G=[...Array(C)].map(()=>[...Array(R)].map(()=>Math.floor(Math.random()*4))); score=0; over=false; t=0; hov=[]; hideShare(); showBest(K); msg(LG('دوس على مجموعة 🟪','Tap a group 🟪')); }
+function group(c,r){ const v=G[c]&&G[c][r]; if(v===undefined||v<0) return []; const seen=new Set([c+','+r]), q=[[c,r]]; while(q.length){ const [a,b]=q.pop(); for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){ const cc=a+dc, rr=b+dr; if(G[cc]&&G[cc][rr]===v&&!seen.has(cc+','+rr)){ seen.add(cc+','+rr); q.push([cc,rr]); } } } return [...seen].map(s=>s.split(',').map(Number)); }
+function anyMove(){ for(let c=0;c<G.length;c++) for(let r=0;r<G[c].length;r++) if(group(c,r).length>1) return true; return false; }
+function at(e){ const p=pt(e); const c=Math.floor((p.x-OX)/CS), r=R-1-Math.floor((p.y-OY)/CS); return [c,r]; }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(over){ if(t>.6) reset(); return; } const [c,r]=at(e); const g=group(c,r); if(g.length<2) return;
+  for(const [a,b] of g) G[a][b]=-1; G=G.map(col=>col.filter(v=>v>=0)).filter(col=>col.length); score+=(g.length-2)**2; sfx(g.length>6?'win':'ok'); hov=[];
+  if(!G.length){ score+=1000; } if(!anyMove()){ over=true; t=0; const left=G.reduce((a,c)=>a+c.length,0); msg(left?LG(`خلصت الحركات! ${score} نقطة`,`No moves left! ${score} points`):LG(`🏆 فضّيت اللوحة! ${score}`,`🏆 Board cleared! ${score}`)); finish(K,score,'نقطة','points',`جبت ${score} في كسّر المجموعات 🟪 تقدر تعدّيني؟`,`I scored ${score} in Same Colour 🟪 Can you beat me?`); } });
+cv.addEventListener('pointermove',e=>{ if(over) return; const [c,r]=at(e); hov=group(c,r); if(hov.length<2) hov=[]; });
+function step(dt){ t+=dt; }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); const hs=new Set(hov.map(a=>a.join(',')));
+  for(let c=0;c<G.length;c++) for(let r=0;r<G[c].length;r++){ const X=OX+c*CS, Y=OY+(R-1-r)*CS; x.fillStyle=COL[G[c][r]]; x.globalAlpha=hs.size&&!hs.has(c+','+r)?.55:1; x.fillRect(X+2,Y+2,CS-4,CS-4); x.globalAlpha=1; x.fillStyle='rgba(255,255,255,.25)'; x.fillRect(X+4,Y+4,CS-8,6); }
+  txt(score,W/2,30,26); if(hov.length>1) txt(`+${(hov.length-2)**2}`,W-40,30,18,'#facc15'); if(over) txt(LG(`${score} نقطة`,`${score} points`),W/2,300,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('كبّر وكسّر يا {n} 🟪','Grow and pop, {n} 🟪'));
+
+</script>
+</body>
+</html>

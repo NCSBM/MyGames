@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز نوّر الأوضة (أكاري) أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="lightup.html">
+<link rel="alternate" hreflang="en" href="en/lightup.html">
+<meta name="description" content="العب لغز نوّر الأوضة أونلاين ببلاش: حط لمبات تنوّر كل الخانات البيضا من غير ما لمبتين يشوفوا بعض.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💡 نوّر الأوضة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pzg" id="board"></div>
+    <button class="btn" onclick="newGame()">لغز جديد</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس على خانة بيضا عشان تحط لمبة 💡. اللمبة بتنوّر الصف والعمود لحد أول حيطة.</li>
+      <li>كل الخانات البيضا لازم تتنوّر.</li>
+      <li>ممنوع لمبتين يشوفوا بعض في نفس الصف أو العمود من غير حيطة بينهم.</li>
+      <li>الحيطة اللي عليها رقم: عدد اللمبات اللي جنبها لازم يساوي الرقم.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>نوّر الأوضة: لغز اللمبات</h2>
+    <p>لغز ياباني (أكاري) عن الإضاءة: كل لمبة بتنوّر في 4 اتجاهات.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> ابدأ بالحيطان اللي عليها 4 أو 0.<br><b>2.</b> خانة معزولة لازم تبقى فيها لمبة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التفكير المنطقي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function showSolved(K){ $('stats').innerHTML=LG('ألغاز اتحلت','Puzzles solved')+` <b>${bestOf(K,0)}</b>`; }
+function solvedIt(K,shAr,shEn){ store.set(K,bestOf(K,0)+1); showSolved(K); say(pick(MSG.win)); sfx('win'); gameOver('win',LG(shAr,shEn)); }
+
+function sizes(list,cur,lab){ $('sz').innerHTML=list.map(s=>`<button class="opt${s===cur?' sel':''}" onclick="setSize(${s})">${lab(s)}</button>`).join(''); }
+
+const K='lightupSolved'; let n=7,wall,num,lamp,over;
+window.setSize=s=>{ n=s; newGame(); };
+const nb4=k=>{ const r=Math.floor(k/n), c=k%n, o=[]; if(r) o.push(k-n); if(r<n-1) o.push(k+n); if(c) o.push(k-1); if(c<n-1) o.push(k+1); return o; };
+function rays(k){ const r=Math.floor(k/n), c=k%n, o=[]; for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1]]){ let rr=r+dr, c2=c+dc; while(rr>=0&&rr<n&&c2>=0&&c2<n&&!wall.has(rr*n+c2)){ o.push(rr*n+c2); rr+=dr; c2+=dc; } } return o; }
+function newGame(){ over=false; hideShare(); showSolved(K); sizes([7,9],n,s=>`${s}×${s}`);
+  wall=new Set(); for(let k=0;k<n*n;k++) if(Math.random()<.2) wall.add(k); const L=new Set(), lit=new Set(); for(const k of shuffle([...Array(n*n).keys()])){ if(wall.has(k)||lit.has(k)) continue; L.add(k); lit.add(k); rays(k).forEach(m=>lit.add(m)); }
+  window.lsol=L; num={}; for(const w of wall) if(Math.random()<.7) num[w]=nb4(w).filter(m=>L.has(m)).length; lamp=new Set(); draw(); msg(LG('نوّر كل الخانات 💡','Light every cell 💡')); }
+window.newGame=newGame;
+function state(){ const lit=new Set(); for(const l of lamp){ lit.add(l); rays(l).forEach(m=>lit.add(m)); } const clash=new Set(); for(const l of lamp) if(rays(l).some(m=>lamp.has(m))) clash.add(l); return {lit,clash}; }
+function draw(){ const {lit,clash}=state(); const b=$('board'); b.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  b.innerHTML=[...Array(n*n).keys()].map(k=>{ if(wall.has(k)){ const v=num[k]; const c=v===undefined?'':nb4(k).filter(m=>lamp.has(m)).length; return `<div class="c wl${v!==undefined&&c===v?' ok':v!==undefined&&c>v?' ov':''}">${v===undefined?'':v}</div>`; }
+    return `<div class="c${lamp.has(k)?' lp':lit.has(k)?' lit':''}${clash.has(k)?' bad':''}" onclick="tap(${k})">${lamp.has(k)?'💡':''}</div>`; }).join(''); }
+window.tap=k=>{ if(over) return; lamp.has(k)?lamp.delete(k):lamp.add(k); sfx('click'); draw(); const {lit,clash}=state();
+  if(!clash.size&&[...Array(n*n).keys()].every(k=>wall.has(k)||lit.has(k))&&Object.keys(num).every(w=>nb4(+w).filter(m=>lamp.has(m)).length===num[w])){ over=true; draw(); msg(LG('🎉 الأوضة نوّرت!','🎉 The room is lit!')); solvedIt(K,`حليت لغز نوّر الأوضة ${n}×${n} 💡`,`I solved a ${n}×${n} Light Up puzzle 💡`); } };
+newGame();
+welcome(bestOf(K,0),LG(`حليت ${bestOf(K,0)} لغز`,`You solved ${bestOf(K,0)} puzzles`),LG('نوّر يا {n} 💡','Light it up, {n} 💡'));
+
+</script>
+</body>
+</html>

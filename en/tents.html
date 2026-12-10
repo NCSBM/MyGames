@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tents and Trees Puzzle Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../tents.html">
+<link rel="alternate" hreflang="en" href="tents.html">
+<meta name="description" content="Play Tents and Trees online for free: put a tent next to every tree, and the numbers tell how many tents are in each row and column.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⛺ Tents and Trees</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="tnw" id="board"></div>
+    <button class="btn" onclick="newGame()">New puzzle</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Every tree 🌳 has exactly one tent ⛺ next to it (up, down, left or right).</li>
+      <li>The side numbers say how many tents are in that row or column.</li>
+      <li>Tents may not touch each other, not even diagonally.</li>
+      <li>Tap a cell: empty ← ⛺ ← 🟩 (sure no tent) ← empty.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tents and Trees: a camping puzzle</h2>
+    <p>A calm logic puzzle with a camping theme: every tree gets a tent.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Mark a whole zero row with 🟩.<br><b>2.</b> Cells not next to any tree can never hold a tent.<br><b>3.</b> Mark 🟩 around every tent.</p>
+    <h3>Why play</h3>
+    <p>It builds logical deduction.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function showSolved(K){ $('stats').innerHTML=LG('ألغاز اتحلت','Puzzles solved')+` <b>${bestOf(K,0)}</b>`; }
+function solvedIt(K,shAr,shEn){ store.set(K,bestOf(K,0)+1); showSolved(K); say(pick(MSG.win)); sfx('win'); gameOver('win',LG(shAr,shEn)); }
+
+function sizes(list,cur,lab){ $('sz').innerHTML=list.map(s=>`<button class="opt${s===cur?' sel':''}" onclick="setSize(${s})">${lab(s)}</button>`).join(''); }
+
+const K='tentsSolved'; let n=6,tree,tent,st,rc,cc,over;
+window.setSize=s=>{ n=s; newGame(); };
+const nb4=k=>{ const r=Math.floor(k/n), c=k%n, o=[]; if(r) o.push(k-n); if(r<n-1) o.push(k+n); if(c) o.push(k-1); if(c<n-1) o.push(k+1); return o; };
+const nb8=k=>{ const r=Math.floor(k/n), c=k%n, o=[]; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue; const rr=r+dr, c2=c+dc; if(rr>=0&&rr<n&&c2>=0&&c2<n) o.push(rr*n+c2); } return o; };
+function gen(){ for(;;){ tree=new Set(); tent=new Set(); const want=Math.round(n*n/5); for(const k of shuffle([...Array(n*n).keys()])){ if(tent.size>=want) break; if(tent.has(k)||tree.has(k)||nb8(k).some(m=>tent.has(m))) continue; const opts=nb4(k).filter(m=>!tree.has(m)&&!tent.has(m)); if(!opts.length) continue; tent.add(k); tree.add(pick(opts)); }
+  if(tent.size>=want-1&&[...tree].every(t=>!tent.has(t))) return; } }
+function newGame(){ over=false; hideShare(); showSolved(K); sizes([6,8],n,s=>`${s}×${s}`); gen(); st=Array(n*n).fill(0); rc=[]; cc=[]; for(let i=0;i<n;i++){ rc.push([...tent].filter(k=>Math.floor(k/n)===i).length); cc.push([...tent].filter(k=>k%n===i).length); } draw(); msg(LG('حط الخيام ⛺','Place the tents ⛺')); }
+window.newGame=newGame;
+function match(T){ /* كل خيمة ليها شجرة مختلفة */ const tr=[...tree], own=new Map(); const tryT=(t,seen)=>{ for(const m of nb4(t)) if(tree.has(m)&&!seen.has(m)){ seen.add(m); if(!own.has(m)||tryT(own.get(m),seen)){ own.set(m,t); return true; } } return false; }; for(const t of T) if(!tryT(t,new Set())) return false; return own.size===tr.length; }
+function check(){ const T=[...Array(n*n).keys()].filter(k=>st[k]===1); if(T.length!==tree.size) return false; for(let i=0;i<n;i++){ if(T.filter(k=>Math.floor(k/n)===i).length!==rc[i]) return false; if(T.filter(k=>k%n===i).length!==cc[i]) return false; } if(T.some(k=>nb8(k).some(m=>st[m]===1))) return false; return match(T); }
+function draw(){ const b=$('board'); b.style.gridTemplateColumns=`repeat(${n+1},1fr)`; let h='<div class="h"></div>';
+  for(let c=0;c<n;c++){ const v=[...Array(n).keys()].filter(r=>st[r*n+c]===1).length; h+=`<div class="h ${v===cc[c]?'ok':v>cc[c]?'ov':''}">${cc[c]}</div>`; }
+  for(let r=0;r<n;r++){ const v=[...Array(n).keys()].filter(c=>st[r*n+c]===1).length; h+=`<div class="h ${v===rc[r]?'ok':v>rc[r]?'ov':''}">${rc[r]}</div>`; for(let c=0;c<n;c++){ const k=r*n+c; const bad=st[k]===1&&nb8(k).some(m=>st[m]===1); h+=tree.has(k)?'<div class="c tr">🌳</div>':`<div class="c${st[k]===2?' gr':''}${bad?' bad':''}" onclick="tap(${k})">${st[k]===1?'⛺':''}</div>`; } }
+  b.innerHTML=h; }
+window.tap=k=>{ if(over) return; st[k]=(st[k]+1)%3; sfx('click'); draw(); if(check()){ over=true; msg(LG('🎉 حليت اللغز!','🎉 Puzzle solved!')); solvedIt(K,`حليت لغز الخيام والشجر ${n}×${n} ⛺`,`I solved a ${n}×${n} Tents and Trees puzzle ⛺`); } };
+newGame();
+welcome(bestOf(K,0),LG(`حليت ${bestOf(K,0)} لغز`,`You solved ${bestOf(K,0)} puzzles`),LG('يلا نخيّم يا {n} ⛺','Let’s go camping, {n} ⛺'));
+
+</script>
+</body>
+</html>
