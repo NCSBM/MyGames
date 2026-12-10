@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حرب السفن أونلاين ضد الكمبيوتر | عالم الألعاب</title>
+<meta name="description" content="العب حرب السفن أونلاين ببلاش ضد الكمبيوتر: دوّر على سفن الخصم في البحر وغرّقها قبل ما يغرّق سفنك.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚢 حرب السفن</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bs-wrap">
+    <div class="bs-side"><div class="elbl">🎯 سفن الكمبيوتر <span id="eLeft"></span></div><div class="bs enemy" id="enemy"></div></div>
+    <div class="bs-side"><div class="elbl">🚢 سفنك <span id="mLeft"></span></div><div class="bs small" id="mine"></div></div>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="btn alt" id="reBtn" onclick="reArrange()">🔀 رص سفني تاني</button><button class="btn" onclick="newGame()">لعبة جديدة</button></div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل واحد عنده 5 سفن مستخبية في بحر 8×8: سفينة 4 خانات، واتنين 3، واتنين 2.</li>
+      <li>قبل ما تبدأ تقدر تدوس <b>"رص سفني تاني"</b> لحد ما يعجبك ترتيب سفنك.</li>
+      <li>دوس على خانة في بحر الكمبيوتر عشان تضرب. 🔥 = إصابة، • = في الميه.</li>
+      <li>لو أصبت سفينة بتضرب تاني! ولو غرّقت كل سفن الكمبيوتر قبله تكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>حرب السفن: لعبة الورقة والقلم</h2>
+    <p>حرب السفن لعبة تخمين واستنتاج قديمة كانت بتتلعب على ورق مربعات في الفصل. كل لاعب بيرسم سفنه ويحاول يعرف مكان سفن التاني بالسؤال عن الخانات.</p>
+    <h3>حيل عشان تكسب</h3>
+    <p><b>1.</b> اضرب بشكل الشطرنج (خانة آه وخانة لأ)، لأن أصغر سفينة خانتين.<br><b>2.</b> لما تصيب، كمّل جنب الإصابة لحد ما تعرف اتجاه السفينة.<br><b>3.</b> السفن مبتلمسش بعض، فالخانات اللي حوالين سفينة غرقانة فاضية.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتعلم التفكير بالاحتمالات والتخطيط، وبتنمي التركيز والذاكرة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+/* ===== حرب السفن: انت ضد الكمبيوتر ===== */
+const N=8, SHIPS=[4,3,3,2,2];
+let me_, cpu_, over=true, busy=false, started=false, hunt=[];
+let S=store.get('shipsStats',{w:0,l:0,best:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b>${S.best?` | أقل ضربات للمكسب <b>${S.best}</b>`:''}`; }
+function place(){ for(;;){ const g=Array(64).fill(-1), ships=[]; let ok=true;
+  for(const [k,L] of SHIPS.entries()){ let done=false;
+    for(let t=0;t<200&&!done;t++){ const h=Math.random()<.5, r=Math.floor(Math.random()*(h?N:N-L+1)), c=Math.floor(Math.random()*(h?N-L+1:N)), cells=[];
+      for(let i=0;i<L;i++) cells.push((r+(h?0:i))*N+c+(h?i:0));
+      /* السفن مبتلمسش بعض */
+      if(cells.every(x=>{ const xr=Math.floor(x/N), xc=x%N; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const rr=xr+dr, cc=xc+dc; if(rr>=0&&rr<N&&cc>=0&&cc<N&&g[rr*N+cc]>=0) return false; } return true; })){
+        cells.forEach(x=>g[x]=k); ships.push({cells,hits:0}); done=true; } }
+    if(!done){ ok=false; break; } }
+  if(ok) return {g,ships,shot:Array(64).fill(0),shots:0}; } }
+const left=b=>b.ships.filter(s=>s.hits<s.cells.length).length;
+function cellCls(b,i,show){ const k=b.g[i], sh=b.shot[i];
+  if(sh&&k>=0) return b.ships[k].hits===b.ships[k].cells.length?'sunk':'hit';
+  if(sh) return 'miss'; return show&&k>=0?'ship':''; }
+function draw(){
+  $('enemy').innerHTML=cpu_.g.map((_,i)=>{ const c=cellCls(cpu_,i,over); const f=!c&&!over&&!busy; return `<div class="s ${c}${f?' f':''}" ${f||(!cpu_.shot[i]&&!over)?`onclick="fire(${i})"`:''}>${c==='hit'?'🔥':c==='sunk'?'💥':''}</div>`; }).join('');
+  $('mine').innerHTML=me_.g.map((_,i)=>{ const c=cellCls(me_,i,true); return `<div class="s ${c}">${c==='hit'?'🔥':c==='sunk'?'💥':''}</div>`; }).join('');
+  $('eLeft').textContent=`(فاضل ${left(cpu_)})`; $('mLeft').textContent=`(فاضل ${left(me_)})`;
+  $('reBtn').style.display=started?'none':'inline-block';
+}
+function newGame(){ me_=place(); cpu_=place(); over=false; busy=false; started=false; hunt=[]; hideShare(); msg('دوس على خانة في بحر الكمبيوتر عشان تضرب 🎯'); draw(); }
+window.newGame=newGame;
+window.reArrange=()=>{ if(started) return; me_=place(); sfx('click'); draw(); };
+function shoot(b,i){ b.shot[i]=1; b.shots++; const k=b.g[i]; if(k<0) return 0; const s=b.ships[k]; s.hits++; return s.hits===s.cells.length?2:1; }
+window.fire=i=>{ if(over||busy||cpu_.shot[i]) return; started=true;
+  const r=shoot(cpu_,i); draw();
+  if(r===2){ sfx('win'); msg('💥 غرّقت سفينة! اضرب تاني'); if(!left(cpu_)) return end(true); say(pick(['غرّقتها يا {n}! 🚢💥','قبطان شاطر! ⚓'])); return; }
+  if(r===1){ sfx('ok'); msg('🔥 إصابة! اضرب تاني'); return; }
+  sfx('click'); msg('في الميه... دور الكمبيوتر'); busy=true; draw(); setTimeout(cpuTurn,650); };
+function cpuPick(){
+  /* لو في إصابة مش غرقانة: يكمل جنبها، وإلا يضرب شطرنج */
+  const open=[]; for(let i=0;i<64;i++){ const k=me_.g[i]; if(me_.shot[i]&&k>=0&&me_.ships[k].hits<me_.ships[k].cells.length) open.push(i); }
+  if(open.length){ const cand=[]; const line=open.length>1?(Math.floor(open[0]/N)===Math.floor(open[1]/N)?'h':'v'):null;
+    for(const i of open){ const r=Math.floor(i/N), c=i%N; for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0]]){ if(line==='h'&&dr) continue; if(line==='v'&&dc) continue;
+      const rr=r+dr, cc=c+dc; if(rr>=0&&rr<N&&cc>=0&&cc<N&&!me_.shot[rr*N+cc]) cand.push(rr*N+cc); } }
+    if(cand.length) return pick(cand); }
+  const sunkNb=new Set(); me_.ships.forEach(s=>{ if(s.hits===s.cells.length) s.cells.forEach(x=>{ const r=Math.floor(x/N), c=x%N; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const rr=r+dr, cc=c+dc; if(rr>=0&&rr<N&&cc>=0&&cc<N) sunkNb.add(rr*N+cc); } }); });
+  let pool=[]; for(let i=0;i<64;i++) if(!me_.shot[i]&&!sunkNb.has(i)&&(Math.floor(i/N)+i%N)%2===0) pool.push(i);
+  if(!pool.length) for(let i=0;i<64;i++) if(!me_.shot[i]&&!sunkNb.has(i)) pool.push(i);
+  if(!pool.length) for(let i=0;i<64;i++) if(!me_.shot[i]) pool.push(i);
+  return pick(pool); }
+function cpuTurn(){ if(over) return; const i=cpuPick(), r=shoot(me_,i); draw();
+  if(r===2){ sfx('bad'); msg('😱 الكمبيوتر غرّق سفينة من سفنك!'); if(!left(me_)) return end(false); return setTimeout(cpuTurn,700); }
+  if(r===1){ sfx('bad'); msg('🔥 الكمبيوتر أصاب سفينتك!'); return setTimeout(cpuTurn,700); }
+  busy=false; msg('الكمبيوتر ضرب في الميه 😅 دورك!'); draw(); }
+function end(win){ over=true; busy=false; draw();
+  if(win){ S.w++; if(!S.best||cpu_.shots<S.best) S.best=cpu_.shots; msg(`🏆 غرّقت كل سفن الكمبيوتر في ${cpu_.shots} ضربة!`); say(pick(MSG.win)); gameOver('win',`غرّقت أسطول الكمبيوتر في ${cpu_.shots} ضربة بس 🚢💥 تقدر تعملها؟`); }
+  else { S.l++; msg('😅 الكمبيوتر غرّق كل سفنك'); say(pick(MSG.lose)); gameOver('lose','الكمبيوتر غرّق أسطولي في حرب السفن 🚢 تقدر تكسبه انت؟'); }
+  store.set('shipsStats',S); showStats(); }
+showStats(); newGame();
+welcome(S.w,`كسبت ${S.w} مرة`,'يلا يا قبطان! دوّر على سفن الكمبيوتر 🚢');
+
+</script>
+</body>
+</html>

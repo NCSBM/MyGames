@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة طفّي النور أونلاين | عالم الألعاب</title>
+<meta name="description" content="العب طفّي النور أونلاين ببلاش: لغز منطقي، كل دوسة بتقلب اللمبة واللي حواليها. طفّي كل اللمبات في أقل دوسات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💡 طفّي النور</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="lo" id="board"></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn alt" onclick="hint()">💡 مساعدة</button><button class="btn" onclick="newGame()">لعبة جديدة</button></div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اللوحة فيها لمبات منوّرة 💡 ولمبات مطفية.</li>
+      <li>لما تدوس على لمبة، هي <b>واللي فوقها وتحتها ويمينها وشمالها</b> بيتقلبوا: المنوّرة تطفى والمطفية تنوّر.</li>
+      <li>هدفك تطفّي كل اللمبات في أقل عدد دوسات.</li>
+      <li>لو اتزنقت دوس <b>"مساعدة"</b> وهيوريك لمبة من الحل (بس المساعدة بتتحسب عليك).</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>لغز طفّي النور</h2>
+    <p>لغز "طفّي النور" لغز منطقي مشهور اتعمل كلعبة إلكترونية في التسعينات. كل لوحة هنا متعملة بدوسات عشوائية على لوحة مطفية، فأكيد ليها حل.</p>
+    <h3>حيل عشان تكسب</h3>
+    <p><b>1.</b> طريقة "اسحب النور لتحت": في كل صف، دوس على اللمبة اللي تحت كل لمبة منوّرة في الصف اللي فوقه. كده النور كله بينزل لآخر صف.<br><b>2.</b> الدوس على نفس اللمبة مرتين كأنك مدوستش، فمتكررش.<br><b>3.</b> ترتيب الدوسات مش مهم، المهم أنهي لمبات دوست عليها.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتعلّم التفكير المنطقي وإن كل حركة ليها تأثير على اللي حواليها.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+/* ===== طفّي النور 5×5 ===== */
+const LV={1:[3,'سهل'],2:[6,'متوسط'],3:[10,'صعب']};
+let lv=+store.get('lightsLv',1); if(!LV[lv]) lv=1;
+let B, sol, moves, hints, over=true;
+let S=store.get('lightsStats',{wins:0,best:{}});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مرات الحل <b>${S.wins}</b> | `+Object.entries(LV).map(([k,v])=>`${v[1]}: <b>${S.best[k]??'-'}</b>`).join(' · '); }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${+k===lv?' sel':''}" onclick="setLv(${k})">${v[1]}</button>`).join(''); }
+window.setLv=k=>{ lv=k; store.set('lightsLv',k); renderLv(); newGame(); };
+function flip(b,i){ const r=Math.floor(i/5), c=i%5; [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{ const rr=r+dr, cc=c+dc; if(rr>=0&&rr<5&&cc>=0&&cc<5) b[rr*5+cc]^=1; }); }
+function newGame(){ B=Array(25).fill(0); sol=Array(25).fill(0); const k=LV[lv][0];
+  const cells=shuffle([...Array(25).keys()]).slice(0,k); cells.forEach(i=>{ flip(B,i); sol[i]^=1; });
+  if(B.every(x=>!x)) return newGame();
+  moves=0; hints=0; over=false; hideShare(); msg('طفّي كل اللمبات 💡'); draw(); }
+window.newGame=newGame;
+function draw(h){ $('board').innerHTML=B.map((v,i)=>`<div class="b${v?' on':''}${i===h?' hint':''}" onclick="tap(${i})"></div>`).join(''); }
+window.tap=i=>{ if(over) return; flip(B,i); sol[i]^=1; moves++; sfx('click'); draw();
+  const on=B.filter(x=>x).length; msg(`الدوسات: ${moves}${hints?` (مساعدة ${hints})`:''} | منوّر ${on}`);
+  if(!on){ over=true; const sc=moves+hints*2; S.wins++; if(S.best[lv]===undefined||sc<S.best[lv]) S.best[lv]=sc; store.set('lightsStats',S); showStats();
+    msg(`🏆 طفّيت كل النور في ${moves} دوسة!`); say(pick(MSG.win)); gameOver('win',`طفّيت كل النور في ${moves} دوسة بس 💡 تقدر تعمل أقل؟`); } };
+window.hint=()=>{ if(over) return; const c=sol.map((v,i)=>v?i:-1).filter(i=>i>=0); if(!c.length) return; hints++; sfx('ok'); draw(pick(c)); };
+renderLv(); showStats(); newGame();
+welcome(S.wins,`حليت ${S.wins} لوحة`,'مين ساب النور منوّر؟ 😤 طفّيه يا {n}!');
+
+</script>
+</body>
+</html>

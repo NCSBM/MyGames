@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة ضربات جزاء أونلاين | عالم الألعاب</title>
+<meta name="description" content="العب ضربات الجزاء أونلاين ببلاش ضد الكمبيوتر: شوط واختار الركن، وبعدين اقف حارس وصدّ. 5 ضربات لكل واحد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚽ ضربات جزاء</h1>
+  <div class="stats" id="stats"></div>
+  <div class="escore pdots" id="score"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pen" id="pitch"><div class="goal" id="goal"></div><span class="gk" id="gk">🧤</span><span class="spot"></span><span class="ball" id="ball">⚽</span></div>
+  <div class="pbar" id="pbar"><i id="pin"></i></div>
+  <button class="btn" onclick="newGame()">ماتش جديد</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>ماتش ضربات جزاء: انت تشوط 5 ضربات والكمبيوتر يشوط 5، وبالتبادل.</li>
+      <li><b>وانت بتشوط:</b> دوس على الحتة اللي عايز تشوط فيها في الجول. المؤشر اللي تحت بيتحرك: لو وقف في <b>الأحمر</b> الكورة بتطير فوق العارضة، ولو في <b>الأصفر</b> الشوطة قوية والحارس صعب يلحقها.</li>
+      <li><b>وانت حارس:</b> عندك ثانية ونص تدوس على الحتة اللي هترمي نفسك فيها.</li>
+      <li>لو اتعادلتوا بعد 5، بتكملوا ضربة بضربة لحد ما حد يغلط.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ضربات الجزاء: مواجهة الأعصاب</h2>
+    <p>ضربات الجزاء من أكتر اللحظات اللي بتشد في الكورة: مواجهة نفسية بين الشوّاط والحارس، وكل واحد بيحاول يقرا التاني.</p>
+    <h3>حيل عشان تكسب</h3>
+    <p><b>1.</b> الأركان أصعب على الحارس، بس الشوطة هناك محتاجة دقة.<br><b>2.</b> متشوطش في نفس المكان كل مرة، الحارس بيتعلم.<br><b>3.</b> وانت حارس، الكمبيوتر بيحب الأركان التحتانية شوية، ركّز!</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي سرعة رد الفعل وأخد القرار تحت الضغط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+/* ===== ضربات جزاء ===== */
+const ZX=[23,50,77], ZY=[24,42];   /* أماكن الحتت الست في الجول (٪ من الملعب) */
+let me, cpu, phase, over=true, busy=false, pw=0, pdir=1, raf=null, aim=-1, gkPick=-1, kHist=[], dTimer=null;
+let S=store.get('penStats',{w:0,l:0,goals:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`ماتشات كسبتها <b>${S.w}</b> | خسرتها <b>${S.l}</b> | أهداف <b>${S.goals}</b>`; }
+const dots=a=>a.map(x=>x?'✅':'❌').join('')+'⚪'.repeat(Math.max(0,5-a.length));
+function score(){ $('score').innerHTML=`<span>🫵 انت <b>${me.filter(x=>x).length}</b> ${dots(me)}</span><span>🤖 الكمبيوتر <b>${cpu.filter(x=>x).length}</b> ${dots(cpu)}</span>`; }
+const pos=(el,z,dy)=>{ el.style.left=ZX[z%3]+'%'; el.style.top=(ZY[Math.floor(z/3)]+(dy||0))+'%'; };
+function reset(){ const b=$('ball'), g=$('gk'); b.style.left='50%'; b.style.top='84%'; b.style.fontSize=''; g.style.left='50%'; g.style.top='30%'; }
+function zones(){ $('goal').innerHTML=[0,1,2,3,4,5].map(z=>`<div class="z" onclick="zone(${z})"></div>`).join(''); }
+function newGame(){ me=[]; cpu=[]; over=false; busy=false; hideShare(); score(); reset(); shootTurn(); }
+window.newGame=newGame;
+function shootTurn(){ phase='shoot'; busy=false; aim=-1; $('gk').textContent='🧤'; msg('🎯 دورك تشوط! دوس على الحتة اللي عايزها في الجول'); $('pbar').style.visibility='visible'; runBar(); }
+function runBar(){ cancelAnimationFrame(raf); const step=()=>{ pw+=pdir*1.6; if(pw>=100){ pw=100; pdir=-1; } if(pw<=0){ pw=0; pdir=1; } $('pin').style.left=`calc(${pw}% - 3px)`; raf=requestAnimationFrame(step); }; raf=requestAnimationFrame(step); }
+window.zone=z=>{ if(over||busy) return;
+  if(phase==='shoot'){ busy=true; cancelAnimationFrame(raf); const p=pw; aim=z;
+    /* الحارس بيحاول يتوقع: بيميل للحتة اللي شوطت فيها كتير */
+    let k=Math.floor(Math.random()*6); if(kHist.length&&Math.random()<.35) k=kHist[Math.floor(Math.random()*kHist.length)];
+    kHist.push(z); const over_=p>88, strong=p>70&&!over_;
+    const saved=!over_&&(k===z&&(!strong||Math.random()<.5) || (k%3===z%3&&!strong&&Math.random()<.3));
+    pos($('gk'),k,4); const b=$('ball'); if(over_){ b.style.left=ZX[z%3]+'%'; b.style.top='2%'; } else pos(b,z); b.style.fontSize='min(5vw,22px)'; sfx('click');
+    setTimeout(()=>{ const goal=!over_&&!saved; me.push(goal); if(goal) S.goals++;
+      msg(over_?'😩 الكورة طارت فوق العارضة!':saved?'🧤 الحارس صدّها!':strong?'⚡ قنبلة! جوووول':'⚽ جووووول!'); sfx(goal?'win':'bad');
+      if(goal&&Math.random()<.5) say(pick(['جووول يا {n}! ⚽🔥','الشبكة اتقطعت! 😂','هدف عالمي يا {n} 🌍'])); score(); next(); },500); return; }
+  if(phase==='keep'){ if(gkPick>=0) return; gkPick=z; document.querySelectorAll('#goal .z')[z].classList.add('pick'); sfx('click'); }
+};
+function keepTurn(){ phase='keep'; busy=false; gkPick=-1; reset(); zones(); $('gk').textContent='🧤'; $('pbar').style.visibility='hidden';
+  msg('🧤 انت الحارس! دوس بسرعة على الحتة اللي هترمي نفسك فيها'); clearTimeout(dTimer); dTimer=setTimeout(cpuShoot,1500); }
+function cpuShoot(){ if(over) return; busy=true; const w=[1.3,.7,1.3,1.6,.6,1.6]; let r=Math.random()*w.reduce((a,b)=>a+b), z=0; while(r>w[z]){ r-=w[z]; z++; }
+  const miss=Math.random()<.1; if(gkPick>=0) pos($('gk'),gkPick,4);
+  const b=$('ball'); if(miss){ b.style.left=(z%3===0?4:z%3===2?96:50)+'%'; b.style.top='8%'; } else pos(b,z); b.style.fontSize='min(5vw,22px)'; sfx('click');
+  setTimeout(()=>{ const saved=!miss&&gkPick>=0&&(gkPick===z||(gkPick%3===z%3&&Math.random()<.35)), goal=!miss&&!saved; cpu.push(goal);
+    msg(miss?'😅 الكمبيوتر شاط بره!':saved?'🧤 صدّيتها يا وحش!':'😱 الكمبيوتر جاب جول'); sfx(goal?'bad':'win');
+    if(saved) say(pick(['حارس عالمي يا {n}! 🧤','إيدك حديد! 💪'])); score(); next(); },500); }
+function next(){ const a=me.filter(x=>x).length, b=cpu.filter(x=>x).length, na=me.length, nb=cpu.length;
+  let done=false;
+  if(na<=5&&nb<=5){ if(a+(5-na)<b||b+(5-nb)<a) done=true; else if(na===5&&nb===5&&a!==b) done=true; }
+  else if(na===nb&&a!==b) done=true;
+  if(done) return setTimeout(()=>end(a>b),1100);
+  setTimeout(()=>{ document.querySelectorAll('#goal .z').forEach(x=>x.classList.remove('pick')); reset(); if(na>nb) keepTurn(); else shootTurn(); },1300); }
+function end(win){ over=true; busy=true; cancelAnimationFrame(raf); clearTimeout(dTimer); const a=me.filter(x=>x).length, b=cpu.filter(x=>x).length;
+  if(win){ S.w++; msg(`🏆 كسبت ${a}-${b}!`); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في ضربات الجزاء ${a}-${b} ⚽ تقدر تعملها؟`); }
+  else { S.l++; msg(`😅 الكمبيوتر كسب ${b}-${a}`); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في ضربات الجزاء ${b}-${a} ⚽ تقدر تكسبه انت؟`); }
+  store.set('penStats',S); showStats(); }
+zones(); showStats(); newGame();
+welcome(S.w,`كسبت ${S.w} ماتش`,'جاهز للضربات يا {n}؟ ركّز ⚽');
+
+</script>
+</body>
+</html>
