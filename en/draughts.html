@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkers (English Draughts) Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../draughts.html">
+<link rel="alternate" hreflang="en" href="draughts.html">
+<meta name="description" content="Play Checkers online for free against the computer: move and capture diagonally, captures are mandatory, and reaching the far row makes a king.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔴 Checkers</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pzg dr8" id="board"></div>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are white and move up diagonally one step.</li>
+      <li>Capture by jumping over an enemy piece to the empty square behind it. Capturing is mandatory and you can chain jumps.</li>
+      <li>A piece reaching the far row becomes a king 👑 and moves forward and backward.</li>
+      <li>Whoever has no moves or no pieces loses.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Checkers: English draughts</h2>
+    <p>English draughts (checkers) is the most popular draughts variant in the US and UK, played on the diagonals only.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Keep your back row full so the opponent can’t crown.<br><b>2.</b> Central pieces are stronger.<br><b>3.</b> Use forced captures to lure your opponent into traps.</p>
+    <h3>Why play</h3>
+    <p>It builds planning and calculation.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='draughtsStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+/* 1 أبيض (انت، بيطلع لفوق) 2 أسود، 3/4 ملوك */
+let B,sel,over,busy,chain,quiet;
+const own=(v,p)=>v===p||v===p+2, king=v=>v>2;
+function newGame(){ B=Array(64).fill(0); for(let r=0;r<8;r++) for(let c=0;c<8;c++) if((r+c)%2){ if(r<3) B[r*8+c]=2; if(r>4) B[r*8+c]=1; } sel=-1; over=false; busy=false; chain=-1; quiet=0; hideShare(); stats(); draw(); msg(LG('دورك ⚪','Your move ⚪')); }
+window.newGame=newGame;
+function dirs(v){ return king(v)?[[1,1],[1,-1],[-1,1],[-1,-1]]:v===1?[[-1,1],[-1,-1]]:[[1,1],[1,-1]]; }
+function jumps(b,k){ const v=b[k], p=v===1||v===3?1:2, r=k>>3, c=k&7, o=[]; for(const [dr,dc] of dirs(v)){ const mr=r+dr, mc=c+dc, tr=r+2*dr, tc=c+2*dc; if(tr<0||tr>7||tc<0||tc>7) continue; const m=mr*8+mc, t=tr*8+tc; if(b[m]&&!own(b[m],p)&&!b[t]) o.push([k,t,m]); } return o; }
+function steps(b,k){ const v=b[k], r=k>>3, c=k&7, o=[]; for(const [dr,dc] of dirs(v)){ const tr=r+dr, tc=c+dc; if(tr<0||tr>7||tc<0||tc>7) continue; if(!b[tr*8+tc]) o.push([k,tr*8+tc,-1]); } return o; }
+function legal(b,p,only){ let J=[], S=[]; for(let k=0;k<64;k++){ if(!own(b[k],p)||(only>=0&&k!==only)) continue; J.push(...jumps(b,k)); if(only<0) S.push(...steps(b,k)); } return J.length?J:S; }
+function doMove(b,[f,t,m]){ const nb=b.slice(); nb[t]=nb[f]; nb[f]=0; let crowned=false; if(m>=0) nb[m]=0; if(nb[t]===1&&t<8){ nb[t]=3; crowned=true; } if(nb[t]===2&&t>=56){ nb[t]=4; crowned=true; } return [nb,crowned]; }
+/* كل الحركات الكاملة (بالسلاسل) */
+function full(b,p){ const out=[]; const L=legal(b,p,-1); for(const m of L){ if(m[2]<0){ out.push({b:doMove(b,m)[0],path:[m]}); continue; } (function rec(bb,mm,path){ const [nb,cr]=doMove(bb,mm); const more=cr?[]:jumps(nb,mm[1]); if(!more.length) out.push({b:nb,path:path.concat([mm])}); else for(const n of more) rec(nb,n,path.concat([mm])); })(b,m,[]); } return out; }
+function ev(b){ let s=0; for(let k=0;k<64;k++){ const v=b[k]; if(!v) continue; const r=k>>3, val=king(v)?16:10+(v===2?r:7-r)*.4; s+=(v===2||v===4)?val:-val; } return s; }
+function ab(b,d,a,bt,mx){ const p=mx?2:1; const ms=full(b,p); if(!ms.length) return mx?-1000-d:1000+d; if(d===0) return ev(b);
+  if(mx){ let v=-1e9; for(const m of ms){ v=Math.max(v,ab(m.b,d-1,a,bt,false)); a=Math.max(a,v); if(a>=bt) break; } return v; } let v=1e9; for(const m of ms){ v=Math.min(v,ab(m.b,d-1,a,bt,true)); bt=Math.min(bt,v); if(a>=bt) break; } return v; }
+function draw(){ const L=over||busy?[]:legal(B,1,chain); const tg=sel>=0?L.filter(m=>m[0]===sel).map(m=>m[1]):[]; const b=$('board'); b.style.gridTemplateColumns='repeat(8,1fr)';
+  b.innerHTML=B.map((v,k)=>{ const r=k>>3,c=k&7; return `<div class="c ${(r+c)%2?'d':'l'}${tg.includes(k)?' tg':''}${k===sel?' sl':''}" onclick="tap(${k})">${v?`<b class="${own(v,1)?'p':'a'}">${king(v)?'👑':''}</b>`:''}</div>`; }).join(''); }
+function endCheck(){ if(!full(B,2).length){ over=true; draw(); msg(LG('🏆 كسبت!','🏆 You win!')); result('win','كسبت الكمبيوتر في الداما الإنجليزي 🔴','I beat the computer at Checkers 🔴'); return true; }
+  if(!full(B,1).length){ over=true; draw(); msg(LG('😅 الكمبيوتر كسب','😅 The computer wins')); result('lose','الكمبيوتر غلبني في الداما الإنجليزي 🔴 تقدر تكسبه؟','The computer beat me at Checkers 🔴 Can you win?'); return true; }
+  if(quiet>=60){ over=true; draw(); msg(LG('🤝 تعادل','🤝 Draw')); result('draw','تعادل في الداما الإنجليزي','A draw at Checkers'); return true; } return false; }
+window.tap=k=>{ if(over||busy) return; const L=legal(B,1,chain); if(own(B[k],1)&&chain<0){ if(L.some(m=>m[0]===k)){ sel=k; sfx('click'); draw(); } else if(L[0]&&L[0][2]>=0){ msg(LG('الأكل إجباري! 🔥','Capturing is mandatory! 🔥')); } return; }
+  const m=L.find(m=>m[0]===sel&&m[1]===k); if(!m) return; const [nb,cr]=doMove(B,m); B=nb; sfx(m[2]>=0?'ok':'click'); quiet=m[2]>=0?0:quiet+1;
+  if(m[2]>=0&&!cr&&jumps(B,k).length){ chain=k; sel=k; draw(); msg(LG('كمّل الأكل! 🔥','Keep jumping! 🔥')); return; }
+  chain=-1; sel=-1; draw(); if(endCheck()) return; busy=true; msg(LG('الكمبيوتر بيفكر...','Computer thinking...'));
+  setTimeout(()=>{ const ms=full(B,2); let best=ms[0], bv=-1e9; const cnt=B.filter(v=>v).length, d=cnt>14?4:6; for(const mv of shuffle(ms.slice())){ const v=ab(mv.b,d-1,-1e9,1e9,false); if(v>bv){ bv=v; best=mv; } }
+    const capd=best.path.some(p=>p[2]>=0); B=best.b; quiet=capd?0:quiet+1; busy=false; sfx(capd?'bad':'click'); draw(); if(endCheck()) return; msg(capd?LG('🤖 الكمبيوتر أكل! دورك','🤖 The computer captured! Your move'):LG('دورك ⚪','Your move ⚪')); },300); };
+newGame();
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('يلا داما يا {n} 🔴','Checkers time, {n} 🔴'));
+
+</script>
+</body>
+</html>

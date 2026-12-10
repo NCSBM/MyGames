@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hex Board Game Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../hex.html">
+<link rel="alternate" hreflang="en" href="hex.html">
+<meta name="description" content="Play Hex online for free against the computer: link the top and bottom red edges with a chain of hexagons before the computer links left and right.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⬡ Hex</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="300" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are red 🔴: connect the top edge to the bottom edge.</li>
+      <li>The computer is blue 🔵: it tries to connect left and right.</li>
+      <li>Each turn place a stone on any empty hex.</li>
+      <li>Hex can never end in a draw: someone always connects.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Hex: a mathematician’s game</h2>
+    <p>Hex was invented by mathematicians in the 1940s, and it is proven that it can never end in a draw.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> The center is the most valuable area.<br><b>2.</b> A “bridge”: two stones with two empty cells between them are almost connected.<br><b>3.</b> Block your opponent early.</p>
+    <h3>Why play</h3>
+    <p>It builds strategic thinking.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='hexStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const N=9, Rr=14.5, DX=Rr*Math.sqrt(3), DY=Rr*1.5, OX=24, OY=26; let B,over,busy,last;
+const cx=k=>{ const r=Math.floor(k/N), c=k%N; return OX+c*DX+r*DX/2; }, cy=k=>OY+Math.floor(k/N)*DY;
+function nbr(k){ const r=Math.floor(k/N), c=k%N, o=[]; for(const [dr,dc] of [[0,1],[0,-1],[1,0],[-1,0],[1,-1],[-1,1]]){ const rr=r+dr, cc=c+dc; if(rr>=0&&rr<N&&cc>=0&&cc<N) o.push(rr*N+cc); } return o; }
+function won(p){ const start=[...Array(N).keys()].map(i=>p===1?i:i*N).filter(k=>B[k]===p); const seen=new Set(start), q=start.slice(); while(q.length){ const k=q.pop(); const r=Math.floor(k/N), c=k%N; if(p===1?r===N-1:c===N-1) return true; for(const m of nbr(k)) if(B[m]===p&&!seen.has(m)){ seen.add(m); q.push(m); } } return false; }
+function dist(p){ /* أقصر طريق 0-1: خانة بتاعتي 0، فاضية 1، الخصم مقفول */ const D=Array(N*N).fill(1e9), dq=[]; for(let i=0;i<N;i++){ const k=p===1?i:i*N; if(B[k]===3-p) continue; D[k]=B[k]===p?0:1; dq.push(k); }
+  for(let it=0;it<2000&&dq.length;it++){ dq.sort((a,b)=>D[a]-D[b]); const k=dq.shift(); for(const m of nbr(k)){ if(B[m]===3-p) continue; const nd=D[k]+(B[m]===p?0:1); if(nd<D[m]){ D[m]=nd; dq.push(m); } } }
+  let best=1e9; for(let i=0;i<N;i++){ const k=p===1?(N-1)*N+i:i*N+N-1; best=Math.min(best,D[k]); } return best; }
+function cpu(){ let best=-1, bs=-1e9; const cand=[]; for(let k=0;k<N*N;k++){ if(B[k]) continue; const near=nbr(k).some(m=>B[m])||k===40; if(near||Math.random()<.08) cand.push(k); } if(!cand.length) for(let k=0;k<N*N;k++) if(!B[k]) cand.push(k);
+  for(const k of cand){ B[k]=2; const s=dist(1)*1.0-dist(2)*1.15+Math.random()*.3-(Math.abs(Math.floor(k/N)-4)+Math.abs(k%N-4))*.02; B[k]=0; if(s>bs){ bs=s; best=k; } } return best; }
+function newGame(){ B=Array(N*N).fill(0); over=false; busy=false; last=-1; hideShare(); stats(); msg(LG('دورك 🔴: وصّل فوق بتحت','Your move 🔴: link top to bottom')); }
+window.newGame=newGame;
+function hexPath(X,Y,r){ x.beginPath(); for(let i=0;i<6;i++){ const a=Math.PI/6+i*Math.PI/3; x.lineTo(X+Math.cos(a)*r,Y+Math.sin(a)*r); } x.closePath(); }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H);
+  x.lineWidth=5; x.strokeStyle='#ef4444'; x.beginPath(); x.moveTo(cx(0)-DX/2,cy(0)-Rr); x.lineTo(cx(N-1)+DX/2,cy(N-1)-Rr); x.stroke(); x.beginPath(); x.moveTo(cx(N*(N-1))-DX/2,cy(N*(N-1))+Rr); x.lineTo(cx(N*N-1)+DX/2,cy(N*N-1)+Rr); x.stroke();
+  x.strokeStyle='#3b82f6'; x.beginPath(); x.moveTo(cx(0)-DX/2-2,cy(0)); x.lineTo(cx(N*(N-1))-DX/2-2,cy(N*(N-1))); x.stroke(); x.beginPath(); x.moveTo(cx(N-1)+DX/2+2,cy(N-1)); x.lineTo(cx(N*N-1)+DX/2+2,cy(N*N-1)); x.stroke();
+  for(let k=0;k<N*N;k++){ hexPath(cx(k),cy(k),Rr-1); x.fillStyle=B[k]===1?'#ef4444':B[k]===2?'#3b82f6':'#e2e8f0'; x.fill(); x.lineWidth=k===last?3:1; x.strokeStyle=k===last?'#facc15':'#334155'; x.stroke(); } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(over||busy) return; const p=pt(e); let k=-1, bd=1e9; for(let i=0;i<N*N;i++){ const d=Math.hypot(cx(i)-p.x,cy(i)-p.y); if(d<bd){ bd=d; k=i; } } if(bd>Rr||B[k]) return;
+  B[k]=1; last=k; sfx('click'); if(won(1)){ over=true; msg(LG('🏆 وصّلت! كسبت','🏆 Connected! You win')); return result('win','كسبت الكمبيوتر في السداسي ⬡','I beat the computer at Hex ⬡'); }
+  busy=true; msg(LG('الكمبيوتر بيفكر...','Computer thinking...')); setTimeout(()=>{ const m=cpu(); B[m]=2; last=m; busy=false; sfx('click'); if(won(2)){ over=true; msg(LG('😅 الكمبيوتر وصّل','😅 The computer connected')); return result('lose','الكمبيوتر غلبني في السداسي ⬡ تقدر تكسبه؟','The computer beat me at Hex ⬡ Can you win?'); } msg(LG('دورك 🔴','Your move 🔴')); },300); });
+newGame(); runLoop(()=>{},render);
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('وصّل يا {n} ⬡','Connect it, {n} ⬡'));
+
+</script>
+</body>
+</html>

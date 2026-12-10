@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Last Stick (Nim) Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../nim.html">
+<link rel="alternate" hreflang="en" href="nim.html">
+<meta name="description" content="Play Last Stick online for free against the computer: each turn take sticks from one row, and whoever takes the last stick wins.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪵 Last Stick</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div id="rows"></div>
+  <div style="text-align:center"><button class="btn" onclick="take()">Take ✋</button> <button class="btn" onclick="newGame()">New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>There are 4 rows of sticks (1, 3, 5, 7).</li>
+      <li>On your turn take one or more sticks from a single row: tap the sticks, then “Take”.</li>
+      <li>Whoever takes the last stick wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Last Stick: hidden mathematics</h2>
+    <p>Nim is one of the oldest strategy games and has a complete mathematical solution based on binary numbers.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Try to leave your opponent two equal rows.<br><b>2.</b> If only one row is left, take it all!</p>
+    <h3>Why play</h3>
+    <p>It teaches mathematical thinking and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='nimStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+let R,sel,over,busy;
+function newGame(){ R=[1,3,5,7]; sel=null; over=false; busy=false; hideShare(); stats(); draw(); msg(LG('دورك: اختار عيدان من صف واحد','Your turn: pick sticks from one row')); }
+window.newGame=newGame;
+function draw(){ $('rows').innerHTML=R.map((n,r)=>`<div class="nmr">${[...Array(n).keys()].map(i=>`<i class="${sel&&sel.r===r&&i>=n-sel.k?'sel':''}" onclick="pk(${r},${i})">🪵</i>`).join('')}</div>`).join(''); }
+window.pk=(r,i)=>{ if(over||busy) return; sel={r,k:R[r]-i}; sfx('click'); draw(); };
+function end(win){ over=true; draw(); if(win){ msg(LG('🏆 خدت آخر عود! كسبت','🏆 You took the last stick! You win')); result('win','كسبت الكمبيوتر في آخر عود 🪵','I beat the computer at Last Stick 🪵'); } else { msg(LG('😅 الكمبيوتر خد آخر عود','😅 The computer took the last stick')); result('lose','الكمبيوتر غلبني في آخر عود 🪵 تقدر تكسبه؟','The computer beat me at Last Stick 🪵 Can you win?'); } }
+window.take=()=>{ if(over||busy||!sel) return; R[sel.r]-=sel.k; sel=null; sfx('ok'); draw(); if(R.every(v=>!v)) return end(true); busy=true; msg(LG('الكمبيوتر بيفكر...','Computer thinking...')); setTimeout(cpu,700); };
+function cpu(){ const x0=R.reduce((a,b)=>a^b,0); let mv=null;
+  if(x0&&Math.random()<.8){ for(let r=0;r<4;r++){ const t=R[r]^x0; if(t<R[r]){ mv=[r,R[r]-t]; break; } } }
+  if(!mv){ const rs=R.map((v,i)=>v?i:-1).filter(i=>i>=0); const r=pick(rs); mv=[r,1+Math.floor(Math.random()*Math.min(R[r],2))]; }
+  R[mv[0]]-=mv[1]; busy=false; sfx('click'); draw(); msg(LG(`🤖 الكمبيوتر خد ${mv[1]} من الصف ${mv[0]+1}. دورك`,`🤖 Computer took ${mv[1]} from row ${mv[0]+1}. Your turn`)); if(R.every(v=>!v)) end(false); }
+newGame();
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('فكّر بالرياضيات يا {n} 🪵','Think in maths, {n} 🪵'));
+
+</script>
+</body>
+</html>

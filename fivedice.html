@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الخمس زهرات (نرد) أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="fivedice.html">
+<link rel="alternate" hreflang="en" href="en/fivedice.html">
+<meta name="description" content="العب الخمس زهرات أونلاين ببلاش: ارمي 5 زهرات لحد 3 مرات، ثبّت اللي عايزه، وسجّل في الخانة اللي تجيب أعلى نقط. 13 دور.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎲 الخمس زهرات</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="fdd" id="dice"></div>
+  <div style="text-align:center"><button class="btn" id="rb" onclick="roll()">🎲 ارمي</button> <button class="btn" onclick="newGame()">لعبة جديدة</button></div>
+  <table class="fdt" id="tbl"></table>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>في كل دور ارمي الزهر لحد 3 مرات.</li>
+      <li>دوس على أي زهرة عشان تثبتها قبل الرمية الجاية.</li>
+      <li>بعدين اختار خانة من الجدول تسجل فيها النتيجة (كل خانة مرة واحدة).</li>
+      <li>لو مجموع الخانات من 1 لـ 6 وصل 63 تاخد بونص 35. 13 دور والنتيجة الكلية هي سكورك.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الخمس زهرات: حظ وقرار</h2>
+    <p>لعبة زهر كلاسيكية بتجمع بين الحظ وحسن الاختيار.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> حاول تجيب 3 من كل رقم في الجزء الأول عشان البونص.<br><b>2.</b> متضيعش خانة "الحظ" بدري.<br><b>3.</b> لو مفيش حاجة حلوة، سجل صفر في خانة صعبة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتعلّم الاحتمالات والقرار.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='fivediceBest', F=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+const CATS=[['1',LG('الآحاد','Ones')],['2',LG('الاتنينات','Twos')],['3',LG('التلاتات','Threes')],['4',LG('الأربعات','Fours')],['5',LG('الخمسات','Fives')],['6',LG('الستات','Sixes')],['k3',LG('3 زي بعض','Three of a kind')],['k4',LG('4 زي بعض','Four of a kind')],['fh',LG('فول (3+2)','Full house')],['ss',LG('سلسلة صغيرة (4)','Small straight')],['ls',LG('سلسلة كبيرة (5)','Large straight')],['k5',LG('الخمسة زي بعض','Five of a kind')],['ch',LG('حظ (المجموع)','Chance')]];
+let D,hold,rolls,sc,round,over;
+function val(c,d){ const cnt=[0,0,0,0,0,0,0]; d.forEach(v=>cnt[v]++); const sum=d.reduce((a,b)=>a+b,0), mx=Math.max(...cnt); const has=s=>s.every(v=>cnt[v]);
+  if(/^[1-6]$/.test(c)) return cnt[+c]*(+c); switch(c){ case 'k3': return mx>=3?sum:0; case 'k4': return mx>=4?sum:0; case 'fh': return cnt.includes(3)&&cnt.includes(2)?25:0;
+   case 'ss': return has([1,2,3,4])||has([2,3,4,5])||has([3,4,5,6])?30:0; case 'ls': return has([1,2,3,4,5])||has([2,3,4,5,6])?40:0; case 'k5': return mx===5?50:0; default: return sum; } }
+const upper=()=>['1','2','3','4','5','6'].reduce((a,c)=>a+(sc[c]||0),0);
+const total=()=>Object.values(sc).reduce((a,b)=>a+b,0)+(upper()>=63?35:0);
+function newGame(){ D=[1,2,3,4,5]; hold=[0,0,0,0,0]; rolls=0; sc={}; round=1; over=false; hideShare(); showBest(K); draw(); msg(LG('دور 1 من 13: ارمي الزهر','Round 1 of 13: roll the dice')); }
+window.newGame=newGame;
+function draw(){ $('dice').innerHTML=D.map((v,i)=>`<button class="${hold[i]?'h':''}" onclick="hd(${i})">${rolls?F[v]:'🎲'}</button>`).join(''); $('rb').disabled=over||rolls>=3; $('rb').textContent=`🎲 ${LG('ارمي','Roll')} (${3-rolls})`;
+  $('tbl').innerHTML=CATS.map(([c,n])=>{ const done=c in sc; return `<tr class="${done?'done':rolls&&!over?'av':''}" onclick="score('${c}')"><td>${n}</td><td>${done?sc[c]:rolls&&!over?val(c,D):''}</td></tr>`; }).join('')+
+   `<tr class="tot"><td>${LG('بونص (1-6 ≥ 63)','Bonus (1-6 ≥ 63)')} · ${upper()}/63</td><td>${upper()>=63?35:0}</td></tr><tr class="tot"><td>${LG('المجموع','Total')}</td><td>${total()}</td></tr>`; }
+window.hd=i=>{ if(!rolls||over) return; hold[i]^=1; sfx('click'); draw(); };
+window.roll=()=>{ if(over||rolls>=3) return; for(let i=0;i<5;i++) if(!hold[i]) D[i]=1+Math.floor(Math.random()*6); rolls++; sfx('click'); draw(); msg(rolls<3?LG('ثبّت اللي عايزه وارمي تاني، أو اختار خانة','Hold what you want and roll again, or pick a box'):LG('اختار خانة تسجل فيها','Pick a box to score')); };
+window.score=c=>{ if(over||!rolls||c in sc) return; sc[c]=val(c,D); sfx(sc[c]?'ok':'bad'); round++; rolls=0; hold=[0,0,0,0,0];
+  if(round>13){ over=true; draw(); const t=total(); msg(LG(`خلصت! المجموع ${t}`,`Done! Total ${t}`)); finish(K,t,'نقطة','points',`جبت ${t} نقطة في الخمس زهرات 🎲 تقدر تعدّيني؟`,`I scored ${t} in Five Dice 🎲 Can you beat me?`); return; }
+  draw(); msg(LG(`دور ${round} من 13: ارمي الزهر`,`Round ${round} of 13: roll the dice`)); };
+newGame();
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الزهر في إيدك يا {n} 🎲','The dice are yours, {n} 🎲'));
+
+</script>
+</body>
+</html>

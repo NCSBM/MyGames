@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الطاحونة (التسعة) أونلاين ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="mill.html">
+<link rel="alternate" hreflang="en" href="en/mill.html">
+<meta name="description" content="العب الطاحونة أونلاين ببلاش ضد الكمبيوتر: حط 9 أحجار وحرّكهم، واعمل 3 في خط عشان تشيل حجر من الخصم.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚪ الطاحونة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="380" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">لعبة جديدة</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>المرحلة الأولى: كل واحد يحط 9 أحجار بالدور على النقط.</li>
+      <li>لو عملت 3 أحجار في خط (طاحونة) تشيل حجر من الكمبيوتر (مش من طاحونة لو ينفع).</li>
+      <li>بعد ما الأحجار تخلص: حرّك حجر لنقطة جنبه فاضية. دوس الحجر وبعدين المكان.</li>
+      <li>لو فضلك 3 أحجار بس تقدر تطير لأي نقطة. اللي يفضل معاه حجرين أو ملوش حركة يخسر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الطاحونة: لعبة عمرها آلاف السنين</h2>
+    <p>الطاحونة (التسعة) من أقدم ألعاب اللوح في العالم، واتلاقت رسوماتها محفورة في معابد قديمة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الأحجار في نص الأضلاع أقوى.<br><b>2.</b> اعمل طاحونة "بتفتح وتقفل" عشان تشيل حجر كل دور.<br><b>3.</b> متحطش كل أحجارك في ركن.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التخطيط والتفكير قدام.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='millStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const P=[[0,0],[3,0],[6,0],[6,3],[6,6],[3,6],[0,6],[0,3],[1,1],[3,1],[5,1],[5,3],[5,5],[3,5],[1,5],[1,3],[2,2],[3,2],[4,2],[4,3],[4,4],[3,4],[2,4],[2,3]];
+const ADJ=P.map(()=>[]); const link=(a,b)=>{ ADJ[a].push(b); ADJ[b].push(a); };
+for(let s=0;s<3;s++) for(let i=0;i<8;i++) link(s*8+i,s*8+(i+1)%8); for(const i of [1,3,5,7]){ link(i,i+8); link(i+8,i+16); }
+const MILLS=[]; for(let s=0;s<3;s++) for(const i of [0,2,4,6]) MILLS.push([s*8+i,s*8+i+1,s*8+(i+2)%8]); for(const i of [1,3,5,7]) MILLS.push([i,i+8,i+16]);
+const G=50, O=30; const px=i=>O+P[i][0]*G, py=i=>O+P[i][1]*G;
+let B,hand,phase,sel,over,busy,mv,noCap;
+function newGame(){ B=Array(24).fill(0); hand=[0,9,9]; phase='place'; sel=-1; over=false; busy=false; mv=0; noCap=0; hideShare(); stats(); msg(LG('حط حجر ⚪ على أي نقطة فاضية','Place a stone ⚪ on any empty point')); }
+window.newGame=newGame;
+const cnt=p=>B.filter(v=>v===p).length;
+const inMill=(k,b)=>MILLS.some(m=>m.includes(k)&&m.every(q=>b[q]===b[k]&&b[k]));
+function removable(p,b){ const own=[]; for(let k=0;k<24;k++) if(b[k]===p) own.push(k); const free=own.filter(k=>!inMill(k,b)); return free.length?free:own; }
+function movesOf(p,b,h){ const o=[]; if(h[p]>0){ for(let k=0;k<24;k++) if(!b[k]) o.push([-1,k]); return o; } const fly=b.filter(v=>v===p).length===3;
+  for(let k=0;k<24;k++) if(b[k]===p){ const ts=fly?[...Array(24).keys()].filter(t=>!b[t]):ADJ[k].filter(t=>!b[t]); for(const t of ts) o.push([k,t]); } return o; }
+function lose(p){ return (hand[p]===0&&cnt(p)<3)||!movesOf(p,B,hand).length; }
+function evalB(b,h){ const m=q=>MILLS.filter(l=>l.every(k=>b[k]===q)).length; const two=q=>MILLS.filter(l=>l.filter(k=>b[k]===q).length===2&&l.some(k=>!b[k])).length;
+  return (b.filter(v=>v===2).length+h[2]-b.filter(v=>v===1).length-h[1])*10+(m(2)-m(1))*3+(two(2)-two(1))*2+(movesOf(2,b,h).length-movesOf(1,b,h).length)*.2; }
+function apply(b,h,p,[f,t]){ const nb=b.slice(), nh=h.slice(); if(f<0) nh[p]--; else nb[f]=0; nb[t]=p; let cap=-1; if(inMill(t,nb)){ const r=removable(3-p,nb); let best=r[0], bv=-1e9; for(const k of r){ const tb=nb.slice(); tb[k]=0; const v=(p===2?1:-1)*evalB(tb,nh); if(v>bv){ bv=v; best=k; } } nb[best]=0; cap=best; } return [nb,nh,cap]; }
+function cpu(){ const ms=movesOf(2,B,hand); let best=ms[0], bv=-1e9;
+  for(const m of ms){ const [b1,h1]=apply(B,hand,2,m); let worst=1e9; const opp=movesOf(1,b1,h1); if(!opp.length&&!h1[1]) worst=1e6; if(b1.filter(v=>v===1).length+h1[1]<3) worst=1e6;
+    for(const o of opp.slice(0,120)){ const [b2,h2]=apply(b1,h1,1,o); const v=evalB(b2,h2); if(v<worst) worst=v; } const s=worst+Math.random()*.5; if(s>bv){ bv=s; best=m; } } return best; }
+function after(p,t){ /* بعد الحركة: فيه طاحونة؟ */ if(inMill(t,B)){ if(p===1){ phase='remove'; msg(LG('🎉 طاحونة! دوس على حجر 🔴 تشيله','🎉 A mill! Tap a 🔴 stone to remove it')); sfx('win'); return true; } } return false; }
+function endCheck(){ if(cnt(2)+hand[2]<3||(!busy&&lose(2))){ over=true; msg(LG('🏆 كسبت الطاحونة!','🏆 You win Mill!')); result('win','كسبت الكمبيوتر في الطاحونة ⚪','I beat the computer at Mill ⚪'); return true; }
+  if(cnt(1)+hand[1]<3||lose(1)){ over=true; msg(LG('😅 الكمبيوتر كسب','😅 The computer wins')); result('lose','الكمبيوتر غلبني في الطاحونة ⚪ تقدر تكسبه؟','The computer beat me at Mill ⚪ Can you win?'); return true; }
+  if(noCap>=80){ over=true; msg(LG('🤝 تعادل','🤝 Draw')); result('draw','تعادل في الطاحونة','A draw at Mill'); return true; } return false; }
+function cpuTurn(){ busy=true; phase='wait'; setTimeout(()=>{ const m=cpu(); const [nb,nh,cap]=apply(B,hand,2,m); B=nb; hand=nh; mv++; noCap=cap>=0?0:noCap+1; busy=false; sfx(cap>=0?'bad':'click');
+  if(endCheck()) return; phase=hand[1]>0?'place':'move'; msg((cap>=0?LG('🤖 الكمبيوتر عمل طاحونة وشال حجر! ','🤖 The computer made a mill and took a stone! '):'')+(phase==='place'?LG(`حط حجر (معاك ${hand[1]})`,`Place a stone (${hand[1]} left)`):LG(cnt(1)===3?'حرّك حجر (تقدر تطير لأي مكان)':'حرّك حجر لنقطة جنبه',cnt(1)===3?'Move a stone (you can fly anywhere)':'Move a stone to an adjacent point'))); },450); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(over||busy) return; const p=pt(e); let k=-1; for(let i=0;i<24;i++) if(Math.hypot(px(i)-p.x,py(i)-p.y)<22) k=i; if(k<0) return;
+  if(phase==='remove'){ if(B[k]!==2||!removable(2,B).includes(k)) return; B[k]=0; noCap=0; sfx('ok'); if(endCheck()) return; return cpuTurn(); }
+  if(phase==='place'){ if(B[k]) return; B[k]=1; hand[1]--; mv++; noCap++; sfx('click'); if(after(1,k)) return; if(endCheck()) return; return cpuTurn(); }
+  if(phase==='move'){ if(B[k]===1){ sel=k; sfx('click'); return; } if(sel<0||B[k]) return; const fly=cnt(1)===3; if(!fly&&!ADJ[sel].includes(k)) return; B[sel]=0; B[k]=1; sel=-1; mv++; noCap++; sfx('click'); if(after(1,k)) return; if(endCheck()) return; cpuTurn(); } });
+function render(){ x.fillStyle='#d6a96b'; x.fillRect(0,0,W,H); x.strokeStyle='#422006'; x.lineWidth=3;
+  for(let i=0;i<24;i++) for(const j of ADJ[i]) if(j>i){ x.beginPath(); x.moveTo(px(i),py(i)); x.lineTo(px(j),py(j)); x.stroke(); }
+  for(let i=0;i<24;i++){ x.fillStyle='#422006'; x.beginPath(); x.arc(px(i),py(i),5,0,7); x.fill(); if(B[i]){ x.fillStyle=B[i]===1?'#f8fafc':'#dc2626'; x.beginPath(); x.arc(px(i),py(i),16,0,7); x.fill(); x.strokeStyle=i===sel?'#2563eb':phase==='remove'&&B[i]===2&&removable(2,B).includes(i)?'#facc15':'#0006'; x.lineWidth=i===sel||phase==='remove'&&B[i]===2?4:2; x.stroke(); } }
+  txt(`⚪ ${hand[1]}`,40,365,16); txt(`🔴 ${hand[2]}`,W-40,365,16); }
+newGame(); runLoop(()=>{},render);
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('اعمل طاحونة يا {n} ⚪','Make a mill, {n} ⚪'));
+
+</script>
+</body>
+</html>
