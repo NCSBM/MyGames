@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة رمي السلة أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="hoops.html">
+<link rel="alternate" hreflang="en" href="en/hoops.html">
+<meta name="description" content="العب رمي السلة أونلاين ببلاش: اسحب الكورة لورا وسيبها عشان تشوط في السلة. عندك 60 ثانية تجيب فيها أكبر عدد سلات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏀 رمي السلة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب الكورة <b>لورا</b> (عكس السلة) وسيبها، زي النبلة.</li>
+      <li>كل ما تسحب أكتر الشوطة بتبقى أقوى.</li>
+      <li>السلة = نقطتين، ولو جت من غير ما تلمس الحلقة = 3 نقط. بعد 10 نقط السلة بتبدأ تتحرك.</li>
+      <li>عندك 60 ثانية.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>رمي السلة: دقة وإحساس</h2>
+    <p>رمي الكورة في السلة من أشهر ألعاب الملاهي. السر في التحكم في القوة والزاوية مع بعض.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> احفظ المسافة اللي بتجيب سلة وكررها.<br><b>2.</b> الخط المنقط بيوريك اتجاه الشوطة.<br><b>3.</b> لما السلة تتحرك، استنى لحد ما تبقى قريبة من النص.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التحكم في الإيد وتقدير المسافات.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='hoopsBest', G=900, R=16; let ball, hoop, drag=null, score, tleft, st='ready', touched=false, pop=null;
+function newBall(){ ball={x:180,y:420,vx:0,vy:0,fly:false}; touched=false; }
+function reset(){ score=0; tleft=60; st='ready'; hoop={x:180,y:170,v:0}; newBall(); hideShare(); msg(LG('اسحب الكورة لورا وسيبها 🏀','Drag the ball back and release 🏀')); showBest(K); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e); if(st==='over'){ reset(); return; } if(ball.fly) return; if(Math.hypot(p.x-ball.x,p.y-ball.y)<70){ drag=p; cv.setPointerCapture(e.pointerId); } });
+cv.addEventListener('pointermove',e=>{ if(drag) drag=pt(e); });
+cv.addEventListener('pointerup',e=>{ if(!drag) return; const dx=ball.x-drag.x, dy=ball.y-drag.y; drag=null; if(Math.hypot(dx,dy)<15) return;
+  if(st==='ready'){ st='play'; msg(''); } const m=Math.hypot(dx,dy), c=Math.min(1,120/m); ball.vx=dx*c*9; ball.vy=dy*c*9; ball.fly=true; sfx('click'); });
+const rim=()=>[[hoop.x-34,hoop.y],[hoop.x+34,hoop.y]];
+function step(dt){
+  if(pop) pop.t-=dt;
+  if(st==='play'){ tleft-=dt; if(tleft<=0){ tleft=0; st='over'; msg(LG(`الوقت خلص! جبت ${score} نقطة`,`Time! You scored ${score}`));
+    finish(K,score,'نقطة','points',`جبت ${score} نقطة في رمي السلة 🏀 تقدر تعدّيني؟`,`I scored ${score} in Hoop Shot 🏀 Can you beat me?`); }
+    if(score>=10){ hoop.v=hoop.v||70; hoop.x+=hoop.v*dt*(1+score/40); if(hoop.x<70||hoop.x>290) hoop.v*=-1, hoop.x=Math.max(70,Math.min(290,hoop.x)); } }
+  if(!ball.fly) return;
+  const py=ball.y; ball.vy+=G*dt; ball.x+=ball.vx*dt; ball.y+=ball.vy*dt;
+  for(const [rx,ry] of rim()){ const d=Math.hypot(ball.x-rx,ball.y-ry); if(d<R+4){ const nx=(ball.x-rx)/d, ny=(ball.y-ry)/d, dot=ball.vx*nx+ball.vy*ny; if(dot<0){ ball.vx-=1.7*dot*nx; ball.vy-=1.7*dot*ny; touched=true; sfx('click'); } ball.x=rx+nx*(R+4); ball.y=ry+ny*(R+4); } }
+  if(ball.vx>0&&ball.x>W-R){ ball.x=W-R; ball.vx*=-.6; } if(ball.vx<0&&ball.x<R){ ball.x=R; ball.vx*=-.6; }
+  if(py<hoop.y&&ball.y>=hoop.y&&ball.vy>0&&Math.abs(ball.x-hoop.x)<30&&st!=='over'){ const p=touched?2:3; score+=p; pop={t:1,s:'+'+p+(p===3?' 🔥':'')}; sfx(p===3?'win':'ok'); if(p===3&&Math.random()<.4) say(LG('سويش! 🔥 ولا لمست الحلقة','Swish! 🔥 Nothing but net')); }
+  if(ball.y>H+40) newBall(); }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1e3a8a'); g.addColorStop(1,'#0f172a'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.fillStyle='#b45309'; x.fillRect(0,500,W,40);
+  x.fillStyle='#f8fafc'; x.fillRect(hoop.x-46,hoop.y-86,92,66); x.strokeStyle='#ef4444'; x.lineWidth=3; x.strokeRect(hoop.x-18,hoop.y-52,36,28);
+  x.strokeStyle='#e2e8f0'; x.lineWidth=2; for(let i=-3;i<=3;i++){ x.beginPath(); x.moveTo(hoop.x+i*10,hoop.y); x.lineTo(hoop.x+i*6,hoop.y+40); x.stroke(); }
+  emo('🏀',ball.x,ball.y,36);
+  x.strokeStyle='#f97316'; x.lineWidth=5; x.beginPath(); x.moveTo(hoop.x-36,hoop.y); x.lineTo(hoop.x+36,hoop.y); x.stroke();
+  if(drag){ const dx=ball.x-drag.x, dy=ball.y-drag.y; x.fillStyle='#fde68a'; for(let i=1;i<9;i++){ const t=i*.06; x.beginPath(); const c=Math.min(1,120/Math.hypot(dx,dy)); x.arc(ball.x+dx*c*9*t,ball.y+dy*c*9*t+G*t*t/2,3,0,7); x.fill(); } }
+  txt(score,60,36,34); txt('⏱️ '+Math.ceil(tleft),W-70,36,26,tleft<=10?'#f87171':'#fff');
+  if(pop&&pop.t>0) txt(pop.s,hoop.x,hoop.y-110-(1-pop.t)*30,30,'#facc15');
+  if(st==='ready') txt(LG('👇 اسحب لورا وسيب','👇 Pull back & release'),W/2,330,22);
+  if(st==='over') txt(LG(`⏱️ خلص الوقت: ${score}`,`⏱️ Time up: ${score}`),W/2,300,28); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('يلا يا {n}! وريني التصويب 🏀','Show me your shot, {n}! 🏀'));
+
+</script>
+</body>
+</html>

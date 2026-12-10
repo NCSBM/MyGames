@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balloon Pop Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../balloons.html">
+<link rel="alternate" hreflang="en" href="balloons.html">
+<meta name="description" content="Play Balloon Pop online for free: tap the balloons before they float away, and don’t touch the bombs.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎈 Balloon Pop</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Balloons rise from the bottom: tap them to pop.</li>
+      <li>If 5 balloons escape at the top, the game is over.</li>
+      <li>Don’t tap 💣, it costs a life. Gold balloons are worth 5 points.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Balloon Pop: fun for all ages</h2>
+    <p>Popping balloons is a party classic. Here they rise faster the longer you last.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Focus on balloons close to the top.<br><b>2.</b> Bombs are slow, let them pass.<br><b>3.</b> Gold balloons are worth chasing.</p>
+    <h3>Why play</h3>
+    <p>It builds hand-eye speed and focus.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='balloonsBest', COLS=['#ef4444','#3b82f6','#22c55e','#a855f7','#f97316','#ec4899']; let bs, parts, score, lives, st='ready', t, spawn;
+function reset(){ bs=[]; parts=[]; score=0; lives=5; t=0; spawn=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
+function end(){ st='over'; msg(LG(`خلصت! ${score} نقطة — دوس عشان تعيد`,`Game over! ${score} points — tap to retry`)); finish(K,score,'نقطة','points',`فرقعت بلالين بـ ${score} نقطة 🎈 تقدر تعدّيني؟`,`I scored ${score} in Balloon Pop 🎈 Can you beat me?`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e); if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; t=0; msg(''); return; }
+  for(let i=bs.length-1;i>=0;i--){ const b=bs[i]; if(Math.hypot(p.x-b.x,p.y-b.y)<b.r+8){ bs.splice(i,1);
+    for(let k=0;k<10;k++) parts.push({x:b.x,y:b.y,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,l:.5,c:b.bomb?'#94a3b8':b.gold?'#facc15':b.c});
+    if(b.bomb){ lives--; sfx('bad'); if(lives<=0) end(); } else { score+=b.gold?5:1; sfx(b.gold?'win':'click'); } return; } } });
+function step(dt){ t+=dt; parts.forEach(q=>{ q.x+=q.vx*dt; q.y+=q.vy*dt; q.l-=dt; }); parts=parts.filter(q=>q.l>0);
+  if(st!=='play') return; spawn-=dt; const lv=1+t/25;
+  if(spawn<=0){ spawn=Math.max(.28,.9/lv); const r=24+Math.random()*10, kind=Math.random();
+    bs.push({x:r+Math.random()*(W-2*r),y:H+r,r,v:(70+Math.random()*50)*lv*(kind<.12?.6:1),c:pick(COLS),bomb:kind<.12,gold:kind>.95,w:Math.random()*6}); }
+  for(const b of bs){ b.y-=b.v*dt; b.w+=dt*2; }
+  const esc=bs.filter(b=>b.y<-b.r); bs=bs.filter(b=>b.y>=-b.r); esc.forEach(b=>{ if(!b.bomb){ lives--; sfx('bad'); } }); if(lives<=0&&st==='play') end(); }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#7dd3fc'); g.addColorStop(1,'#e0f2fe'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  for(const b of bs){ const bx=b.x+Math.sin(b.w)*4; if(b.bomb){ emo('💣',bx,b.y,b.r*2); continue; }
+    x.strokeStyle='#64748b'; x.lineWidth=1; x.beginPath(); x.moveTo(bx,b.y+b.r); x.quadraticCurveTo(bx+6,b.y+b.r+20,bx,b.y+b.r+36); x.stroke();
+    x.fillStyle=b.gold?'#facc15':b.c; x.beginPath(); x.ellipse(bx,b.y,b.r*.85,b.r,0,0,7); x.fill(); x.fillStyle='rgba(255,255,255,.45)'; x.beginPath(); x.ellipse(bx-b.r*.3,b.y-b.r*.35,b.r*.18,b.r*.3,-.4,0,7); x.fill(); }
+  parts.forEach(q=>{ x.fillStyle=q.c; x.fillRect(q.x,q.y,5,5); });
+  txt(score,50,34,32); txt('❤️'.repeat(Math.max(0,lives)),W-80,34,18);
+  if(st==='ready') txt(LG('فرقع البلالين 🎈 واوعى 💣','Pop 🎈 avoid 💣'),W/2,270,24);
+  if(st==='over') txt(LG(`خلصت! ${score}`,`Game over! ${score}`),W/2,260,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('البلالين طايرة يا {n}! فرقعها 🎈','Balloons incoming, {n}! 🎈'));
+
+</script>
+</body>
+</html>

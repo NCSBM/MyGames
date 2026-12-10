@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة تنس الطاولة أونلاين ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="pong.html">
+<link rel="alternate" hreflang="en" href="en/pong.html">
+<meta name="description" content="العب تنس الطاولة (بينج بونج) أونلاين ببلاش ضد الكمبيوتر: حرك المضرب وصد الكورة، وأول واحد يجيب 7 يكسب.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏓 تنس الطاولة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lv" style="justify-content:center;margin:6px 0"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>حرك صباعك (أو الماوس) يمين وشمال عشان تحرك مضربك اللي تحت.</li>
+      <li>لو الكورة خبطت في طرف المضرب بتطلع مايلة أكتر.</li>
+      <li>أول واحد يجيب 7 نقط يكسب. اختار المستوى من فوق.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>تنس الطاولة: لعبة السرعة</h2>
+    <p>تنس الطاولة من أسرع الرياضات في العالم، والنسخة دي بتركز على رد الفعل وزاوية الضربة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> اضرب بطرف المضرب عشان تغير الزاوية وتلخبط الكمبيوتر.<br><b>2.</b> ارجع للنص بعد كل ضربة.<br><b>3.</b> الكورة بتسرع مع كل ضربة، استعد.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي سرعة رد الفعل والتنسيق بين العين والإيد.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const LV=[[LG('سهل','Easy'),190],[LG('متوسط','Medium'),280],[LG('صعب','Hard'),390]]; let lv=+store.get('pongLv',1)||0; if(!LV[lv]) lv=1;
+let S=store.get('pongStats',{w:0,l:0}), me, cpu, b, sc, st='ready', serve=1, wait=0;
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b>`); }
+function lvUI(){ $('lv').innerHTML=LV.map((l,i)=>`<button class="opt${i===lv?' sel':''}" onclick="setLv(${i})">${l[0]}</button>`).join(''); }
+window.setLv=i=>{ lv=i; store.set('pongLv',i); lvUI(); reset(); };
+function ballServe(){ b={x:W/2,y:H/2,vx:(Math.random()-.5)*160,vy:220*serve,s:1}; wait=.8; }
+function reset(){ me={x:W/2}; cpu={x:W/2}; sc=[0,0]; st='ready'; serve=1; ballServe(); hideShare(); msg(LG('دوس عشان تبدأ، وحرك صباعك 👆','Tap to start, then slide 👆')); stats(); }
+const PW=70;
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } me.x=pt(e).x; });
+cv.addEventListener('pointermove',e=>{ if(st==='play') me.x=Math.max(PW/2,Math.min(W-PW/2,pt(e).x)); });
+addEventListener('keydown',e=>{ if(e.code==='ArrowLeft'){ me.x=Math.max(PW/2,me.x-30); e.preventDefault(); } if(e.code==='ArrowRight'){ me.x=Math.min(W-PW/2,me.x+30); e.preventDefault(); } if(st==='ready'&&e.code.startsWith('Arrow')){ st='play'; msg(''); } });
+function point(who){ sc[who]++; sfx(who===0?'ok':'bad'); serve=who===0?-1:1;
+  if(sc[who]>=7){ st='over'; const win=who===0; if(win) S.w++; else S.l++; store.set('pongStats',S); stats();
+    msg(win?LG(`🏆 كسبت ${sc[0]}-${sc[1]}!`,`🏆 You won ${sc[0]}-${sc[1]}!`):LG(`😅 الكمبيوتر كسب ${sc[1]}-${sc[0]}`,`😅 The computer won ${sc[1]}-${sc[0]}`));
+    say(pick(win?MSG.win:MSG.lose)); gameOver(win?'win':'lose',win?LG(`كسبت الكمبيوتر في تنس الطاولة ${sc[0]}-${sc[1]} 🏓`,`I beat the computer at Table Tennis ${sc[0]}-${sc[1]} 🏓`):LG('الكمبيوتر غلبني في تنس الطاولة 🏓 تقدر تكسبه؟','The computer beat me at Table Tennis 🏓 Can you win?')); return; }
+  ballServe(); }
+function hitPaddle(px,py,dir){ if(Math.abs(b.y-py)<10&&Math.sign(b.vy)===dir&&Math.abs(b.x-px)<PW/2+8){ const off=(b.x-px)/(PW/2); b.s=Math.min(2.2,b.s+.07); const sp=330*b.s;
+  b.vx=off*sp*.85; b.vy=-dir*Math.sqrt(Math.max(sp*sp-b.vx*b.vx,(sp*.5)**2)); b.y=py-dir*10; sfx('click'); } }
+function step(dt){ if(st!=='play') return; const sp=LV[lv][1];
+  const target=b.vy<0?b.x+(b.vx*.15):W/2; cpu.x+=Math.max(-sp*dt,Math.min(sp*dt,target-cpu.x)); cpu.x=Math.max(PW/2,Math.min(W-PW/2,cpu.x));
+  if(wait>0){ wait-=dt; return; }
+  b.x+=b.vx*dt; b.y+=b.vy*dt; if(b.x<8){ b.x=8; b.vx=Math.abs(b.vx); } if(b.x>W-8){ b.x=W-8; b.vx=-Math.abs(b.vx); }
+  hitPaddle(me.x,H-40,1); hitPaddle(cpu.x,40,-1);
+  if(b.y>H+10) point(1); else if(b.y<-10) point(0); }
+function render(){ x.fillStyle='#1d4ed8'; x.fillRect(0,0,W,H); x.strokeStyle='#f8fafc'; x.lineWidth=3; x.strokeRect(6,6,W-12,H-12); x.setLineDash([8,8]); x.beginPath(); x.moveTo(W/2,6); x.lineTo(W/2,H-6); x.stroke(); x.setLineDash([]);
+  x.fillStyle='#e2e8f0'; x.fillRect(6,H/2-2,W-12,4);
+  x.fillStyle='#ef4444'; x.fillRect(me.x-PW/2,H-46,PW,12); x.fillStyle='#111827'; x.fillRect(cpu.x-PW/2,34,PW,12);
+  x.fillStyle='#fff'; x.beginPath(); x.arc(b.x,b.y,8,0,7); x.fill();
+  txt(sc[1],W-30,H/2-30,30,'#fde68a'); txt(sc[0],W-30,H/2+30,30,'#fde68a');
+  if(st==='ready') txt(LG('دوس وحرك المضرب 👆','Tap & slide 👆'),W/2,H/2+80,22); }
+lvUI(); reset(); runLoop(step,render);
+welcome(S.w,LG(`كسبت ${S.w} ماتش`,`You won ${S.w} matches`),LG('جاهز للبينج بونج يا {n}؟ 🏓','Ready for ping pong, {n}? 🏓'));
+
+</script>
+</body>
+</html>

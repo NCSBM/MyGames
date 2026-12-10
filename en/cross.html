@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Road Crossing Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../cross.html">
+<link rel="alternate" hreflang="en" href="cross.html">
+<meta name="description" content="Play Road Crossing online for free: help the chicken cross busy roads without getting hit. One point per row.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐔 Road Crossing</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap the screen to move the chicken forward. Tap left or right of the chicken to step sideways.</li>
+      <li>On a keyboard: arrow keys.</li>
+      <li>Avoid the cars. Each new row is a point, and the roads get busier.</li>
+      <li>Wait too long and the eagle grabs you! 🦅</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Road Crossing: a timing game</h2>
+    <p>Crossing games go back to the arcade days: timing, patience and quick decisions.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Wait for a gap before moving.<br><b>2.</b> Grass rows are safe, rest there.<br><b>3.</b> Don’t wait too long or the eagle comes.</p>
+    <h3>Why play</h3>
+    <p>It teaches timing and judging speed, and reminds us to look both ways in real life!</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='crossBest', CW=40, COLS=9, ROWH=45; let rows, ch, cam, best, st='ready', idle=0, eagle=null;
+function mkRow(i){ if(i<3||Math.random()<.3) return {i,road:false}; const dir=Math.random()<.5?1:-1, sp=(50+Math.random()*60+Math.min(120,i*2.2))*dir, cars=[];
+  const n=1+Math.floor(Math.random()*3), gap=W/n; for(let k=0;k<n;k++) cars.push({x:k*gap+Math.random()*40,w:Math.random()<.2?80:46,e:pick(['🚗','🚙','🚕','🚓','🚚'])}); return {i,road:true,sp,cars}; }
+function reset(){ rows=[]; for(let i=0;i<20;i++) rows.push(mkRow(i)); ch={c:4,r:0,x:4*CW+20,y:0}; cam=0; best=0; idle=0; eagle=null; st='ready'; hideShare(); msg(LG('دوس عشان تتحرك لقدام 👆','Tap to hop forward 👆')); showBest(K); }
+const rowY=r=>H-80-(r*ROWH)+cam;
+function hop(dc,dr){ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); }
+  ch.c=Math.max(0,Math.min(COLS-1,ch.c+dc)); ch.r=Math.max(0,ch.r+dr); idle=0; sfx('click');
+  while(rows.length<ch.r+15) rows.push(mkRow(rows.length));
+  if(ch.r>best){ best=ch.r; } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e); if(st!=='play'){ hop(0,0); return; } const cx=ch.c*CW+20; if(Math.abs(p.x-cx)>50&&Math.abs(p.y-rowY(ch.r))<70) hop(p.x<cx?-1:1,0); else hop(0,1); });
+addEventListener('keydown',e=>{ const m={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code]; if(m){ e.preventDefault(); hop(m[0],m[1]); } });
+function die(why){ st='over'; sfx('bad'); msg(LG(`${why} النتيجة ${best} — دوس عشان تعيد`,`${why} Score ${best} — tap to retry`)); finish(K,best,'صف','rows',`عدّيت ${best} صف في عدّي الشارع 🐔 تقدر تعدّيني؟`,`I crossed ${best} rows in Road Crossing 🐔 Can you beat me?`); }
+function step(dt){ ch.x+=(ch.c*CW+20-ch.x)*Math.min(1,dt*18); const target=Math.max(0,(ch.r-4)*ROWH); cam+=(target-cam)*Math.min(1,dt*6);
+  for(const r of rows) if(r.road) for(const c of r.cars){ c.x+=r.sp*dt; if(r.sp>0&&c.x>W+40) c.x=-c.w-20; if(r.sp<0&&c.x<-c.w-40) c.x=W+20; }
+  if(st!=='play'){ if(eagle) eagle.y+=500*dt; return; }
+  idle+=dt; if(idle>7&&!eagle){ eagle={y:-60}; } if(eagle){ eagle.y+=600*dt; if(eagle.y>=rowY(ch.r)){ eagle.y=rowY(ch.r); return die(LG('🦅 النسر خطفك!','🦅 The eagle got you!')); } }
+  const r=rows[ch.r]; if(r&&r.road) for(const c of r.cars) if(ch.x+12>c.x&&ch.x-12<c.x+c.w) return die(LG('💥 العربية خبطتك!','💥 Hit by a car!')); }
+function render(){ x.fillStyle='#4ade80'; x.fillRect(0,0,W,H);
+  for(const r of rows){ const y=rowY(r.i); if(y<-ROWH||y>H+ROWH) continue; if(r.road){ x.fillStyle='#374151'; x.fillRect(0,y-ROWH/2,W,ROWH); x.fillStyle='#9ca3af'; for(let k=0;k<W;k+=40) x.fillRect(k,y-1,20,2);
+      for(const c of r.cars){ x.save(); x.translate(c.x+c.w/2,y); if(r.sp<0) x.scale(-1,1); emo(c.e,0,0,c.w>60?44:36); x.restore(); } }
+    else { x.fillStyle=r.i%2?'#22c55e':'#16a34a'; x.fillRect(0,y-ROWH/2,W,ROWH); } }
+  emo('🐔',ch.x,rowY(ch.r),34); if(eagle) emo('🦅',ch.x,eagle.y,46);
+  txt(best,W/2,34,34); if(st==='ready') txt(LG('دوس عشان تعدّي 👆','Tap to cross 👆'),W/2,240,24); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('بص يمين وشمال يا {n} 🐔','Look both ways, {n} 🐔'));
+
+</script>
+</body>
+</html>
