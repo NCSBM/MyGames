@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كومي | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="koomi.html">
+<link rel="alternate" hreflang="en" href="en/koomi.html">
+<meta name="description" content="العب كومي أونلاين ضد الكمبيوتر: 14 كارت، اسحب وارمي ورتّب كروتك مجموعات وسلاسل واقفل الأول. لعبة الكوتشينة المصرية المشهورة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🃏 كومي</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="km">
+    <div class="klbl" id="cpuLbl"></div>
+    <div class="kcpu" id="cpu"></div>
+    <div class="row">
+      <div style="text-align:center"><div class="kc back pile" id="deck"></div><div class="klbl" id="deckN"></div></div>
+      <div style="text-align:center"><div id="disc"></div><div class="klbl">الأرض</div></div>
+    </div>
+    <div class="row" id="hand"></div>
+    <div class="row">
+      <button class="btn" id="throwBtn" onclick="throwSel()" style="display:none">ارمي الكارت ⬇️</button>
+      <button class="btn" id="closeBtn" onclick="closeNow()" style="display:none;background:#16a34a">🎉 اقفل!</button>
+    </div>
+  </div>
+  <button class="btn" onclick="newGame()">دور جديد</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل لاعب بياخد <b>14 كارت</b>، وفيه في الكوتشينة 2 جوكر 🃏 ينفعوا مكان أي كارت.</li>
+      <li>في دورك: اسحب كارت من <b>الكوتشينة</b> (المقلوبة) أو خد الكارت اللي على <b>الأرض</b>، وبعدين اختار كارت وارميه.</li>
+      <li>هدفك ترتب كروتك كلها في مجموعات: <b>3 أو 4 كروت نفس الرقم</b> بأشكال مختلفة (زي 7♠ 7♥ 7♦)، أو <b>3 كروت أو أكتر ورا بعض من نفس الشكل</b> (زي 4♣ 5♣ 6♣). الآص ينفع قبل الـ2 أو بعد الشايب.</li>
+      <li>الموقع بيرتب كروتك أوتوماتيك، والمجموعات الكاملة بتنوّر بالأصفر.</li>
+      <li>أول ما الـ14 كارت كلهم يبقوا مجموعات (بعد ما تسحب)، هيظهرلك زرار <b>اقفل</b>، ترمي الكارت الزيادة وتكسب الدور.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الكومي: سهرة الكوتشينة المصرية</h2>
+    <p>الكومي من أشهر ألعاب الكوتشينة في البيوت المصرية، وبتتلعب في الأعياد والسهرات. هي من عيلة ألعاب الـ"رامي" المنتشرة في العالم كله، اللي فكرتها إنك تجمع كروتك في مجموعات وسلاسل قبل الخصم. النسخة دي مبسطة: اللي يقفل الأول يكسب الدور.</p>
+    <h3>نصايح عشان تقفل بسرعة</h3>
+    <p><b>1.</b> ارمي الكروت اللي ملهاش أي علاقة بباقي كروتك الأول، خصوصاً الكروت البعيدة عن بعض.<br><b>2.</b> الجوكر أغلى كارت معاك، أوعى ترميه.<br><b>3.</b> بص على الكارت اللي الكمبيوتر بيرميه وبياخده، هتعرف هو بيجمع إيه، فمترميش له اللي محتاجه.<br><b>4.</b> الكروت اللي في النص (زي 6 و7 و8) فرصتها أكبر تدخل في سلسلة من الكروت الأطراف.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>الكومي بتدرّب الذاكرة والملاحظة والتخطيط، وكمان بتعلّمك تحسب الاحتمالات: الكارت اللي محتاجه لسه في الكوتشينة ولا اترمى؟</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const KM=(()=>{
+/* كارت: {r:1..13,s:0..3} أو {j:1} للجوكر */
+function deck(){ const d=[]; for(let s=0;s<4;s++) for(let r=1;r<=13;r++) d.push({r,s,id:s*13+r}); d.push({j:1,id:100}); d.push({j:1,id:101});
+  for(let i=d.length-1;i>0;i--){ const k=Math.floor(Math.random()*(i+1)); [d[i],d[k]]=[d[k],d[i]]; } return d; }
+/* أحسن تقسيم: أقل كروت سايبة */
+function solve(cards){
+  const nj=cards.filter(c=>c.j).map(c=>c.id), rest=cards.filter(c=>!c.j).sort((a,b)=>a.r-b.r||a.s-b.s);
+  const memo=new Map();
+  function rec(rem,J){
+    if(!rem.length) return {dead:0,melds:[],J};
+    const key=rem.map(c=>c.id).join(',')+'|'+J; if(memo.has(key)) return memo.get(key);
+    const c=rem[0], others=rem.slice(1);
+    let best=rec(others,J); best={dead:best.dead+1,melds:best.melds,J:best.J,lone:[c].concat(best.lone||[])};
+    const consider=(used,jn,meld)=>{ if(jn>J) return; const left=others.filter(x=>!used.includes(x)); const r=rec(left,J-jn);
+      if(r.dead<best.dead||(r.dead===best.dead&&r.melds.length+1<best.melds.length)) best={dead:r.dead,melds:[meld].concat(r.melds),J:r.J,lone:r.lone}; };
+    // مجموعة: نفس الرقم وأشكال مختلفة
+    const same=others.filter(x=>x.r===c.r);
+    const subs=[[]]; for(const x of same){ const n=subs.length; for(let i=0;i<n;i++) subs.push(subs[i].concat(x)); }
+    for(const sb of subs){ const k=1+sb.length; for(let jn=Math.max(0,3-k);k+jn<=4;jn++) consider(sb,jn,{t:'set',cards:[c].concat(sb),j:jn}); }
+    // سلسلة: نفس الشكل ورا بعض (الآص ممكن يبقى 1 أو 14)
+    const vals=c.r===1?[1,14]:[c.r];
+    for(const v of vals) for(let lo=Math.max(1,v-12);lo<=v;lo++) for(let hi=Math.max(v,lo+2);hi<=Math.min(14,lo+12);hi++){
+      const used=[]; let jn=0, okk=true;
+      for(let x=lo;x<=hi;x++){ if(x===v) continue; const rr=x===14?1:x; if(rr===c.r&&x!==v){ okk=false; break; }
+        const f=others.find(y=>y.s===c.s&&y.r===rr&&!used.includes(y)); if(f) used.push(f); else jn++; }
+      if(okk&&jn<hi-lo+1-1) consider(used,jn,{t:'run',cards:[c].concat(used),j:jn,lo,hi,s:c.s});
+    }
+    memo.set(key,best); return best;
+  }
+  const r=rec(rest,nj.length);
+  // الجوكر اللي فاضل: لو فيه أي مجموعة يتحط معاها، وإلا يبقى سايب
+  let dead=r.dead, jLeft=r.J; if(jLeft&&!r.melds.length) dead+=jLeft, jLeft=-jLeft;
+  return {dead,melds:r.melds,lone:r.lone||[],jLeft};
+}
+/* لو معاك 15 كارت: انهي كارت ترميه وتقفل */
+function closing(hand){ for(let i=0;i<hand.length;i++){ const o=hand.slice(0,i).concat(hand.slice(i+1)); if(solve(o).dead===0) return hand[i]; } return null; }
+function near(cards){ /* كروت قريبة من بعض: تساعد في الاختيار */
+  let s=0; const n=cards.filter(c=>!c.j); for(let i=0;i<n.length;i++) for(let k=i+1;k<n.length;k++){ const a=n[i],b=n[k];
+    if(a.r===b.r) s+=1; else if(a.s===b.s&&Math.abs(a.r-b.r)<=2) s+=Math.abs(a.r-b.r)===1?1:.6; } return s; }
+function value(hand){ const r=solve(hand); return r.dead*10-near(r.lone)*2; }
+function bestDiscard(hand){ let bi=0,bv=1e9; for(let i=0;i<hand.length;i++){ if(hand[i].j) continue; const o=hand.slice(0,i).concat(hand.slice(i+1)); const v=value(o); if(v<bv){ bv=v; bi=i; } } return {i:bi,v:bv}; }
+return {deck,solve,closing,bestDiscard,value};
+})();
+
+const SU=['♠','♥','♦','♣'], RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const LV={easy:'سهل',medium:'متوسط',hard:'صعب'};
+let lv='medium', D, disc, me, cp, phase, sel=null, newId=null, over=false, busy=false;
+let S=store.get('koomiStats',{w:0,l:0,hard:0,streak:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`كسبت <b>${S.w}</b> | خسرت <b>${S.l}</b> | كسبت الصعب <b>${S.hard}</b> مرة`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v}</button>`).join(''); }
+function setLv(k){ if(busy) return; lv=k; renderLv(); newGame(); }
+const cardHTML=(c,cls='')=>c.j?`<div class="kc jk ${cls}" data-id="${c.id}">🃏</div>`:`<div class="kc ${c.s===1||c.s===2?'red':''} ${cls}" data-id="${c.id}">${RK[c.r]}<span>${SU[c.s]}</span></div>`;
+function newGame(){ D=KM.deck(); me=D.splice(0,14); cp=D.splice(0,14); disc=[D.pop()]; while(disc[0].j){ D.unshift(disc.pop()); disc.push(D.pop()); }
+  phase='draw'; sel=null; newId=null; over=false; busy=false; hideShare(); say(''); msg('دورك: اسحب من الكوتشينة أو خد كارت الأرض'); draw(); }
+function sortHand(h){ const r=KM.solve(h); const inM=new Set(); const jokers=h.filter(c=>c.j); let ji=0;
+  const groups=r.melds.map(m=>{ m.cards.forEach(c=>inM.add(c.id)); let cs;
+    if(m.t==='run'){ cs=[]; for(let x=m.lo;x<=m.hi;x++){ const rr=x===14?1:x; const f=m.cards.find(c=>c.r===rr&&!cs.includes(c)); cs.push(f||jokers[ji++]); } }
+    else { cs=m.cards.slice(); for(let k=0;k<m.j;k++) cs.push(jokers[ji++]); }
+    return {meld:true,cs:cs.filter(Boolean)}; });
+  while(r.jLeft>0&&groups.length&&jokers[ji]) groups[0].cs.push(jokers[ji++]);
+  const lone=h.filter(c=>!c.j&&!inM.has(c.id)).sort((a,b)=>a.s-b.s||a.r-b.r);
+  const rest=lone.concat(jokers.slice(ji)); if(rest.length) groups.push({meld:false,cs:rest});
+  return {groups,dead:r.dead}; }
+const groupsHTML=(h,mine)=>sortHand(h).groups.map(g=>`<div class="kgrp ${g.meld?'meld':'lone'}">${g.cs.map(c=>cardHTML(c,mine?(sel===c.id?'sel ':'')+(newId===c.id?'new':''):'')).join('')}</div>`).join('');
+function reshuffle(){ if(D.length) return; const top=disc.pop(); D=disc.sort(()=>Math.random()-.5); disc=[top]; }
+function draw(){
+  $('cpu').className=over?'row':'kcpu'; $('cpu').innerHTML=over?groupsHTML(cp,false):cp.map(()=>'<div class="kc back"></div>').join('');
+  $('cpuLbl').textContent=`الكمبيوتر (${cp.length} كارت)`;
+  $('deckN').textContent=`${D.length} كارت`;
+  const top=disc[disc.length-1]; $('disc').innerHTML=top?cardHTML(top,'pile'+(phase==='draw'&&!busy&&!over?' glow':'')):'<div class="kc pile dim"></div>';
+  $('deck').classList.toggle('glow',phase==='draw'&&!busy&&!over);
+  $('hand').innerHTML=groupsHTML(me,true);
+  $('hand').querySelectorAll('.kc').forEach(e=>e.onclick=()=>pickCard(+e.dataset.id));
+  const canClose=phase==='discard'&&!over&&!busy&&KM.closing(me);
+  $('closeBtn').style.display=canClose?'':'none';
+  $('throwBtn').style.display=phase==='discard'&&sel!=null&&!over&&!busy?'':'none';
+}
+$('deck').onclick=()=>{ if(phase!=='draw'||busy||over) return; reshuffle(); const c=D.pop(); me.push(c); newId=c.id; phase='discard'; sfx('click'); msg('اختار كارت وارميه'); draw(); };
+$('disc').onclick=()=>{ if(phase!=='draw'||busy||over||!disc.length) return; const c=disc.pop(); me.push(c); newId=c.id; phase='discard'; sfx('click'); msg('اختار كارت وارميه'); draw(); };
+function pickCard(id){ if(phase!=='discard'||busy||over) return; if(sel===id){ throwSel(); return; } sel=id; sfx('click'); draw(); }
+function throwSel(){ if(sel==null) return; const i=me.findIndex(c=>c.id===sel); if(i<0) return; disc.push(me.splice(i,1)[0]); sel=null; newId=null; phase='cpu'; draw(); cpuTurn(); }
+function closeNow(){ const c=KM.closing(me); if(!c) return; me.splice(me.indexOf(c),1); disc.push(c); finish(1); }
+function cpuTurn(){ busy=true; msg('الكمبيوتر بيلعب... 🤔'); draw();
+  setTimeout(()=>{ const top=disc[disc.length-1]; let take=false;
+    if(top){ if(top.j) take=lv!=='easy'||Math.random()<.5; else take=KM.bestDiscard(cp.concat(top)).v < KM.value(cp)-(lv==='hard'?3:6); if(lv==='easy'&&Math.random()<.4) take=false; }
+    let got; if(take) got=disc.pop(); else { reshuffle(); got=D.pop(); } cp.push(got);
+    if(lv!=='easy'||Math.random()<.85){ const cl=KM.closing(cp); if(cl){ cp.splice(cp.indexOf(cl),1); disc.push(cl); busy=false; finish(2); return; } }
+    let i; if(lv==='easy'&&Math.random()<.35){ const nj=cp.map((c,k)=>c.j?-1:k).filter(k=>k>=0); i=nj[Math.floor(Math.random()*nj.length)]; } else i=KM.bestDiscard(cp).i;
+    disc.push(cp.splice(i,1)[0]); busy=false; phase='draw';
+    msg(take?'الكمبيوتر خد كارت الأرض 👀 دورك':'دورك: اسحب من الكوتشينة أو خد كارت الأرض'); draw(); },900); }
+function finish(w){ over=true; phase='over'; draw();
+  if(w===1){ S.w++; if(lv==='hard') S.hard++; msg('🏆 قفلت! كسبت الدور'); say(pick(MSG.win)); gameOver('win',`قفلت الكومي قبل الكمبيوتر (${LV[lv]}) 🃏 تقدر تعملها؟`); }
+  else { S.l++; msg('😅 الكمبيوتر قفل الأول'); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر قفل قبلي في الكومي... تقدر تكسبه انت؟ 🃏`); }
+  store.set('koomiStats',S); showStats(); }
+showStats(); renderLv(); newGame();
+welcome(S.w,`كسبت ${S.w} دور`,'يلا كومي! رتّب كروتك واقفل قبل الكمبيوتر 🃏');
+
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الضامة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="dama.html">
+<link rel="alternate" hreflang="en" href="en/dama.html">
+<meta name="description" content="العب الضامة (الداما) أونلاين ضد الكمبيوتر: القطع بتتحرك بالطول والعرض، الأكل إجباري، والشيخ بيتحرك لبعيد. 3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚪ الضامة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="dama" id="board"></div>
+  <div class="capt" id="score"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت بتلعب بالأبيض ⚪ وبتبدأ الأول، والكمبيوتر بالأسود ⚫. كل واحد عنده 16 قطعة.</li>
+      <li>القطعة العادية بتتحرك خانة واحدة <b>لقدام أو يمين أو شمال</b>، ومبترجعش لورا.</li>
+      <li>الأكل بالنط فوق قطعة الخصم للخانة الفاضية اللي وراها، ولو تقدر تكمّل أكل تكمّل في نفس الدور.</li>
+      <li><b>الأكل إجباري</b>، ولو فيه أكتر من طريقة لازم تختار اللي بتاكل أكبر عدد. القطع اللي تقدر تاكل بيها بتنوّر بالأزرق.</li>
+      <li>لو قطعتك وصلت لآخر صف بتبقى <b>شيخ 👑</b>، والشيخ بيتحرك أي عدد خانات في خط مستقيم وبياكل من بعيد.</li>
+      <li>تكسب لما تاكل كل قطع الخصم أو تقفل عليه ميبقاش عنده حركة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الضامة: لعبة القهاوي والبيوت</h2>
+    <p>الضامة (أو الداما) لعبة ترابيزة قديمة ومنتشرة جداً في مصر والشام وتركيا والخليج، وبتتلعب على رقعة 8 في 8 زي الشطرنج. النسخة دي هي الضامة بتاعتنا اللي القطع فيها بتتحرك بالطول والعرض، مش بالمايل زي الداما الأوروبية.</p>
+    <h3>خطط عشان تكسب</h3>
+    <p><b>1.</b> خلي قطعك جنب بعض في صفوف، عشان الخصم ميلاقيش مكان فاضي وراها ينط فيه.<br><b>2.</b> استغل إن الأكل إجباري: ضحّي بقطعة عشان تجبر الخصم يروح مكان تاكل منه اتنين أو تلاتة.<br><b>3.</b> الشيخ قوي جداً، فحاول توصل لآخر صف بدري، وامنع الخصم إنه يوصل.<br><b>4.</b> في آخر اللعبة، الشيخ لوحده ممكن يقضي على قطع كتير، فخلي بالك من الخطوط المفتوحة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>الضامة بتعلّم التخطيط والتفكير في رد فعل الخصم، وكمان بتدرّبك على حساب التضحيات اللي تجيب مكسب أكبر بعدين.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const DM=(()=>{
+const own=v=>v?(v%2?1:2):0, isK=v=>v>2;
+const DIR=[[-1,0],[1,0],[0,-1],[0,1]];
+function start(){ const b=Array(64).fill(0); for(let c=0;c<8;c++){ b[8+c]=2; b[16+c]=2; b[40+c]=1; b[48+c]=1; } return {b,t:1,q:0}; }
+const ok=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function caps(b,sq,v,acc,path,caps0,lastD,out){
+  const r=sq>>3,c=sq&7, me=own(v), fwd=me===1?-1:1; let found=false;
+  for(const [dr,dc] of DIR){
+    if(lastD&&dr===-lastD[0]&&dc===-lastD[1]) continue;
+    if(!isK(v)){ if(dr===-fwd) continue;
+      const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc; if(!ok(r2,c2)) continue;
+      const m=r1*8+c1, to=r2*8+c2; if(own(b[m])===3-me&&!b[to]){
+        found=true; const nb=b.slice(); nb[m]=0; nb[sq]=0; const prom=(me===1&&r2===0)||(me===2&&r2===7); nb[to]=prom?v+2:v;
+        const p2=path.concat(to), c3=caps0.concat(m);
+        if(prom) out.push({path:p2,caps:c3,prom:true}); else caps(nb,to,v,acc,p2,c3,[dr,dc],out); }
+    } else {
+      let rr=r+dr,cc=c+dc; while(ok(rr,cc)&&!b[rr*8+cc]){ rr+=dr; cc+=dc; }
+      if(!ok(rr,cc)||own(b[rr*8+cc])!==3-me) continue; const m=rr*8+cc; rr+=dr; cc+=dc;
+      while(ok(rr,cc)&&!b[rr*8+cc]){ found=true; const to=rr*8+cc; const nb=b.slice(); nb[m]=0; nb[sq]=0; nb[to]=v;
+        caps(nb,to,v,acc,path.concat(to),caps0.concat(m),[dr,dc],out); rr+=dr; cc+=dc; }
+    }
+  }
+  if(!found&&caps0.length) out.push({path,caps:caps0,prom:false});
+}
+function legal(s){ const {b,t}=s; let cap=[]; const quiet=[];
+  for(let i=0;i<64;i++){ const v=b[i]; if(own(v)!==t) continue; const out=[]; caps(b,i,v,0,[i],[],null,out); cap.push(...out); }
+  if(cap.length){ const mx=Math.max(...cap.map(m=>m.caps.length)); return cap.filter(m=>m.caps.length===mx); }
+  for(let i=0;i<64;i++){ const v=b[i]; if(own(v)!==t) continue; const r=i>>3,c=i&7, fwd=t===1?-1:1;
+    for(const [dr,dc] of DIR){ if(!isK(v)){ if(dr===-fwd) continue; const rr=r+dr,cc=c+dc; if(ok(rr,cc)&&!b[rr*8+cc]) quiet.push({path:[i,rr*8+cc],caps:[],prom:(t===1&&rr===0)||(t===2&&rr===7)}); }
+      else { let rr=r+dr,cc=c+dc; while(ok(rr,cc)&&!b[rr*8+cc]){ quiet.push({path:[i,rr*8+cc],caps:[],prom:false}); rr+=dr; cc+=dc; } } } }
+  return quiet; }
+function make(s,m){ const b=s.b.slice(); const f=m.path[0], to=m.path[m.path.length-1]; const v=b[f]; b[f]=0; for(const x of m.caps) b[x]=0; b[to]=m.prom&&!isK(v)?v+2:v;
+  return {b,t:3-s.t,q:(m.caps.length||!isK(v))?0:s.q+1}; }
+function evalP(b,p){ let s=0; for(let i=0;i<64;i++){ const v=b[i]; if(!v) continue; const r=i>>3, adv=own(v)===1?7-r:r;
+  const x=isK(v)?320:100+adv*4+((i&7)>1&&(i&7)<6?2:0); s+=own(v)===p?x:-x; } return s; }
+let DL=0, NODES=0;
+const ord=m=>m.caps.length*10+(m.prom?5:0);
+function ab(s,d,a,bt,ply){ if((++NODES&1023)===0&&Date.now()>DL) throw 0;
+  const ms=legal(s); if(!ms.length) return -100000+ply; if(s.q>=50) return 0;
+  if(d<=0&&(!ms[0].caps.length||d<=-4)) return evalP(s.b,s.t);
+  ms.sort((x,y)=>ord(y)-ord(x));
+  for(const m of ms){ const v=-ab(make(s,m),d-1,-bt,-a,ply+1); if(v>=bt) return v; if(v>a) a=v; } return a; }
+function best(s,d,noise,ms0){ const ms=legal(s); if(ms.length===1) return ms[0];
+  DL=Date.now()+(ms0||700); let bm=ms[0];
+  for(let dd=1;dd<=d;dd++){ let bv=-Infinity, cand=null, sc=[];
+    try{ for(const m of ms){ const v=-ab(make(s,m),dd-1,-Infinity,-bv+(noise||0)+1,1)+(noise?Math.random()*noise:0); sc.push(v); if(v>bv){bv=v;cand=m;} } }catch(e){ break; }
+    bm=cand; const i=ms.indexOf(cand); ms.splice(i,1); ms.unshift(cand); if(bv>50000) break; }
+  return bm; }
+return {start,legal,make,best,own,isK};
+})();
+
+const LV={easy:[1,60,'سهل'],medium:[3,8,'متوسط'],hard:[7,0,'صعب']};
+let lv='medium', s, sel=-1, opts=[], last=null, over=false, busy=false, gone=[];
+let S=store.get('damaStats',{w:0,l:0,d:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b> | كسبت الصعب <b>${S.hard}</b> مرة`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[2]}</button>`).join(''); }
+function setLv(k){ if(!LV[k]||busy) return; lv=k; renderLv(); newGame(); }
+function newGame(){ s=DM.start(); sel=-1; opts=[]; last=null; gone=[]; over=false; busy=false; hideShare(); say(''); turnMsg(); draw(); }
+function turnMsg(){ const ms=DM.legal(s); msg(ms.length&&ms[0].caps.length?`لازم تاكل! (${ms[0].caps.length} ${ms[0].caps.length>1?'قطع':'قطعة'}) ⚪`:'دورك ⚪'); }
+function draw(){
+  const el=$('board'); el.innerHTML=''; const ms=(!over&&!busy&&s.t===1)?DM.legal(s):[];
+  const can=new Set(ms[0]&&ms[0].caps.length?ms.map(m=>m.path[0]):[]);
+  const tg=new Set(opts.map(m=>m.path[m.path.length-1])); const lp=new Set(last?last.path:[]);
+  for(let i=0;i<64;i++){ const v=s.b[i];
+    const d=document.createElement('div'); d.className='sq'+(lp.has(i)?' last':'')+(i===sel?' sel':'')+(can.has(i)&&i!==sel?' can':'')+(tg.has(i)?' dot':'');
+    if(v) d.innerHTML=`<div class="pc ${DM.own(v)===1?'w':'b'}">${DM.isK(v)?'👑':''}</div>`;
+    else if(gone.includes(i)) d.innerHTML=`<div class="pc ${s.t===1?'w':'b'} gone"></div>`;
+    d.onclick=()=>tap(i); el.appendChild(d); }
+  const n=p=>s.b.filter(v=>DM.own(v)===p).length; $('score').innerHTML=`⚪ ${n(1)} &nbsp; ⚫ ${n(2)}`;
+}
+function tap(i){
+  if(over||busy||s.t!==1) return;
+  const m=opts.find(x=>x.path[x.path.length-1]===i);
+  if(m){ play(m); return; }
+  const mine=DM.legal(s).filter(x=>x.path[0]===i);
+  if(mine.length){ sel=i; opts=mine; sfx('click'); } else { if(DM.own(s.b[i])===1&&DM.legal(s)[0]?.caps.length) { sfx('bad'); msg('لازم تاكل بالقطع اللي منوّرة 🔵'); } sel=-1; opts=[]; }
+  draw();
+}
+function apply(m){ gone=m.caps.slice(); s=DM.make(s,m); last=m; sel=-1; opts=[]; sfx(m.caps.length?'ok':'click'); }
+function play(m){
+  apply(m); draw(); if(end()) return;
+  busy=true; msg('الكمبيوتر بيفكر... 🤔'); draw();
+  setTimeout(()=>{ const [d,n]=LV[lv]; const cm=DM.best(s,d,n,lv==='hard'?900:400); apply(cm); busy=false; draw(); if(!end()) turnMsg(); draw(); },350);
+}
+function end(){
+  const ms=DM.legal(s);
+  if(!ms.length){ over=true;
+    if(s.t===2){ S.w++; if(lv==='hard') S.hard++; msg('🏆 كسبت!'); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في الضامة (${LV[lv][2]}) ⚪ تقدر تعملها؟`); }
+    else { S.l++; msg('😅 الكمبيوتر كسب'); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في الضامة (${LV[lv][2]})... تقدر تكسبه انت؟ ⚫`); }
+    store.set('damaStats',S); showStats(); return true; }
+  if(s.q>=50){ over=true; S.d++; store.set('damaStats',S); showStats(); msg('🤝 تعادل: 50 نقلة من غير أكل'); say(pick(MSG.draw)); gameOver('draw','اتعادلت مع الكمبيوتر في الضامة 🤝 تقدر تكسبه؟'); return true; }
+  return false;
+}
+showStats(); renderLv(); newGame();
+welcome(S.hard,`كسبت الصعب ${S.hard} مرة`,'يلا نلعب ضامة! الأكل إجباري، فخلي بالك ⚪⚫');
+
+</script>
+</body>
+</html>

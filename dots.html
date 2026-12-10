@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المربعات | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="dots.html">
+<link rel="alternate" hreflang="en" href="en/dots.html">
+<meta name="description" content="لعبة المربعات (توصيل النقط) أونلاين ضد الكمبيوتر: ارسم خطوط واقفل مربعات أكتر من الخصم. 3 أحجام و3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔴 المربعات</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="opts" id="sizes" style="justify-content:center;margin:4px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="capt" id="score"></div>
+  <svg id="board" style="display:block;width:min(420px,100%);margin:8px auto;touch-action:manipulation;direction:ltr"></svg>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت بالأحمر 🔴 والكمبيوتر بالأزرق 🔵، وبتلعبوا بالدور.</li>
+      <li>في دورك دوس على المسافة بين أي نقطتين جنب بعض عشان ترسم خط.</li>
+      <li>لو رسمت الضلع الرابع لمربع، المربع بيبقى بتاعك وبتلعب <b>دور كمان</b>.</li>
+      <li>لما كل الخطوط تترسم، اللي معاه مربعات أكتر يكسب.</li>
+      <li>اختار حجم الشبكة والمستوى اللي يعجبك.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>المربعات: لعبة الكشكول</h2>
+    <p>لعبة المربعات (أو توصيل النقط) من أشهر ألعاب الورقة والقلم في المدارس، وكلنا لعبناها في آخر الكشكول. فكرتها بسيطة: كل واحد يرسم خط، واللي يقفل مربع ياخده. بس ورا البساطة دي استراتيجية عميقة جداً، وفيه كتب كاملة اتكتبت عنها.</p>
+    <h3>أسرار المحترفين</h3>
+    <p><b>1.</b> متبقاش أول واحد يرسم الضلع التالت لأي مربع، لأنك كده بتدّي الخصم المربع ببلاش.<br><b>2.</b> في نص اللعبة هتلاقي المربعات اتقسمت لسلاسل. لو اضطريت تدّي حاجة، ادّي أقصر سلسلة.<br><b>3.</b> عدّ السلاسل الطويلة قبل آخر اللعبة: اللي بيتحكم في مين يفتح أول سلسلة طويلة غالباً بيكسب.<br><b>4.</b> أحياناً تسيب آخر مربعين في سلسلة للخصم عشان تاخد السلسلة الجاية كلها.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>المربعات بتعلّم التفكير في عواقب كل خطوة، والصبر، والتخطيط للنهاية من البداية.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const LV={easy:'سهل',medium:'متوسط',hard:'صعب'}, SZ=[3,4,5];
+let lv='medium', n=4, H, V, box, sc, turn, over, busy, lastL=null;
+let S=store.get('dotsStats',{w:0,l:0,d:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b> | كسبت الصعب <b>${S.hard}</b> مرة`; }
+function renderOpts(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v}</button>`).join('');
+  $('sizes').innerHTML=SZ.map(k=>`<button class="opt${k===n?' sel':''}" onclick="setSz(${k})">${k}×${k}</button>`).join(''); }
+function setLv(k){ if(busy) return; lv=k; renderOpts(); newGame(); }
+function setSz(k){ if(busy) return; n=k; renderOpts(); newGame(); }
+function newGame(){ H=Array.from({length:n+1},()=>Array(n).fill(0)); V=Array.from({length:n},()=>Array(n+1).fill(0)); box=Array.from({length:n},()=>Array(n).fill(0));
+  sc=[0,0,0]; turn=1; over=false; busy=false; lastL=null; hideShare(); say(''); msg('دورك: ارسم خط 🔴'); draw(); }
+const sides=(r,c)=>(H[r][c]?1:0)+(H[r+1][c]?1:0)+(V[r][c]?1:0)+(V[r][c+1]?1:0);
+function allLines(){ const o=[]; for(let r=0;r<=n;r++) for(let c=0;c<n;c++) if(!H[r][c]) o.push(['h',r,c]); for(let r=0;r<n;r++) for(let c=0;c<=n;c++) if(!V[r][c]) o.push(['v',r,c]); return o; }
+function boxesOf([t,r,c]){ const o=[]; if(t==='h'){ if(r>0) o.push([r-1,c]); if(r<n) o.push([r,c]); } else { if(c>0) o.push([r,c-1]); if(c<n) o.push([r,c]); } return o; }
+const setL=([t,r,c],v)=>{ (t==='h'?H:V)[r][c]=v; };
+function apply(l,p){ setL(l,p); lastL=l; let got=0; for(const [r,c] of boxesOf(l)) if(sides(r,c)===4&&!box[r][c]){ box[r][c]=p; sc[p]++; got++; } return got; }
+const completes=l=>boxesOf(l).some(([r,c])=>sides(r,c)===3);
+const unsafe=l=>boxesOf(l).some(([r,c])=>sides(r,c)===2);
+function giveAway(l){ /* كام مربع الخصم هياخد لو رسمت الخط ده */
+  const sH=H.map(x=>x.slice()), sV=V.map(x=>x.slice()); setL(l,9); let cnt=0, go=true;
+  while(go){ go=false; for(const m of allLines()) if(completes(m)){ setL(m,9); cnt+=boxesOf(m).filter(([r,c])=>sides(r,c)===4).length; go=true; break; } }
+  H=sH; V=sV; return cnt; }
+function cpuPick(){ const ls=allLines(); const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const comp=ls.filter(completes);
+  if(lv==='easy'){ if(comp.length&&Math.random()<.6) return rnd(comp); const safe=ls.filter(l=>!unsafe(l)); return rnd(safe.length&&Math.random()<.5?safe:ls); }
+  if(comp.length) return comp[0];
+  const safe=ls.filter(l=>!unsafe(l));
+  if(safe.length) return rnd(safe);
+  if(lv==='medium'&&Math.random()<.35) return rnd(ls);
+  let bst=null,bv=1e9; for(const l of ls){ const v=giveAway(l); if(v<bv){ bv=v; bst=l; } } return bst; }
+function draw(){
+  const G=60, P=16, W=n*G+2*P, svg=$('board'); svg.setAttribute('viewBox',`0 0 ${W} ${W}`); let h='';
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(box[r][c]) h+=`<rect x="${P+c*G+3}" y="${P+r*G+3}" width="${G-6}" height="${G-6}" rx="6" fill="${box[r][c]===1?'#fecaca':'#bfdbfe'}"/><text x="${P+c*G+G/2}" y="${P+r*G+G/2+8}" text-anchor="middle" font-size="24">${box[r][c]===1?'🔴':'🔵'}</text>`;
+  const ln=(t,r,c,x1,y1,x2,y2)=>{ const v=(t==='h'?H:V)[r][c]; const isLast=lastL&&lastL[0]===t&&lastL[1]===r&&lastL[2]===c;
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v===1?'#ef4444':v===2?'#3b82f6':'rgba(148,163,184,.25)'}" stroke-width="${v?(isLast?9:7):5}" stroke-linecap="round"/>`;
+    if(!v) h+=`<line class="hit" data-l="${t},${r},${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="26" style="cursor:pointer"/>`; };
+  for(let r=0;r<=n;r++) for(let c=0;c<n;c++) ln('h',r,c,P+c*G+6,P+r*G,P+(c+1)*G-6,P+r*G);
+  for(let r=0;r<n;r++) for(let c=0;c<=n;c++) ln('v',r,c,P+c*G,P+r*G+6,P+c*G,P+(r+1)*G-6);
+  for(let r=0;r<=n;r++) for(let c=0;c<=n;c++) h+=`<circle cx="${P+c*G}" cy="${P+r*G}" r="6" fill="#e2e8f0"/>`;
+  svg.innerHTML=h; svg.querySelectorAll('.hit').forEach(e=>e.addEventListener('click',()=>{ const [t,r,c]=e.dataset.l.split(','); tap([t,+r,+c]); }));
+  $('score').innerHTML=`🔴 انت ${sc[1]} &nbsp;—&nbsp; ${sc[2]} الكمبيوتر 🔵`;
+}
+function tap(l){ if(over||busy||turn!==1) return; const got=apply(l,1); sfx(got?'ok':'click'); draw(); if(end()) return;
+  if(got){ msg('قفلت مربع! العب تاني 🔴'); return; } turn=2; cpu(); }
+function cpu(){ busy=true; msg('الكمبيوتر بيلعب... 🤔');
+  setTimeout(function go(){ const got=apply(cpuPick(),2); draw(); if(end()){ busy=false; return; }
+    if(got){ setTimeout(go,380); return; } busy=false; turn=1; msg('دورك 🔴'); },450); }
+function end(){ if(allLines().length) return false; over=true; const [_,a,b]=sc;
+  if(a>b){ S.w++; if(lv==='hard') S.hard++; msg(`🏆 كسبت ${a} لـ ${b}!`); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في المربعات ${a}-${b} (${LV[lv]}) 🔴 تقدر تعملها؟`); }
+  else if(b>a){ S.l++; msg(`😅 الكمبيوتر كسب ${b} لـ ${a}`); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في المربعات ${b}-${a}... تقدر تكسبه انت؟ 🔵`); }
+  else { S.d++; msg('🤝 تعادل'); say(pick(MSG.draw)); gameOver('draw','اتعادلت مع الكمبيوتر في المربعات 🤝 تقدر تكسبه؟'); }
+  store.set('dotsStats',S); showStats(); return true; }
+showStats(); renderOpts(); newGame();
+welcome(S.hard,`كسبت الصعب ${S.hard} مرة`,'فاكر لعبة المربعات بتاعة الكشكول؟ يلا بينا 🔴🔵');
+
+</script>
+</body>
+</html>

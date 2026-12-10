@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شطرنج | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="chess.html">
+<link rel="alternate" hreflang="en" href="en/chess.html">
+<meta name="description" content="العب شطرنج أونلاين ضد الكمبيوتر مجاناً من غير تحميل: كل القواعد (تبييت، أكل في المرور، ترقية)، 3 مستويات، وزرار تراجع.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>♟️ شطرنج</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="capt" id="capB"></div>
+  <div class="chess" id="board"></div>
+  <div class="capt" id="capW"></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    <button class="btn" onclick="newGame()">لعبة جديدة</button>
+    <button class="btn" id="undoBtn" onclick="undo()" style="background:#475569">↩️ تراجع</button>
+  </div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت بتلعب بالأبيض وبتبدأ الأول، والكمبيوتر بالأسود.</li>
+      <li>دوس على القطعة عشان تختارها، وهتظهرلك نقط على الأماكن اللي تقدر تروحلها، ودوس على المكان.</li>
+      <li>كل القواعد شغالة: التبييت (الكاستلينج)، وأكل العسكري في المرور، وترقية العسكري (بيترقى وزير أوتوماتيك).</li>
+      <li>لو الملك اتحاصر ومالوش مهرب يبقى <b>كش مات</b> واللي حاصره كسب. لو مفيش ولا حركة قانونية والملك مش محاصر تبقى تعادل.</li>
+      <li>تقدر ترجع حركتك بزرار <b>تراجع</b>، واختار المستوى اللي يناسبك.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الشطرنج: لعبة الملوك</h2>
+    <p>الشطرنج من أقدم وأشهر ألعاب التفكير في العالم، وأصله من الهند من أكتر من 1400 سنة، وانتقل لبلاد فارس وبعدين للعرب اللي طوّروه وكتبوا فيه كتب كتير قبل ما يوصل لأوروبا. كل لاعب عنده 16 قطعة: ملك ووزير وطابيتين وفيلين وحصانين و8 عساكر.</p>
+    <h3>حركة القطع</h3>
+    <p><b>الملك:</b> خطوة واحدة في أي اتجاه.<br><b>الوزير:</b> أي عدد من الخانات في أي اتجاه.<br><b>الطابية:</b> مستقيم بالطول أو بالعرض.<br><b>الفيل:</b> بالمايل بس.<br><b>الحصان:</b> على شكل حرف L، وهو الوحيد اللي بينط فوق القطع.<br><b>العسكري:</b> لقدام خطوة (أو خطوتين أول مرة)، وبياكل بالمايل.</p>
+    <h3>نصايح للمبتدئين</h3>
+    <p><b>1.</b> سيطر على نص الرقعة بالعساكر في أول اللعبة.<br><b>2.</b> طلّع الحصنة والأفيال بدري، ومتحركش نفس القطعة مرتين من غير سبب.<br><b>3.</b> بيّت الملك بدري عشان يبقى في أمان.<br><b>4.</b> قبل أي حركة اسأل نفسك: الخصم بيهدد إيه؟<br><b>5.</b> متطلعش الوزير بدري عشان ميتطاردش.</p>
+    <h3>فايدة الشطرنج</h3>
+    <p>الشطرنج بيقوّي التركيز والتخطيط والصبر، وبيعلّمك تفكر في نتيجة كل قرار قبل ما تاخده.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const CH=(()=>{
+const N=[-17,-15,-10,-6,6,10,15,17], KD=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const NK=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const white=p=>p&&p===p.toUpperCase(), col=p=>p?(white(p)?'w':'b'):'';
+const R=i=>i>>3, C=i=>i&7, ok=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function start(){ const b=Array(64).fill('');
+  const back='rnbqkbnr'; for(let c=0;c<8;c++){ b[c]=back[c]; b[8+c]='p'; b[48+c]='P'; b[56+c]=back[c].toUpperCase(); }
+  return {b,t:'w',cs:'KQkq',ep:-1,h:0}; }
+function fromFEN(f){ const [p,t,cs,ep,h]=f.split(' '); const b=[]; for(const ch of p.replace(/\//g,'')){ if(/\d/.test(ch)) for(let k=0;k<+ch;k++) b.push(''); else b.push(ch); }
+  return {b,t,cs:cs==='-'?'':cs,ep:ep==='-'?-1:(8-ep[1])*8+(ep.charCodeAt(0)-97),h:+h||0}; }
+function attacked(b,sq,by){ const r=R(sq),c=C(sq);
+  const pr=by==='w'?r+1:r-1, P=by==='w'?'P':'p';
+  for(const dc of [-1,1]) if(ok(pr,c+dc)&&b[pr*8+c+dc]===P) return true;
+  const Nn=by==='w'?'N':'n'; for(const [dr,dc] of NK) if(ok(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===Nn) return true;
+  const K=by==='w'?'K':'k'; for(const [dr,dc] of KD) if(ok(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===K) return true;
+  const RQ=by==='w'?'RQ':'rq', BQ=by==='w'?'BQ':'bq';
+  for(const [dr,dc] of KD){ const set=(dr&&dc)?BQ:RQ; let rr=r+dr,cc=c+dc;
+    while(ok(rr,cc)){ const x=b[rr*8+cc]; if(x){ if(set.includes(x)) return true; break; } rr+=dr; cc+=dc; } }
+  return false; }
+const kingSq=(b,t)=>b.indexOf(t==='w'?'K':'k');
+const inCheck=s=>attacked(s.b,kingSq(s.b,s.t),s.t==='w'?'b':'w');
+function pseudo(s){ const {b,t}=s, mv=[], op=t==='w'?'b':'w';
+  for(let i=0;i<64;i++){ const p=b[i]; if(!p||col(p)!==t) continue; const r=R(i),c=C(i), u=p.toUpperCase();
+    const add=(to,f)=>mv.push({f:i,to,p,x:b[to],fl:f||''});
+    if(u==='P'){ const d=t==='w'?-1:1, sr=t==='w'?6:1, lr=t==='w'?0:7;
+      const pushP=(to,x,fl)=>{ if(R(to)===lr) for(const q of 'QRBN') mv.push({f:i,to,p,x,fl:fl||'',pr:t==='w'?q:q.toLowerCase()}); else mv.push({f:i,to,p,x,fl:fl||''}); };
+      if(ok(r+d,c)&&!b[(r+d)*8+c]){ pushP((r+d)*8+c,''); if(r===sr&&!b[(r+2*d)*8+c]) add((r+2*d)*8+c,'2'); }
+      for(const dc of [-1,1]) if(ok(r+d,c+dc)){ const to=(r+d)*8+c+dc; if(b[to]&&col(b[to])===op) pushP(to,b[to]); else if(to===s.ep) mv.push({f:i,to,p,x:op==='w'?'P':'p',fl:'e'}); }
+    } else if(u==='N'){ for(const [dr,dc] of NK) if(ok(r+dr,c+dc)){ const to=(r+dr)*8+c+dc; if(col(b[to])!==t) add(to); } }
+    else if(u==='K'){ for(const [dr,dc] of KD) if(ok(r+dr,c+dc)){ const to=(r+dr)*8+c+dc; if(col(b[to])!==t) add(to); }
+      const hr=t==='w'?7:0; if(i===hr*8+4&&!attacked(b,i,op)){
+        if(s.cs.includes(t==='w'?'K':'k')&&!b[i+1]&&!b[i+2]&&b[i+3]===(t==='w'?'R':'r')&&!attacked(b,i+1,op)&&!attacked(b,i+2,op)) add(i+2,'k');
+        if(s.cs.includes(t==='w'?'Q':'q')&&!b[i-1]&&!b[i-2]&&!b[i-3]&&b[i-4]===(t==='w'?'R':'r')&&!attacked(b,i-1,op)&&!attacked(b,i-2,op)) add(i-2,'q'); } }
+    else { const dirs=u==='R'?KD.filter(([a,b2])=>!a||!b2):u==='B'?KD.filter(([a,b2])=>a&&b2):KD;
+      for(const [dr,dc] of dirs){ let rr=r+dr,cc=c+dc; while(ok(rr,cc)){ const to=rr*8+cc; if(b[to]){ if(col(b[to])===op) add(to); break; } add(to); rr+=dr; cc+=dc; } } }
+  }
+  return mv; }
+function make(s,m){ const b=s.b.slice(); b[m.to]=m.pr||m.p; b[m.f]='';
+  if(m.fl==='e') b[m.to+(s.t==='w'?8:-8)]='';
+  if(m.fl==='k'){ b[m.to-1]=b[m.to+1]; b[m.to+1]=''; }
+  if(m.fl==='q'){ b[m.to+1]=b[m.to-2]; b[m.to-2]=''; }
+  let cs=s.cs; const strip=sq=>{ if(sq===60) cs=cs.replace(/[KQ]/g,''); if(sq===4) cs=cs.replace(/[kq]/g,''); if(sq===63) cs=cs.replace('K',''); if(sq===56) cs=cs.replace('Q',''); if(sq===7) cs=cs.replace('k',''); if(sq===0) cs=cs.replace('q',''); };
+  strip(m.f); strip(m.to);
+  return {b,t:s.t==='w'?'b':'w',cs,ep:m.fl==='2'?(m.f+m.to)/2:-1,h:(m.x||m.p.toUpperCase()==='P')?0:s.h+1}; }
+function legal(s){ return pseudo(s).filter(m=>{ const n=make(s,m); return !attacked(n.b,kingSq(n.b,s.t),n.t); }); }
+function perft(s,d){ if(!d) return 1; let n=0; for(const m of legal(s)) n+=perft(make(s,m),d-1); return n; }
+const V={P:100,N:320,B:330,R:500,Q:900,K:0};
+const PST={P:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+N:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+B:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+R:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+Q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+K:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]};
+function evalW(b){ let s=0; for(let i=0;i<64;i++){ const p=b[i]; if(!p) continue; const u=p.toUpperCase();
+  if(white(p)) s+=V[u]+PST[u][i]; else s-=V[u]+PST[u][(7-R(i))*8+C(i)]; } return s; }
+const score=m=>(m.x?10*V[m.x.toUpperCase()]-V[m.p.toUpperCase()]+1000:0)+(m.pr?800:0);
+function qs(s,a,bt,d){ let sp=(s.t==='w'?1:-1)*evalW(s.b); if(sp>=bt) return sp; if(sp>a) a=sp; if(!d) return sp;
+  const ms=legal(s).filter(m=>m.x).sort((x,y)=>score(y)-score(x));
+  for(const m of ms){ const v=-qs(make(s,m),-bt,-a,d-1); if(v>=bt) return v; if(v>a) a=v; } return a; }
+function ab(s,d,a,bt,ply){ const ms=legal(s);
+  if(!ms.length) return inCheck(s)?-100000+ply:0;
+  if(s.h>=100) return 0;
+  if(!d) return qs(s,a,bt,4);
+  ms.sort((x,y)=>score(y)-score(x));
+  for(const m of ms){ const v=-ab(make(s,m),d-1,-bt,-a,ply+1); if(v>=bt) return v; if(v>a) a=v; } return a; }
+function best(s,d,noise){ const ms=legal(s); let bm=null,bv=-Infinity;
+  ms.sort((x,y)=>score(y)-score(x));
+  for(const m of ms){ const v=-ab(make(s,m),d-1,-Infinity,-bv+(noise||0),1)+(noise?Math.random()*noise:0); if(v>bv){ bv=v; bm=m; } }
+  return bm; }
+function insufficient(b){ const p=b.filter(x=>x&&x.toUpperCase()!=='K'); return !p.length||(p.length===1&&'NBnb'.includes(p[0])); }
+const key=s=>s.b.map(x=>x||'.').join('')+s.t+s.cs+s.ep;
+return {start,fromFEN,legal,make,perft,inCheck,best,insufficient,key,col};
+})();
+
+const GL={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
+const LV={easy:[1,140,'سهل'],medium:[2,12,'متوسط'],hard:[3,0,'صعب']};
+let lv='medium', s, hist=[], reps={}, sel=-1, moves=[], last=null, over=false, busy=false;
+let S=store.get('chessStats',{w:0,l:0,d:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b> | كسبت الصعب <b>${S.hard}</b> مرة`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[2]}</button>`).join(''); }
+function setLv(k){ if(!LV[k]||busy) return; lv=k; renderLv(); newGame(); }
+function newGame(){ s=CH.start(); hist=[]; reps={}; reps[CH.key(s)]=1; sel=-1; last=null; over=false; busy=false; hideShare(); say(''); msg('دورك: انت الأبيض ♔'); draw(); }
+function captured(){ const init={P:8,N:2,B:2,R:2,Q:1}; const cnt={}; s.b.forEach(p=>{ if(p) cnt[p]=(cnt[p]||0)+1; });
+  const V={P:1,N:3,B:3,R:5,Q:9}; let mw=0,mb=0, w='', b='';
+  for(const u of 'QRBNP'){ const lw=init[u]-(cnt[u]||0), lb=init[u]-(cnt[u.toLowerCase()]||0);
+    b+=('<span class="pw">'+GL[u]+'</span>').repeat(Math.max(0,lw)); w+=('<span class="pb">'+GL[u]+'</span>').repeat(Math.max(0,lb)); mw+=Math.max(0,lb)*V[u]; mb+=Math.max(0,lw)*V[u]; }
+  $('capW').innerHTML=w+(mw>mb?`<small>+${mw-mb}</small>`:''); $('capB').innerHTML=b+(mb>mw?`<small>+${mb-mw}</small>`:''); }
+function draw(){
+  const el=$('board'); el.innerHTML=''; const chk=CH.inCheck(s)?s.b.indexOf(s.t==='w'?'K':'k'):-1;
+  const tg=new Set(moves.map(m=>m.to));
+  for(let i=0;i<64;i++){ const r=i>>3,c=i&7, p=s.b[i];
+    const d=document.createElement('div'); d.className='sq '+((r+c)%2?'d':'l')+(last&&(last.f===i||last.to===i)?' last':'')+(i===sel?' sel':'')+(i===chk?' chk':'')+(tg.has(i)?(p?' cap':' dot'):'');
+    if(p) d.innerHTML=`<span class="${p===p.toUpperCase()?'pw':'pb'}">${GL[p.toUpperCase()]}</span>`;
+    if(c===0) d.innerHTML+=`<span class="crd">${8-r}</span>`;
+    d.onclick=()=>tap(i); el.appendChild(d); }
+  captured(); $('undoBtn').disabled=!hist.length||busy;
+}
+function tap(i){
+  if(over||busy||s.t!=='w') return;
+  const m=moves.find(x=>x.to===i&&(!x.pr||x.pr==='Q'));
+  if(sel>=0&&m){ play(m); return; }
+  const p=s.b[i];
+  if(p&&CH.col(p)==='w'){ sel=i; moves=CH.legal(s).filter(x=>x.f===i); sfx('click'); }
+  else { sel=-1; moves=[]; }
+  draw();
+}
+function apply(m){ hist.push({s,last,reps:{...reps}}); s=CH.make(s,m); last=m; const k=CH.key(s); reps[k]=(reps[k]||0)+1; sel=-1; moves=[];
+  sfx(m.x?'ok':'click'); }
+function play(m){
+  apply(m); draw(); if(end()) return;
+  busy=true; msg('الكمبيوتر بيفكر... 🤔'); draw();
+  setTimeout(()=>{ const [d,n]=LV[lv]; const cm=CH.best(s,d,n); apply(cm); busy=false; draw();
+    if(!end()) msg(CH.inCheck(s)?'⚠️ كش! ملكك في خطر':'دورك ♔'); },300);
+}
+function undo(){ if(busy||!hist.length) return; let h=hist.pop(); while(h.s.t!=='w'&&hist.length) h=hist.pop();
+  s=h.s; last=h.last; reps=h.reps; over=false; hideShare(); sel=-1; moves=[]; msg('دورك ♔'); draw(); }
+function end(){
+  const ms=CH.legal(s);
+  if(!ms.length){ over=true;
+    if(CH.inCheck(s)){
+      if(s.t==='b'){ S.w++; if(lv==='hard') S.hard++; msg('🏆 كش مات! كسبت'); say(pick(MSG.win)); gameOver('win',`عملت كش مات للكمبيوتر في الشطرنج (${LV[lv][2]}) ♔ تقدر تعملها؟`); }
+      else { S.l++; msg('😅 كش مات... الكمبيوتر كسب'); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر عملي كش مات في الشطرنج (${LV[lv][2]})... تقدر تكسبه انت؟ ♚`); }
+    } else { S.d++; msg('🤝 تعادل: مفيش حركات قانونية'); say(pick(MSG.draw)); gameOver('draw','اتعادلت مع الكمبيوتر في الشطرنج 🤝 تقدر تكسبه؟'); }
+    store.set('chessStats',S); showStats(); return true; }
+  let why=''; if(CH.insufficient(s.b)) why='مفيش قطع كفاية لكش مات'; else if(s.h>=100) why='50 نقلة من غير أكل'; else if(reps[CH.key(s)]>=3) why='نفس الوضع اتكرر 3 مرات';
+  if(why){ over=true; S.d++; store.set('chessStats',S); showStats(); msg('🤝 تعادل: '+why); say(pick(MSG.draw)); gameOver('draw','اتعادلت مع الكمبيوتر في الشطرنج 🤝 تقدر تكسبه؟'); return true; }
+  return false;
+}
+showStats(); renderLv(); newGame();
+welcome(S.hard,`كسبت الصعب ${S.hard} مرة`,'جاهز تعمل كش مات للكمبيوتر؟ ♔');
+
+</script>
+</body>
+</html>

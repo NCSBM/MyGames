@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dots & Boxes | Games World</title>
+<link rel="alternate" hreflang="ar" href="../dots.html">
+<link rel="alternate" hreflang="en" href="dots.html">
+<meta name="description" content="Play Dots and Boxes online against the computer: draw lines and close more boxes than your opponent. 3 sizes and 3 levels.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔴 Dots & Boxes</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="opts" id="sizes" style="justify-content:center;margin:4px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="capt" id="score"></div>
+  <svg id="board" style="display:block;width:min(420px,100%);margin:8px auto;touch-action:manipulation;direction:ltr"></svg>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are red 🔴 and the computer is blue 🔵, taking turns.</li>
+      <li>On your turn, tap the space between two neighboring dots to draw a line.</li>
+      <li>If you draw the fourth side of a box, it’s yours and you get <b>another turn</b>.</li>
+      <li>When all lines are drawn, whoever has more boxes wins.</li>
+      <li>Choose the grid size and level you like.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Dots & Boxes: the notebook classic</h2>
+    <p>Dots and Boxes is one of the most popular pen-and-paper games at school; we all played it on the back pages of our notebooks. The idea is simple: take turns drawing lines, and whoever closes a box takes it. Behind that simplicity is deep strategy, and whole books have been written about it.</p>
+    <h3>Pro secrets</h3>
+    <p><b>1.</b> Don’t be the first to draw the third side of a box, or you hand it to your opponent for free.<br><b>2.</b> In the middle game the boxes split into chains. If you must give something away, give the shortest chain.<br><b>3.</b> Count the long chains before the end: whoever controls who opens the first long chain usually wins.<br><b>4.</b> Sometimes you leave the last two boxes of a chain to your opponent so you can take the whole next chain.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Dots and Boxes teaches you to think about the consequences of every move, patience and planning for the end from the start.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const LV={easy:'Easy',medium:'Medium',hard:'Hard'}, SZ=[3,4,5];
+let lv='medium', n=4, H, V, box, sc, turn, over, busy, lastL=null;
+let S=store.get('dotsStats',{w:0,l:0,d:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b> | Hard wins <b>${S.hard}</b> times`; }
+function renderOpts(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v}</button>`).join('');
+  $('sizes').innerHTML=SZ.map(k=>`<button class="opt${k===n?' sel':''}" onclick="setSz(${k})">${k}×${k}</button>`).join(''); }
+function setLv(k){ if(busy) return; lv=k; renderOpts(); newGame(); }
+function setSz(k){ if(busy) return; n=k; renderOpts(); newGame(); }
+function newGame(){ H=Array.from({length:n+1},()=>Array(n).fill(0)); V=Array.from({length:n},()=>Array(n+1).fill(0)); box=Array.from({length:n},()=>Array(n).fill(0));
+  sc=[0,0,0]; turn=1; over=false; busy=false; lastL=null; hideShare(); say(''); msg('Your turn: draw a line 🔴'); draw(); }
+const sides=(r,c)=>(H[r][c]?1:0)+(H[r+1][c]?1:0)+(V[r][c]?1:0)+(V[r][c+1]?1:0);
+function allLines(){ const o=[]; for(let r=0;r<=n;r++) for(let c=0;c<n;c++) if(!H[r][c]) o.push(['h',r,c]); for(let r=0;r<n;r++) for(let c=0;c<=n;c++) if(!V[r][c]) o.push(['v',r,c]); return o; }
+function boxesOf([t,r,c]){ const o=[]; if(t==='h'){ if(r>0) o.push([r-1,c]); if(r<n) o.push([r,c]); } else { if(c>0) o.push([r,c-1]); if(c<n) o.push([r,c]); } return o; }
+const setL=([t,r,c],v)=>{ (t==='h'?H:V)[r][c]=v; };
+function apply(l,p){ setL(l,p); lastL=l; let got=0; for(const [r,c] of boxesOf(l)) if(sides(r,c)===4&&!box[r][c]){ box[r][c]=p; sc[p]++; got++; } return got; }
+const completes=l=>boxesOf(l).some(([r,c])=>sides(r,c)===3);
+const unsafe=l=>boxesOf(l).some(([r,c])=>sides(r,c)===2);
+function giveAway(l){ 
+  const sH=H.map(x=>x.slice()), sV=V.map(x=>x.slice()); setL(l,9); let cnt=0, go=true;
+  while(go){ go=false; for(const m of allLines()) if(completes(m)){ setL(m,9); cnt+=boxesOf(m).filter(([r,c])=>sides(r,c)===4).length; go=true; break; } }
+  H=sH; V=sV; return cnt; }
+function cpuPick(){ const ls=allLines(); const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const comp=ls.filter(completes);
+  if(lv==='easy'){ if(comp.length&&Math.random()<.6) return rnd(comp); const safe=ls.filter(l=>!unsafe(l)); return rnd(safe.length&&Math.random()<.5?safe:ls); }
+  if(comp.length) return comp[0];
+  const safe=ls.filter(l=>!unsafe(l));
+  if(safe.length) return rnd(safe);
+  if(lv==='medium'&&Math.random()<.35) return rnd(ls);
+  let bst=null,bv=1e9; for(const l of ls){ const v=giveAway(l); if(v<bv){ bv=v; bst=l; } } return bst; }
+function draw(){
+  const G=60, P=16, W=n*G+2*P, svg=$('board'); svg.setAttribute('viewBox',`0 0 ${W} ${W}`); let h='';
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++) if(box[r][c]) h+=`<rect x="${P+c*G+3}" y="${P+r*G+3}" width="${G-6}" height="${G-6}" rx="6" fill="${box[r][c]===1?'#fecaca':'#bfdbfe'}"/><text x="${P+c*G+G/2}" y="${P+r*G+G/2+8}" text-anchor="middle" font-size="24">${box[r][c]===1?'🔴':'🔵'}</text>`;
+  const ln=(t,r,c,x1,y1,x2,y2)=>{ const v=(t==='h'?H:V)[r][c]; const isLast=lastL&&lastL[0]===t&&lastL[1]===r&&lastL[2]===c;
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v===1?'#ef4444':v===2?'#3b82f6':'rgba(148,163,184,.25)'}" stroke-width="${v?(isLast?9:7):5}" stroke-linecap="round"/>`;
+    if(!v) h+=`<line class="hit" data-l="${t},${r},${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="26" style="cursor:pointer"/>`; };
+  for(let r=0;r<=n;r++) for(let c=0;c<n;c++) ln('h',r,c,P+c*G+6,P+r*G,P+(c+1)*G-6,P+r*G);
+  for(let r=0;r<n;r++) for(let c=0;c<=n;c++) ln('v',r,c,P+c*G,P+r*G+6,P+c*G,P+(r+1)*G-6);
+  for(let r=0;r<=n;r++) for(let c=0;c<=n;c++) h+=`<circle cx="${P+c*G}" cy="${P+r*G}" r="6" fill="#e2e8f0"/>`;
+  svg.innerHTML=h; svg.querySelectorAll('.hit').forEach(e=>e.addEventListener('click',()=>{ const [t,r,c]=e.dataset.l.split(','); tap([t,+r,+c]); }));
+  $('score').innerHTML=`🔴 You ${sc[1]} &nbsp;—&nbsp; ${sc[2]} Computer 🔵`;
+}
+function tap(l){ if(over||busy||turn!==1) return; const got=apply(l,1); sfx(got?'ok':'click'); draw(); if(end()) return;
+  if(got){ msg('You closed a box! Go again 🔴'); return; } turn=2; cpu(); }
+function cpu(){ busy=true; msg('The computer is playing... 🤔');
+  setTimeout(function go(){ const got=apply(cpuPick(),2); draw(); if(end()){ busy=false; return; }
+    if(got){ setTimeout(go,380); return; } busy=false; turn=1; msg('your turn 🔴'); },450); }
+function end(){ if(allLines().length) return false; over=true; const [_,a,b]=sc;
+  if(a>b){ S.w++; if(lv==='hard') S.hard++; msg(`🏆 I won ${a} to ${b}!`); say(pick(MSG.win)); gameOver('win',`I beat the computer at Dots & Boxes ${a}-${b} (${LV[lv]}) 🔴 Can you do it?`); }
+  else if(b>a){ S.l++; msg(`😅 The computer won ${b} to ${a}`); say(pick(MSG.lose)); gameOver('lose',`The computer beat me at Dots & Boxes ${b}-${a}... Can you beat it? 🔵`); }
+  else { S.d++; msg('🤝 Draws'); say(pick(MSG.draw)); gameOver('draw','I drew with the computer at Dots & Boxes 🤝 Can you beat it?'); }
+  store.set('dotsStats',S); showStats(); return true; }
+showStats(); renderOpts(); newGame();
+welcome(S.hard,`Hard wins ${S.hard} times`,'Remember Dots and Boxes from school notebooks? Let’s go 🔴🔵');
+
+</script>
+</body>
+</html>
