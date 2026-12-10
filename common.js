@@ -295,6 +295,33 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
   w.querySelector('.m-face').onclick=()=>say(pick(JOKES));
 })();
 
+/* ===== الشرح تحت اللعبة: 3 سطور بس و"عرض المزيد" ===== */
+document.querySelectorAll('.howto').forEach(sec=>{
+  const h=sec.querySelector('h2'), body=document.createElement('div'); body.className='howto-body clamp';
+  [...sec.childNodes].forEach(n=>{ if(n!==h) body.appendChild(n); }); sec.appendChild(body);
+  const b=document.createElement('button'); b.className='more-btn'; b.type='button'; b.textContent=LG('عرض المزيد ⌄','Show more ⌄');
+  b.onclick=()=>{ const o=body.classList.toggle('clamp'); b.textContent=o?LG('عرض المزيد ⌄','Show more ⌄'):LG('عرض أقل ⌃','Show less ⌃'); };
+  sec.appendChild(b);
+  requestAnimationFrame(()=>{ if(body.scrollHeight<=body.clientHeight+4){ body.classList.remove('clamp'); b.remove(); } });
+});
+
+/* ===== الرومات الجانبية في الرئيسية: صوت بس، والألعاب مقفولة طول ما انت في روم ===== */
+(function(){
+  const vs=$('vside'); if(!vs||EN||EMBED) return;
+  document.body.classList.add('has-vside');
+  const fr=$('vframe'), load=()=>{ if(!fr.getAttribute('src')) fr.src='hangout.html?embed=1&side=1'; };
+  window.openVside=()=>{ load(); document.body.classList.toggle('vopen'); };
+  if(window.matchMedia('(min-width:1000px)').matches) load();
+  window.addEventListener('message',e=>{ if(e.origin!==location.origin||e.source!==fr.contentWindow||!e.data||e.data.type!=='gw-voice') return;
+    document.body.classList.toggle('voice-lock',!!e.data.on); });
+  document.addEventListener('click',e=>{
+    if(!document.body.classList.contains('voice-lock')) return;
+    const a=e.target.closest('a[href]'); if(!a||a.target==='_blank'||(a.getAttribute('href')||'').startsWith('#')) return;
+    e.preventDefault(); e.stopPropagation(); sfx('bad');
+    say('انت في روم صوت يا {n} 🎧 اخرج من الروم الأول عشان تلعب (عشان الصوت ميقطعش)');
+  },true);
+})();
+
 /* ===== الأقسام، وقايمة "ألعاب تانية"، وآخر ألعاب لعبتها ===== */
 const GAME_CATS=EN?{action:'⚡ Action',puzzle:'🧩 Puzzles',brain:'🧠 Brain & Memory',words:'🔤 Words & Trivia',board:'🎲 Board & Cards'}:{action:'⚡ أكشن وسرعة',puzzle:'🧩 ألغاز وتفكير',brain:'🧠 ذاكرة وتركيز',words:'🔤 كلمات ومعلومات',board:'🎲 ألعاب الترابيزة'};
 const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'action','reaction':'action','2048':'puzzle','sudoku':'puzzle','minesweeper':'puzzle','sort':'puzzle','blocks':'puzzle','parking':'puzzle','tiles':'puzzle','maze':'puzzle','guess':'puzzle','memory':'brain','simon':'brain','math':'brain','stroop':'brain','quiz':'words','words':'words','wordlink':'words','typing':'words','daily':'words','fawazeer':'words','backgammon':'board','lastcard':'board','dominoes':'board','solitaire':'board','ladder':'board','connect4':'board','xo':'board','rps':'board','chess':'board','dama':'board','koomi':'board','dots':'board','fly':'action','mancala':'board','reversi':'board','hockey':'action','stack':'action','gems':'puzzle','wordsearch':'words'};

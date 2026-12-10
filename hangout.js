@@ -5,13 +5,16 @@ import { getAuth, signInAnonymously, setPersistence, browserLocalPersistence } f
 import { getDatabase, ref, set, update, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
 const CH_PRIV=[{id:'hall',ic:'🔊',n:'الصالة',cap:8},{id:'g1',ic:'🎮',n:'ألعاب 1',cap:5},{id:'g2',ic:'🎮',n:'ألعاب 2',cap:5},{id:'chat',ic:'☕',n:'رغي',cap:5}];
-const CH_PUB=[{id:'hall',ic:'🔊',n:'الصالة العامة',cap:8},{id:'g1',ic:'🎮',n:'ألعاب 1',cap:5},{id:'g2',ic:'🎮',n:'ألعاب 2',cap:5},{id:'g3',ic:'🎮',n:'ألعاب 3',cap:5},{id:'chat',ic:'☕',n:'رغي',cap:5},{id:'study',ic:'📚',n:'مذاكرة',cap:5}];
+const CH_PUB=[{id:'hall',ic:'🔊',n:'الصالة العامة',cap:8},{id:'g1',ic:'🔊',n:'روم 1',cap:5},{id:'g2',ic:'🔊',n:'روم 2',cap:5},{id:'g3',ic:'🔊',n:'روم 3',cap:5},{id:'chat',ic:'☕',n:'رغي',cap:5},{id:'study',ic:'📚',n:'مذاكرة',cap:5}];
 const PUB='PUBLIC';
 let CH=CH_PRIV;
 /* فلتر بسيط للشتايم في القنوات العامة */
 const BAD=new Set(['كس','كسم','كسمك','زب','زبي','شرموط','شرموطة','شرموطه','متناك','متناكة','منيوك','منيوكة','خول','عرص','معرص','قحبة','قحبه','طيز','نيك','نيكة','سكس','يلعن','وسخة','fuck','fucking','shit','bitch','dick','pussy','sex','porn','nude','nudes','ass','asshole','slut','whore']);
 const norm=w=>w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'').replace(/^(ال|يا)/,'').replace(/[أإآ]/g,'ا');
 const clean=t=>code===PUB?String(t).split(/(\s+)/).map(w=>{ const n=norm(w); return n&&(BAD.has(n)||BAD.has(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')))?'*'.repeat(w.length):w; }).join(''):String(t);
+const SIDE=new URLSearchParams(location.search).has('side')&&window.parent!==window;   /* الرومات على جنب في الصفحة الرئيسية */
+if(SIDE) document.body.classList.add('hg-sidemode');
+const tellParent=()=>{ if(SIDE) try{ parent.postMessage({type:'gw-voice',on:!!myCh},location.origin); }catch(e){} };
 const MAXM=30, MAXPUB=80, CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let db, me, code=null, meta=null, members={}, subs=[], wasIn=false, loaded=false, chatKeys=[];
 let myCh='', stream=null, micOn=true, deaf=false, actx=null;
@@ -46,9 +49,10 @@ window.createServer=async()=>{
     try{ await set(ref(db,`servers/${c}/meta`),{owner:me,name:n.slice(0,24),created:serverTimestamp()}); await joinServer(c); return; }catch(e){ console.error(e); } }
   err('حصلت مشكلة... جرب تاني 🙏');
 };
-window.joinServer=async(cIn)=>{
+window.joinServer=async(cIn,peek)=>{
   err(''); const c=String(cIn||$('codeIn').value).trim().toUpperCase();
   if(!/^[A-Z0-9]{6}$/.test(c)){ err('الكود 6 حروف وأرقام بالإنجليزي'); return; }
+  if(peek===true){ if(!await ready) return; enter(c,c===PUB?'🌍 الرومات العامة':'سيرفر'); return; }
   if(!PLAYER){ openPicker(); return; }
   if(c===PUB&&!store.get('hgPubOk',false)){
     if(!confirm('القنوات العامة فيها ناس متعرفهمش:\n• لازم يكون سنك 13 سنة أو أكتر.\n• ممنوع الشتيمة والكلام القليل الأدب.\n• متديش لحد اسمك الحقيقي أو رقمك أو عنوانك أو صورك.\n• لو حد ضايقك دوس على اسمه واكتمه عندي، أو اخرج على طول.\n\nموافق على القواعد دي؟')) return;
@@ -71,13 +75,13 @@ function enter(c,n){
   code=c; wasIn=false; loaded=false; chatKeys=[]; remember(c,n); CH=c===PUB?CH_PUB:CH_PRIV; lastSend=0;
   try{ history.replaceState(null,'','?s='+c); }catch(e){}
   $('home').style.display='none'; $('srv').style.display='block'; $('msgs').innerHTML=''; $('codeShow').textContent=c;
-  $('meAv').innerHTML=avatar(PLAYER.c); $('meName').textContent=PLAYER.name;
+  if(PLAYER){ $('meAv').innerHTML=avatar(PLAYER.c); $('meName').textContent=PLAYER.name; }
   if(PLAY0){ const g=PLAY0; PLAY0=''; $('playHint').style.display='none'; setTimeout(()=>{ tab('play'); playGame(g); },0); }
   if(c===PUB){ meta={name:n,owner:''}; $('srvTitle').textContent=n; $('ownerBox').style.display='none'; }
   else subs.push(onValue(ref(db,`servers/${c}/meta`),s=>{ const v=s.val(); if(!v){ if(code) bye('صاحب السيرفر مسحه 🗑️',true); return; } meta=v; $('srvTitle').textContent=v.name; $('ownerBox').style.display=isOwner()?'block':'none'; render(); }));
   subs.push(onValue(ref(db,`servers/${c}/members`),s=>{
     const old=members; members=s.val()||{};
-    if(members[me]) wasIn=true; else if(wasIn){ const c=code; get(ref(db,`servers/${c}/ban/${me}`)).then(b=>{ if(b.exists()){ forget(c); renderMine(); err('صاحب السيرفر حظرك 🚫'); } }).catch(()=>{}); bye('صاحب السيرفر طلّعك 🚪'); return; }
+    if(members[me]) wasIn=true; else if(wasIn&&SIDE){ wasIn=false; } else if(wasIn){ const c=code; get(ref(db,`servers/${c}/ban/${me}`)).then(b=>{ if(b.exists()){ forget(c); renderMine(); err('صاحب السيرفر حظرك 🚫'); } }).catch(()=>{}); bye('صاحب السيرفر طلّعك 🚪'); return; }
     if(loaded){ for(const id in members) if(!old[id]&&id!==me) sysMsg(`👋 ${clean(members[id].name)} دخل`);
       for(const id in old) if(!members[id]&&id!==me) sysMsg(`🚶 ${clean(old[id].name)} خرج`);
       for(const id in members){ const a=old[id], b=members[id]; if(id!==me&&a&&b&&b.ch&&a.ch!==b.ch&&b.ch===myCh) sfx('ok'); } }
@@ -85,7 +89,8 @@ function enter(c,n){
   }));
   subs.push(onChildAdded(ref(db,`servers/${c}/sig/${me}`),onSig));
   subs.push(onChildAdded(ref(db,`servers/${c}/chat`),onChat));
-  sfx('win'); say(c===PUB?'أهلاً يا {n} في القنوات العامة 🌍 خليك محترم، ولو حد ضايقك اكتمه من على اسمه':'أهلاً يا {n} في السيرفر! 🎧 دوس على أي قناة صوت عشان تدخلها');
+  render();
+  if(!SIDE){ sfx('win'); say(c===PUB?'أهلاً يا {n} في القنوات العامة 🌍 خليك محترم، ولو حد ضايقك اكتمه من على اسمه':'أهلاً يا {n} في السيرفر! 🎧 دوس على أي قناة صوت عشان تدخلها'); }
 }
 const isOwner=()=>meta&&meta.owner===me;
 function cleanup(){
@@ -180,18 +185,29 @@ window.sendMsg=()=>{ const t=$('msgIn').value.trim().slice(0,200); if(!t||!code)
 /* ===== القنوات والصوت ===== */
 window.joinChannel=async id=>{
   if(!code||myCh===id) return; const c=CH.find(x=>x.id===id); if(!c) return;
+  if(!members[me]){
+    if(!PLAYER){ try{ PLAYER=JSON.parse(sessionStorage.getItem('player')||'null'); }catch(e){} }
+    if(!PLAYER){ try{ (SIDE?parent.openPicker:openPicker)(); }catch(e){ openPicker(); } toast('اختار شخصيتك الأول 🐒'); return; }
+    if(code===PUB&&!store.get('hgPubOk',false)){
+      if(!confirm('الرومات العامة فيها ناس متعرفهمش:\n• لازم يكون سنك 13 سنة أو أكتر.\n• ممنوع الشتيمة والكلام القليل الأدب.\n• متديش لحد اسمك الحقيقي أو رقمك أو عنوانك أو صورك.\n• لو حد ضايقك دوس على اسمه واكتمه عندي، أو اخرج على طول.\n\nموافق على القواعد دي؟')) return;
+      store.set('hgPubOk',true); }
+    if(code===PUB&&Object.keys(members).length>=MAXPUB){ toast('الرومات مليانة دلوقتي 😅'); return; }
+    const mr=ref(db,`servers/${code}/members/${me}`);
+    try{ await set(mr,{name:PLAYER.name,c:PLAYER.c,ch:'',mic:true,deaf:false,g:'',at:serverTimestamp()}); onDisconnect(mr).remove(); }catch(e){ console.error(e); toast('مقدرتش أدخل 🙏'); return; }
+    $('meAv').innerHTML=avatar(PLAYER.c); $('meName').textContent=PLAYER.name;
+  }
   const n=Object.entries(members).filter(([k,m])=>m.ch===id&&k!==me).length;
   if(n>=c.cap){ toast('القناة دي مليانة 😅 جرب قناة تانية'); return; }
   if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx&&actx.state==='suspended') actx.resume().catch(()=>{});
   if(!stream){ try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); stream.getAudioTracks().forEach(t=>t.enabled=micOn&&!deaf); meter(me,stream); }
     catch(e){ stream=null; micOn=false; toast('المايك مش شغال 🎤 هتسمع بس، ولو عايز تتكلم اسمح للمتصفح بالمايك'); } }
   Object.keys(pcs).forEach(hang); await remove(ref(db,`servers/${code}/sig/${me}`)).catch(()=>{});
-  myCh=id; sfx('ok');
+  myCh=id; sfx('ok'); tellParent();
   await update(ref(db,`servers/${code}/members/${me}`),{ch:id,mic:!!stream&&micOn,deaf,at:serverTimestamp()}).catch(e=>console.error(e));
   render(); syncVoice();
 };
-window.leaveChannel=async()=>{ if(!myCh) return; stopVoice(); sfx('click'); if(code) await update(ref(db,`servers/${code}/members/${me}`),{ch:''}).catch(()=>{}); render(); };
-function stopVoice(){ Object.keys(pcs).forEach(hang); if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } delete meters[me]; myCh=''; if(!micOn&&!deaf) micOn=true; }
+window.leaveChannel=async()=>{ if(!myCh) return; stopVoice(); sfx('click'); if(code){ if(SIDE) await remove(ref(db,`servers/${code}/members/${me}`)).catch(()=>{}); else await update(ref(db,`servers/${code}/members/${me}`),{ch:''}).catch(()=>{}); } render(); };
+function stopVoice(){ Object.keys(pcs).forEach(hang); if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } delete meters[me]; myCh=''; if(!micOn&&!deaf) micOn=true; tellParent(); }
 window.toggleMic=()=>{ if(deaf){ toggleDeaf(); return; } if(myCh&&!stream){ toast('المتصفح مش سامح بالمايك 🎤'); return; }
   micOn=!micOn; if(stream) stream.getAudioTracks().forEach(t=>t.enabled=micOn); sfx('click'); pushState(); };
 window.toggleDeaf=()=>{ deaf=!deaf; if(stream) stream.getAudioTracks().forEach(t=>t.enabled=micOn&&!deaf); applyAudio(); sfx('click'); pushState(); };
@@ -245,6 +261,7 @@ setInterval(()=>{
 
 /* ===== لو داخل من لينك ===== */
 const S0=new URLSearchParams(location.search).get('s');
+if(SIDE){ (async()=>{ if(await ready) joinServer(PUB,true); })(); }
 let PLAY0=new URLSearchParams(location.search).get('play')||''; if(!GAMES.some(g=>g[0]===PLAY0)) PLAY0='';
 renderMine();
 if(PLAY0){ const b=$('playHint'); if(b){ b.innerHTML=`🎮 هتلعب <b>${gameName(PLAY0)}</b> هنا والصوت شغال جنبك. ادخل سيرفر شلتك أو القنوات العامة 👇`; b.style.display='block'; } }
