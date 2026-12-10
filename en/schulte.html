@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Grid (Schulte Table) Focus Training | Games World</title>
+<link rel="alternate" hreflang="ar" href="../schulte.html">
+<link rel="alternate" hreflang="en" href="schulte.html">
+<meta name="description" content="Play Number Grid online for free: tap the numbers in order from 1 upward as fast as you can. A classic drill for focus and speed reading.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔢 Number Grid</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bgd" id="board"></div>
+  <button class="btn" onclick="newGame()">Restart</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The numbers are mixed up in the grid.</li>
+      <li>Tap them in order: 1, 2, 3... up to the last.</li>
+      <li>The clock starts at your first tap. Lowest time wins.</li>
+      <li>A wrong tap adds one second.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Number Grid: an attention drill</h2>
+    <p>The Schulte table is a well-known drill for peripheral vision and speed reading.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Look at the center and try to see the edges without moving your eyes much.<br><b>2.</b> Spot the next number while you tap.</p>
+    <h3>Why play</h3>
+    <p>It builds focus and peripheral vision.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+let n=5,nums,nxt,t0,pen,over,tick;
+const K=()=>'schulteBest'+n;
+window.setSize=s=>{ n=s; newGame(); };
+function newGame(){ clearInterval(tick); nums=shuffle([...Array(n*n).keys()].map(i=>i+1)); nxt=1; t0=0; pen=0; over=false; hideShare(); $('sz').innerHTML=[3,4,5,6].map(s=>`<button class="opt${s===n?' sel':''}" onclick="setSize(${s})">${s}×${s}</button>`).join(''); showBest(K(),true); draw(); msg(LG('دوس على 1 عشان تبدأ','Tap 1 to start')); }
+window.newGame=newGame;
+function draw(){ const b=$('board'); b.style.gridTemplateColumns=`repeat(${n},1fr)`; b.innerHTML=nums.map((v,k)=>`<div class="t${v<nxt?' ok':' w'}" onclick="tap(${v})">${v}</div>`).join(''); }
+const el=()=>((performance.now()-t0)/1000+pen);
+window.tap=v=>{ if(over) return; if(v!==nxt){ if(t0){ pen+=1; sfx('bad'); } return; } if(v===1){ t0=performance.now(); tick=setInterval(()=>msg(el().toFixed(1)+'s'),100); } nxt++; sfx('click'); draw();
+  if(nxt>n*n){ over=true; clearInterval(tick); const s=Math.round(el()*10)/10; msg(LG(`🎉 خلصت في ${s} ثانية`,`🎉 Done in ${s}s`)); finish(K(),s,'ثانية','s',`خلصت جدول الأرقام ${n}×${n} في ${s} ثانية 🔢`,`I cleared a ${n}×${n} Number Grid in ${s}s 🔢`,true); } };
+newGame();
+welcome(bestOf('schulteBest5',0),LG(`أسرع وقت ليك ${bestOf('schulteBest5','-')} ثانية`,`Your best is ${bestOf('schulteBest5','-')}s`),LG('ركّز يا {n} 🔢','Focus, {n} 🔢'));
+
+</script>
+</body>
+</html>

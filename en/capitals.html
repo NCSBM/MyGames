@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Capitals Quiz Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../capitals.html">
+<link rel="alternate" hreflang="en" href="capitals.html">
+<meta name="description" content="Play the Capitals Quiz online for free: pick each country’s capital from 4 choices. 10 questions on countries around the world.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏛️ Capitals Quiz</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bigq" id="q" style="letter-spacing:0;direction:inherit"></div>
+  <div class="cdo" id="opts"></div>
+  <button class="btn" id="go" onclick="newGame()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>A country appears; pick its capital from 4 choices.</li>
+      <li>10 questions, one point per correct answer.</li>
+      <li>If you miss, we show the right answer so you learn it.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Capitals: fun geography</h2>
+    <p>Knowing capitals is basic general knowledge and helps you follow world news.</p>
+    <h3>Did you know</h3>
+    <p><b>1.</b> Australia’s capital is Canberra, not Sydney.<br><b>2.</b> Canada’s capital is Ottawa, not Toronto.<br><b>3.</b> Turkey’s capital is Ankara, not Istanbul.</p>
+    <h3>Why play</h3>
+    <p>It builds general knowledge and memory.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const CAPS=[["مصر", "Egypt", "القاهرة", "Cairo"], ["السعودية", "Saudi Arabia", "الرياض", "Riyadh"], ["الإمارات", "UAE", "أبوظبي", "Abu Dhabi"], ["الكويت", "Kuwait", "مدينة الكويت", "Kuwait City"], ["قطر", "Qatar", "الدوحة", "Doha"], ["البحرين", "Bahrain", "المنامة", "Manama"], ["عُمان", "Oman", "مسقط", "Muscat"], ["اليمن", "Yemen", "صنعاء", "Sanaa"], ["الأردن", "Jordan", "عمّان", "Amman"], ["لبنان", "Lebanon", "بيروت", "Beirut"], ["سوريا", "Syria", "دمشق", "Damascus"], ["العراق", "Iraq", "بغداد", "Baghdad"], ["ليبيا", "Libya", "طرابلس", "Tripoli"], ["تونس", "Tunisia", "تونس", "Tunis"], ["الجزائر", "Algeria", "الجزائر", "Algiers"], ["المغرب", "Morocco", "الرباط", "Rabat"], ["السودان", "Sudan", "الخرطوم", "Khartoum"], ["موريتانيا", "Mauritania", "نواكشوط", "Nouakchott"], ["تركيا", "Turkey", "أنقرة", "Ankara"], ["إيران", "Iran", "طهران", "Tehran"], ["باكستان", "Pakistan", "إسلام آباد", "Islamabad"], ["الهند", "India", "نيودلهي", "New Delhi"], ["الصين", "China", "بكين", "Beijing"], ["اليابان", "Japan", "طوكيو", "Tokyo"], ["كوريا الجنوبية", "South Korea", "سول", "Seoul"], ["إندونيسيا", "Indonesia", "جاكرتا", "Jakarta"], ["ماليزيا", "Malaysia", "كوالالمبور", "Kuala Lumpur"], ["تايلاند", "Thailand", "بانكوك", "Bangkok"], ["فيتنام", "Vietnam", "هانوي", "Hanoi"], ["الفلبين", "Philippines", "مانيلا", "Manila"], ["روسيا", "Russia", "موسكو", "Moscow"], ["بريطانيا", "United Kingdom", "لندن", "London"], ["فرنسا", "France", "باريس", "Paris"], ["ألمانيا", "Germany", "برلين", "Berlin"], ["إيطاليا", "Italy", "روما", "Rome"], ["إسبانيا", "Spain", "مدريد", "Madrid"], ["البرتغال", "Portugal", "لشبونة", "Lisbon"], ["هولندا", "Netherlands", "أمستردام", "Amsterdam"], ["بلجيكا", "Belgium", "بروكسل", "Brussels"], ["سويسرا", "Switzerland", "برن", "Bern"], ["النمسا", "Austria", "فيينا", "Vienna"], ["السويد", "Sweden", "ستوكهولم", "Stockholm"], ["النرويج", "Norway", "أوسلو", "Oslo"], ["الدنمارك", "Denmark", "كوبنهاغن", "Copenhagen"], ["فنلندا", "Finland", "هلسنكي", "Helsinki"], ["أيرلندا", "Ireland", "دبلن", "Dublin"], ["اليونان", "Greece", "أثينا", "Athens"], ["بولندا", "Poland", "وارسو", "Warsaw"], ["أمريكا", "United States", "واشنطن", "Washington, D.C."], ["كندا", "Canada", "أوتاوا", "Ottawa"], ["المكسيك", "Mexico", "مكسيكو سيتي", "Mexico City"], ["البرازيل", "Brazil", "برازيليا", "Brasília"], ["الأرجنتين", "Argentina", "بوينس آيرس", "Buenos Aires"], ["تشيلي", "Chile", "سانتياغو", "Santiago"], ["كولومبيا", "Colombia", "بوغوتا", "Bogotá"], ["بيرو", "Peru", "ليما", "Lima"], ["نيجيريا", "Nigeria", "أبوجا", "Abuja"], ["كينيا", "Kenya", "نيروبي", "Nairobi"], ["إثيوبيا", "Ethiopia", "أديس أبابا", "Addis Ababa"], ["السنغال", "Senegal", "داكار", "Dakar"], ["غانا", "Ghana", "أكرا", "Accra"], ["أستراليا", "Australia", "كانبرا", "Canberra"], ["نيوزيلندا", "New Zealand", "ويلينغتون", "Wellington"]];
+const K='capitalsBest'; let qs,rnd,score,ans,busy;
+const nm=c=>EN?c[1]:c[0], cap=c=>EN?c[3]:c[2];
+window.newGame=()=>{ qs=shuffle(CAPS.slice()).slice(0,10); rnd=0; score=0; hideShare(); $('go').style.display='none'; showBest(K); next(); };
+function next(){ if(rnd>=10){ $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); $('opts').innerHTML=''; $('q').textContent=''; msg(LG(`خلصت! ${score} من 10`,`Done! ${score} of 10`)); finish(K,score,'من 10','of 10',`عرفت ${score} عواصم من 10 🏛️ تقدر تعدّيني؟`,`I got ${score}/10 in the Capitals Quiz 🏛️ Can you beat me?`); return; }
+  const c=qs[rnd++]; ans=cap(c); $('q').textContent=LG(`عاصمة ${nm(c)}؟`,`Capital of ${nm(c)}?`); const o=new Set([ans]); while(o.size<4) o.add(cap(pick(CAPS)));
+  $('opts').innerHTML=shuffle([...o]).map(v=>`<button class="btn alt" onclick="pickC(this)">${esc(v)}</button>`).join(''); msg(LG(`سؤال ${rnd} من 10`,`Question ${rnd} of 10`)); busy=false; }
+window.pickC=b=>{ if(busy) return; busy=true; const v=b.textContent; if(v===ans){ score++; sfx('ok'); msg(LG('صح! ✅','Correct! ✅')); } else { sfx('bad'); msg(LG(`غلط، الإجابة: ${ans}`,`Wrong, it’s ${ans}`)); } setTimeout(next,1100); };
+showBest(K); msg(LG('دوس ابدأ','Press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)} من 10`,`Your best is ${bestOf(K,0)}/10`),LG('بتعرف العواصم يا {n}؟ 🏛️','Know your capitals, {n}? 🏛️'));
+
+</script>
+</body>
+</html>

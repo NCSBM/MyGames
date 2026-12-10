@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emoji Equations Puzzle Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../emojieq.html">
+<link rel="alternate" hreflang="en" href="emojieq.html">
+<meta name="description" content="Play Emoji Equations online for free: every emoji stands for a number, work them out from the equations and solve the last one.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🍎 Emoji Equations</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="eqs" id="q"></div>
+  <div class="cdo" id="opts"></div>
+  <button class="btn" id="go" onclick="newGame()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each emoji stands for a number.</li>
+      <li>Use the equations above to find every value.</li>
+      <li>Pick the answer to the last equation. 10 questions.</li>
+      <li>Careful: multiply before you add!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Emoji Equations: algebra in pictures</h2>
+    <p>These puzzles are popular on social media and are really simple algebra in disguise.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Start with the line that repeats a single emoji.<br><b>2.</b> Substitute that value into the next line.<br><b>3.</b> Multiplication comes before addition.</p>
+    <h3>Why play</h3>
+    <p>It builds algebraic thinking.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='emojieqBest', SETS=[['🍎','🍌','🍇'],['🐱','🐶','🐭'],['⭐','🌙','☀️'],['🚗','🚲','✈️'],['⚽','🏀','🎾'],['🍩','🍪','🧁']]; let rnd,score,ans,busy;
+function make(){ const [A,B,C]=pick(SETS); const a=2+Math.floor(Math.random()*(rnd<4?6:9)), b=1+Math.floor(Math.random()*(rnd<4?6:9)), c=1+Math.floor(Math.random()*6);
+  const L=[`${A} + ${A} + ${A} = ${3*a}`,`${A} + ${B} + ${B} = ${a+2*b}`,`${B} + ${C} + ${C} = ${b+2*c}`]; let q,v; const t=Math.floor(Math.random()*(rnd<4?2:4));
+  if(t===0){ q=`${A} + ${B} + ${C} = ?`; v=a+b+c; } else if(t===1){ q=`${A} + ${B} × ${C} = ?`; v=a+b*c; } else if(t===2){ q=`${A} × ${B} − ${C} = ?`; v=a*b-c; } else { q=`${C} + ${C} × ${A} + ${B} = ?`; v=c+c*a+b; }
+  return {lines:L.concat([q]),v}; }
+function next(){ if(rnd>=10){ $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); $('opts').innerHTML=''; $('q').innerHTML=''; msg(LG(`خلصت! ${score} من 10`,`Done! ${score} of 10`)); finish(K,score,'من 10','of 10',`حليت ${score} من 10 معادلات إيموجي 🍎`,`I solved ${score}/10 Emoji Equations 🍎`); return; }
+  rnd++; const p=make(); ans=p.v; $('q').innerHTML=p.lines.join('<br>'); const o=new Set([ans]); while(o.size<4){ const d=pick([1,2,3,-1,-2,-3,5,-5,10]); o.add(ans+d); }
+  $('opts').innerHTML=shuffle([...o]).map(v=>`<button class="btn alt" onclick="pickN(${v})">${v}</button>`).join(''); msg(LG(`سؤال ${rnd} من 10`,`Question ${rnd} of 10`)); busy=false; }
+window.newGame=()=>{ rnd=0; score=0; hideShare(); $('go').style.display='none'; showBest(K); next(); };
+window.pickN=v=>{ if(busy) return; busy=true; if(v===ans){ score++; sfx('ok'); msg(LG('صح! ✅','Correct! ✅')); } else { sfx('bad'); msg(LG(`غلط، الإجابة ${ans}`,`Wrong, it was ${ans}`)); } setTimeout(next,1100); };
+showBest(K); msg(LG('دوس ابدأ','Press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)} من 10`,`Your best is ${bestOf(K,0)}/10`),LG('حل الإيموجي يا {n} 🍎','Crack the emojis, {n} 🍎'));
+
+</script>
+</body>
+</html>

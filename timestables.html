@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحدي جدول الضرب أونلاين للأطفال | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="timestables.html">
+<link rel="alternate" hreflang="en" href="en/timestables.html">
+<meta name="description" content="العب تحدي جدول الضرب أونلاين ببلاش: اختار جدول أو "مخلوط" وجاوب أكبر عدد من المسائل في دقيقة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>✖️ تحدي جدول الضرب</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="tmb"><i id="tbar"></i></div>
+  <div class="bigq" id="q"></div>
+  <div class="ttin" id="inp"></div>
+  <div class="ttp" id="pad"></div>
+  <button class="btn" id="go" onclick="newGame()">ابدأ</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اختار جدول (من 2 لـ 12) أو مخلوط.</li>
+      <li>اكتب الناتج بالأزرار أو الكيبورد ودوس ✓.</li>
+      <li>عندك 60 ثانية. كل إجابة صح بنقطة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>جدول الضرب: أساس الحساب</h2>
+    <p>حفظ جدول الضرب بيسهّل كل الرياضيات بعد كده، والتحدي بيخلي الحفظ لعبة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> جدول 9: الرقمين مجموعهم 9 (9×4=36).<br><b>2.</b> جدول 5: بيخلص بـ 0 أو 5.<br><b>3.</b> 6×8 = 48 (ست في تمانية تمانية وأربعين).</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتثبّت جدول الضرب بسرعة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='ttBest'; let tbl=0,a,b,inp='',score,on=false,tLeft,tInt;
+function sz(){ $('sz').innerHTML=[0,2,3,4,5,6,7,8,9,10,11,12].map(v=>`<button class="opt${v===tbl?' sel':''}" onclick="setT(${v})">${v||LG('مخلوط','Mixed')}</button>`).join(''); }
+window.setT=v=>{ if(on) return; tbl=v; sz(); };
+function q(){ a=tbl||2+Math.floor(Math.random()*11); b=1+Math.floor(Math.random()*12); if(Math.random()<.5&&!tbl) [a,b]=[b,a]; $('q').textContent=`${a} × ${b} = ?`; inp=''; $('inp').textContent=''; }
+window.newGame=()=>{ score=0; on=true; hideShare(); $('go').style.display='none'; showBest(K); msg(''); q(); tLeft=60; clearInterval(tInt); tInt=setInterval(()=>{ tLeft-=.1; $('tbar').style.width=Math.max(0,tLeft/60*100)+'%'; if(tLeft<=0) end(); },100); };
+function end(){ on=false; clearInterval(tInt); $('q').textContent=''; $('inp').textContent=''; $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); msg(LG(`خلص الوقت! ${score} إجابة صح`,`Time’s up! ${score} correct`)); finish(K,score,'إجابة صح','correct',`جاوبت ${score} مسألة ضرب في دقيقة ✖️ تقدر تعدّيني؟`,`I answered ${score} times-table sums in a minute ✖️ Can you beat me?`); }
+window.key_=k=>{ if(!on) return; if(k==='⌫') inp=inp.slice(0,-1); else if(k==='✓'){ if(!inp) return; if(+inp===a*b){ score++; sfx('ok'); msg(LG(`صح! ${score}`,`Right! ${score}`)); } else { sfx('bad'); msg(LG(`غلط: ${a}×${b}=${a*b}`,`Wrong: ${a}×${b}=${a*b}`)); } q(); return; } else if(inp.length<3) inp+=k; $('inp').textContent=inp;
+  if(inp.length===String(a*b).length&&+inp===a*b){ score++; sfx('ok'); msg(LG(`صح! ${score}`,`Right! ${score}`)); q(); } };
+$('pad').innerHTML=['7','8','9','4','5','6','1','2','3','⌫','0','✓'].map(k=>`<button class="${k==='✓'?'ok':''}" onclick="key_('${k}')">${k}</button>`).join('');
+addEventListener('keydown',e=>{ if(/^[0-9]$/.test(e.key)) key_(e.key); else if(e.key==='Backspace') key_('⌫'); else if(e.key==='Enter') key_('✓'); });
+sz(); showBest(K); msg(LG('اختار جدول ودوس ابدأ','Pick a table and press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('جدول الضرب يا {n}؟ ✖️','Times tables, {n}? ✖️'));
+
+</script>
+</body>
+</html>

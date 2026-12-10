@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chain Math: Mental Arithmetic Game | Games World</title>
+<link rel="alternate" hreflang="ar" href="../chainmath.html">
+<link rel="alternate" hreflang="en" href="chainmath.html">
+<meta name="description" content="Play Chain Math online for free: a number, then operations appear one by one. Keep the total in your head and pick the final result.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>➕ Chain Math</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bigq" id="q"></div>
+  <div class="cdo" id="opts"></div>
+  <button class="btn" id="go" onclick="newGame()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>A starting number appears, then operations one at a time (+ − ×).</li>
+      <li>Work it out in your head, no paper.</li>
+      <li>At the end pick the final result from 4 choices.</li>
+      <li>10 rounds, each with more operations.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Chain Math: memory and arithmetic</h2>
+    <p>This drill exercises working memory and mental arithmetic together.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Say the running total to yourself after each step.<br><b>2.</b> Don’t try to remember every step, just the total.</p>
+    <h3>Why play</h3>
+    <p>It builds working memory and arithmetic.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='chainmathBest'; let rnd,score,ans,busy=true;
+function next(){ if(rnd>=10){ $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); $('opts').innerHTML=''; $('q').textContent=''; msg(LG(`خلصت! ${score} من 10`,`Done! ${score} of 10`)); finish(K,score,'من 10','of 10',`جبت ${score} من 10 في الحساب المتسلسل ➕`,`I got ${score}/10 in Chain Math ➕`); return; }
+  rnd++; busy=true; $('opts').innerHTML=''; let v=2+Math.floor(Math.random()*9); const steps=[String(v)]; const n=2+Math.ceil(rnd/2);
+  for(let i=0;i<n;i++){ const r=Math.random(); if(r<.4){ const d=1+Math.floor(Math.random()*9); v+=d; steps.push('+'+d); } else if(r<.75&&v>3){ const d=1+Math.floor(Math.random()*Math.min(9,v-1)); v-=d; steps.push('−'+d); } else if(v<=20){ const d=2+Math.floor(Math.random()*2); v*=d; steps.push('×'+d); } else { const d=1+Math.floor(Math.random()*9); v+=d; steps.push('+'+d); } }
+  ans=v; msg(LG(`جولة ${rnd} من 10: ركّز...`,`Round ${rnd} of 10: focus...`)); let i=0; const sp=Math.max(650,1100-rnd*40);
+  const tk=setInterval(()=>{ if(i<steps.length){ $('q').textContent=steps[i]; sfx('click'); i++; } else { clearInterval(tk); $('q').textContent='= ?'; const o=new Set([ans]); while(o.size<4){ const d=pick([1,2,3,-1,-2,-3,10,-10]); if(ans+d>=0) o.add(ans+d); }
+    $('opts').innerHTML=shuffle([...o]).map(x0=>`<button class="btn alt" onclick="pickN(${x0})">${x0}</button>`).join(''); busy=false; msg(LG('الناتج كام؟','What’s the result?')); } },sp); }
+window.newGame=()=>{ rnd=0; score=0; hideShare(); $('go').style.display='none'; showBest(K); next(); };
+window.pickN=v=>{ if(busy) return; busy=true; if(v===ans){ score++; sfx('ok'); msg(LG('صح! ✅','Correct! ✅')); } else { sfx('bad'); msg(LG(`غلط، الناتج ${ans}`,`Wrong, it was ${ans}`)); } setTimeout(next,1100); };
+showBest(K); msg(LG('دوس ابدأ','Press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)} من 10`,`Your best is ${bestOf(K,0)}/10`),LG('احسب في دماغك يا {n} ➕','Do it in your head, {n} ➕'));
+
+</script>
+</body>
+</html>

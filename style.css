@@ -1006,3 +1006,20 @@ body.voice-lock .vlock-note{display:block}
 .m10{gap:3px}.m10 .c{background:#334155;color:#f8fafc;font-size:min(6vw,24px)}.m10 .c.on{background:#f59e0b;color:#0f172a}
 .m10sum{text-align:center;font-size:1.2rem;margin:4px}
 .tmb{height:8px;background:#334155;border-radius:4px;overflow:hidden;width:min(90vw,380px);margin:6px auto;max-width:100%}.tmb i{display:block;height:100%;background:#22c55e;width:100%;transition:width .1s linear}
+
+/* g:timestables */
+.tmb{height:8px;background:#334155;border-radius:4px;overflow:hidden;width:min(90vw,380px);margin:6px auto;max-width:100%}.tmb i{display:block;height:100%;background:#22c55e;width:100%;transition:width .1s linear}
+.ttp{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:8px 0}.ttp button{height:52px;font-size:22px;font-weight:800;border-radius:10px;border:0;background:#334155;color:#fff;cursor:pointer}.ttp button.ok{background:#16a34a}
+.ttin{font-size:min(10vw,40px);font-weight:900;text-align:center;min-height:1.3em;color:#facc15;direction:ltr}
+
+/* g:emojieq */
+.eqs{text-align:center;font-size:min(7vw,28px);line-height:1.7;direction:ltr;margin:8px 0}
+
+/* g:arrows */
+.arw{font-size:min(13vw,56px);text-align:center;letter-spacing:4px;direction:ltr;margin:14px 0;min-height:1.3em}.arb{display:flex;justify-content:center;gap:16px}.arb button{font-size:34px;width:110px;height:70px}
+
+/* g:quicktap */
+.qtb{display:block;margin:14px auto;width:200px;height:200px;border-radius:50%;font-size:30px;font-weight:900;border:0;color:#fff;background:radial-gradient(circle at 35% 30%,#f472b6,#be185d);cursor:pointer;box-shadow:0 8px 0 #831843;touch-action:manipulation;user-select:none}.qtb:active{transform:translateY(5px);box-shadow:0 3px 0 #831843}
+
+/* g:mathpyr */
+.mpy{display:flex;flex-direction:column;align-items:center;gap:4px;margin:10px 0;direction:ltr}.mpy div{display:flex;gap:4px}.mpy span{width:min(15vw,60px);height:46px;border-radius:8px;background:#e2e8f0;color:#0f172a;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(5vw,20px);cursor:pointer}.mpy span.g{background:#94a3b8;cursor:default}.mpy span.s{outline:3px solid #f59e0b}.mpy span.ok{background:#bbf7d0}.mpy span.bad{color:#dc2626}
