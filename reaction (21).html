@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reaction Time Test | Games World</title>
+<link rel="alternate" hreflang="ar" href="../reaction.html">
+<link rel="alternate" hreflang="en" href="reaction.html">
+<meta name="description" content="Test your reaction time online: wait for the box to turn green and tap as fast as you can. See your time in milliseconds and your average of the last 5 tries.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Reaction Time Test</h1>
+  <div class="status">Last try: <b id="last">-</b> &nbsp;|&nbsp; Best time: <b id="best">-</b></div>
+  <div class="stats">Average of last 5: <b id="avg">-</b></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="react" id="box">Tap here to start</div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap the box to start, and it will turn <b>red</b>.</li>
+      <li>Wait until it turns <b>green</b>, which happens at a random moment.</li>
+      <li>As soon as it turns green, tap as fast as you can and you’ll see your time in milliseconds.</li>
+      <li>If you tap while it’s still red, the try doesn’t count.</li>
+      <li>Your best time and the average of your last 5 tries are saved.</li>
+      <li>Most people get around 200 to 300 milliseconds. What will you get?</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Reaction time: are you faster than average?</h2>
+    <p>Reaction time is the time from when your eyes see something until your hand moves. The signal travels from the eye to the brain, the brain decides, then sends an order to the muscles. All of this happens in less than a quarter of a second.</p>
+    <h3>Normal numbers</h3>
+    <p>Most people react to visual signals in about 200 to 250 milliseconds. Under 200 means you’re faster than many people, and under 150 is very fast. The number varies with age, focus and the device you use.</p>
+    <h3>How to improve</h3>
+    <p><b>1.</b> Sleep well. Lack of sleep is one of the biggest things that slows reactions.<br><b>2.</b> Focus only on the screen and remove distractions.<br><b>3.</b> Keep your finger ready and relaxed above the button without pressing.<br><b>4.</b> Don’t try to guess when the color will change, because tapping early ruins the try.<br><b>5.</b> Practice a little every day; reactions improve with training.</p>
+    <h3>Why do reactions matter?</h3>
+    <p>Reaction speed matters in sports, driving and many games. This is an easy way to measure yourself and track your progress.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const box=$('box');
+let state='idle', t0=0, timer=null;
+let best=store.get('bestReaction',0), last5=store.get('reactLast',[]);
+const EARLY=['Too early! Patience pays off 😅','Too soon! It wasn’t green yet 🙈','Not like that! Wait for green 😤'];
+
+function upd(){
+  $('best').textContent=best?best+' ms':'-';
+  $('avg').textContent=last5.length?Math.round(last5.reduce((a,b)=>a+b,0)/last5.length)+' ms':'-';
+}
+function set(bg,text){ box.style.background=bg; box.textContent=text; }
+box.addEventListener('pointerdown',()=>{
+  if(state==='wait'){
+    clearTimeout(timer); state='early';
+    set('#b45309','Tap to try again'); say(pick(EARLY));
+    sfx('lose');
+  } else if(state==='go'){
+    const ms=Math.round(performance.now()-t0); state='result';
+    $('last').textContent=ms+' ms';
+    last5.push(ms); if(last5.length>5) last5.shift(); store.set('reactLast',last5);
+    const r=judge(ms,best||null,false,'ms');
+    if(r.rec){ best=ms; store.set('bestReaction',best); }
+    say(r.msg); upd();
+    gameOver(r.rec?'win':'draw', `My reaction time is ${ms} ms ⚡ Can you be faster than me?`);
+    set('','⏱️ '+ms+' ms. Tap to try again');
+  } else {
+    state='wait'; say(''); set('#991b1b','Wait for green...');
+    timer=setTimeout(()=>{ state='go'; t0=performance.now(); set('#15803d','Tap now! ⚡'); }, 1500+Math.random()*2500);
+  }
+});
+upd();
+welcome(best,`Your best time ${best} ms`,'Got fast hands? Let’s see ⚡');
+</script>
+</body>
+</html>

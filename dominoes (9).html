@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dominoes | Games World</title>
+<link rel="alternate" hreflang="ar" href="../dominoes.html">
+<link rel="alternate" hreflang="en" href="dominoes.html">
+<meta name="description" content="Play Dominoes online against the computer: 28 tiles, draw from the boneyard, and the first to 101 points wins the match. No download, no sign-up.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🁡 Dominoes</h1>
+  <div class="stats" id="stats"></div>
+  <div class="dscore" id="score"></div>
+  <div class="status" id="cpuInfo"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="chain" id="chain"></div>
+  <div class="status" id="msg"></div>
+  <div class="ends" id="ends"></div>
+  <div class="hand" id="hand"></div>
+  <button class="btn alt" id="drawBtn" onclick="drawTile()">🂠 Draw from boneyard</button>
+  <button class="btn" onclick="newMatch()">New match</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each player gets 7 tiles, the rest go to the boneyard. Whoever has the highest double (like 6|6) starts.</li>
+      <li>Tap one of your tiles to play it. One of its numbers must match an end of the chain.</li>
+      <li>If a tile fits both ends, two buttons let you choose where to put it.</li>
+      <li>If none of your tiles fit, draw from the boneyard until one does. If the boneyard is empty, you pass.</li>
+      <li>A round ends when someone plays all their tiles and scores the total pips in the other hand. If play is blocked, the lower hand scores.</li>
+      <li>The first to reach <b>101 points</b> wins the match.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Dominoes: the game of family nights</h2>
+    <p>Dominoes is one of the most popular café and family games in the Arab world and beyond, played with family and friends on long evenings. A set has 28 tiles, each with two numbers from 0 to 6. Simple as it is, the game needs focus and counting the tiles already played.</p>
+    <h3>Tricks to beat the computer</h3>
+    <p><b>1.</b> Play heavy tiles (with many pips) early, so they don’t count against you if the round gets blocked.<br><b>2.</b> Keep a variety of numbers in your hand so you have options every turn.<br><b>3.</b> If the computer drew from the boneyard when an end showed a certain number, it doesn’t have that number. Try to block it with it.<br><b>4.</b> Doubles get stuck easily, so play them early.<br><b>5.</b> Count tiles: each number appears on only 7 tiles, so if 6 are out you know where the last one is.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Dominoes builds quick math, memory and planning, and it’s one of the best games to help kids love numbers.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const GOAL=101;
+let boneyard=[], me=[], cpu=[], chain=[], L=-1, R=-1, turn='me', pending=null, over=true, passes=0;
+let pts={me:0,cpu:0};
+let S=store.get('domStats',{w:0,l:0,mw:0,ml:0});
+const msg=t=>$('msg').textContent=t;
+const sum=h=>h.reduce((a,t)=>a+t[0]+t[1],0);
+function showStats(){
+  $('stats').innerHTML=`Rounds: won <b>${S.w}</b> lost <b>${S.l}</b> | Matches: won <b>${S.mw}</b> lost <b>${S.ml}</b>`;
+  $('score').innerHTML=`You <b>${pts.me}</b> — Computer <b>${pts.cpu}</b> <small>(The first to reach ${GOAL})</small>`;
+}
+const PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function half(n){ return '<span class="half">'+[...Array(9)].map((_,i)=>`<i${PIPS[n].includes(i)?' class="p"':''}></i>`).join('')+'</span>'; }
+function tileEl(t,cls){ const d=document.createElement('button'); d.type='button'; d.className='tile '+(cls||'')+(t[0]===t[1]?' dbl':''); d.innerHTML=half(t[0])+half(t[1]); d.setAttribute('aria-label',t[0]+' and '+t[1]); return d; }
+function newMatch(){ pts={me:0,cpu:0}; newRound(); }
+function newRound(){
+  const all=[]; for(let a=0;a<=6;a++) for(let b=a;b<=6;b++) all.push([a,b]);
+  shuffle(all); me=all.splice(0,7); cpu=all.splice(0,7); boneyard=all;
+  chain=[]; L=R=-1; pending=null; over=false; passes=0; hideShare();
+  
+  const hi=h=>Math.max(-1,...h.filter(t=>t[0]===t[1]).map(t=>t[0]));
+  const a=hi(me), b=hi(cpu);
+  turn = a>b ? 'me' : b>a ? 'cpu' : (sum(me)>=sum(cpu)?'me':'cpu');
+  draw();
+  if(turn==='cpu'){ msg('The computer starts...'); setTimeout(cpuPlay,900); }
+  else { msg('You start! Play any tile'); say('Come on, {n}, the dominoes are waiting 🁡'); }
+}
+function fitsEnds(t){ if(!chain.length) return ['any']; const o=[]; if(t[0]===L||t[1]===L) o.push('L'); if((t[0]===R||t[1]===R)&&!(o.includes('L')&&L===R)) o.push('R'); return o; }
+function put(t,side){
+  if(!chain.length){ chain.push(t); L=t[0]; R=t[1]; return; }
+  if(side==='L'){ const v=t[1]===L?[t[0],t[1]]:[t[1],t[0]]; chain.unshift(v); L=v[0]; }
+  else { const v=t[0]===R?[t[0],t[1]]:[t[1],t[0]]; chain.push(v); R=v[1]; }
+}
+function draw(){
+  showStats();
+  $('cpuInfo').textContent=`🤖 Computer has ${cpu.length} tiles | Boneyard: ${boneyard.length}`;
+  const ch=$('chain'); ch.innerHTML='';
+  if(!chain.length) ch.innerHTML='<span class="stats">The chain is empty</span>';
+  chain.forEach(t=>{ const e=tileEl(t,'flat'); e.disabled=true; ch.appendChild(e); });
+  const h=$('hand'); h.innerHTML='';
+  me.forEach((t,i)=>{
+    const ok=!over&&turn==='me'&&fitsEnds(t).length>0;
+    const e=tileEl(t,ok?'can':'');
+    e.onclick=()=>tapTile(i);
+    h.appendChild(e);
+  });
+  $('ends').innerHTML='';
+  if(pending!==null){
+    const t=me[pending];
+    [['L',L],['R',R]].forEach(([s,v])=>{
+      const b=document.createElement('button'); b.type='button'; b.className='btn alt sm';
+      b.textContent=`Place at ${v} (${s==='L'?'start':'end'})`; b.onclick=()=>playMe(pending,s);
+      $('ends').appendChild(b);
+    });
+  }
+  const can=me.some(t=>fitsEnds(t).length);
+  $('drawBtn').style.display=(!over&&turn==='me'&&!can)?'inline-block':'none';
+  $('drawBtn').textContent=boneyard.length?'🂠 Draw from boneyard':'⏭️ Pass';
+}
+function tapTile(i){
+  if(over||turn!=='me') return;
+  const o=fitsEnds(me[i]);
+  if(!o.length){ sfx('bad'); msg('That tile doesn’t fit either end'); return; }
+  if(o.length===2){ pending=i; sfx('click'); msg('Where to place it?'); draw(); return; }
+  playMe(i,o[0]==='any'?'R':o[0]);
+}
+function playMe(i,side){
+  const t=me.splice(i,1)[0]; pending=null; put(t,side); passes=0; sfx('ok');
+  if(!me.length){ endRound('me'); return; }
+  turn='cpu'; msg('Computer’s turn...'); draw(); setTimeout(cpuPlay,800);
+}
+function drawTile(){
+  if(over||turn!=='me') return;
+  if(boneyard.length){ me.push(boneyard.pop()); sfx('click'); msg('You drew a tile'); draw(); return; }
+  passes++; msg('You passed'); if(passes>=2){ endRound(null); return; }
+  turn='cpu'; draw(); setTimeout(cpuPlay,800);
+}
+function cpuPlay(){
+  if(over) return;
+  let opts=[];
+  while(true){
+    opts=cpu.map((t,i)=>[t,i,fitsEnds(t)]).filter(x=>x[2].length);
+    if(opts.length||!boneyard.length) break;
+    cpu.push(boneyard.pop());
+  }
+  if(!opts.length){
+    passes++; msg('🤖 The computer had no tile and passed');
+    if(passes>=2){ endRound(null); return; }
+    turn='me'; draw(); return;
+  }
+  
+  opts.sort((a,b)=>((b[0][0]===b[0][1])-(a[0][0]===a[0][1]))||((b[0][0]+b[0][1])-(a[0][0]+a[0][1])));
+  const [t,i,o]=opts[0]; cpu.splice(i,1);
+  put(t,o[0]==='any'?'R':o[Math.floor(Math.random()*o.length)]); passes=0; sfx('click');
+  if(!cpu.length){ endRound('cpu'); return; }
+  turn='me'; msg(`🤖 The computer played ${t[0]}|${t[1]}... your turn`); draw();
+}
+function endRound(winner){
+  over=true;
+  let w=winner, gain;
+  if(!w){ const a=sum(me), b=sum(cpu); w=a<b?'me':b<a?'cpu':null; }
+  if(!w){ msg('🤝 Play is blocked with equal points... the round is a draw'); say(pick(MSG.draw)); sfx('draw'); draw(); setTimeout(()=>{ if(over) newRound(); },2500); return; }
+  gain = w==='me' ? sum(cpu) : sum(me);
+  pts[w]+=gain;
+  if(w==='me') S.w++; else S.l++;
+  store.set('domStats',S);
+  msg(w==='me'?`🎉 You won the round and scored ${gain} points`:`😅 The computer won the round and scored ${gain} points`);
+  if(pts[w]>=GOAL){
+    if(w==='me') S.mw++; else S.ml++; store.set('domStats',S);
+    say(w==='me'?pick(MSG.win):pick(MSG.lose)); draw();
+    gameOver(w==='me'?'win':'lose',`${w==='me'?'I won':'I lost'} a Dominoes match vs the computer ${pts.me} to ${pts.cpu} 🁡 Can you beat it?`);
+    return;
+  }
+  say(w==='me'?'Nice round, {n}! keep it up 😎':'Focus, {n}, the match isn’t over yet 💪'); sfx(w==='me'?'win':'lose');
+  draw(); setTimeout(()=>{ if(over) newRound(); },2800);
+}
+newMatch();
+
+</script>
+</body>
+</html>

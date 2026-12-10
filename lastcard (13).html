@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Last Card | Games World</title>
+<link rel="alternate" hreflang="ar" href="../lastcard.html">
+<link rel="alternate" hreflang="en" href="lastcard.html">
+<meta name="description" content="Last Card online: play a card of the same color or number, and use skip, reverse, +2 and wild cards. Play against 1 to 3 computer players.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🃏 Last Card</h1>
+  <div class="opts" id="nOpts"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="lc-table">
+    <div class="lc-opps" id="opps"></div>
+    <div class="lc-mid">
+      <button class="lcard back" id="pileBtn" onclick="drawMe()" aria-label="Draw a card"><i>🃏</i><small id="pileN"></small></button>
+      <span id="top"></span>
+      <span class="lc-col" id="col"></span>
+    </div>
+    <div class="status" id="msg"></div>
+    <div class="lc-pick" id="pick" style="display:none"><span>Choose a color:</span><button class="lc-dot lc-r" onclick="pickCol('r')" aria-label="red"></button><button class="lc-dot lc-y" onclick="pickCol('y')" aria-label="YELLOW"></button><button class="lc-dot lc-g" onclick="pickCol('g')" aria-label="green"></button><button class="lc-dot lc-b" onclick="pickCol('b')" aria-label="BLUE"></button></div>
+    <div class="lc-hand" id="hand"></div>
+    <div><button class="btn alt" id="sayBtn" onclick="toggleSay()">📢 Last card!</button><button class="btn alt" id="passBtn" onclick="passMe()">⏭️ Pass</button></div>
+  </div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each player gets 7 cards, and the first to get rid of all their cards wins.</li>
+      <li>On your turn, play a card of the <b>same color</b> or <b>same number or symbol</b> as the top card. Cards you can play are highlighted.</li>
+      <li>No card fits? Draw one from the pile 🃏. If the card you drew fits, you can play it or press "Pass".</li>
+      <li><b>⛔ Skip:</b> the next player misses a turn. <b>🔄 Reverse:</b> play changes direction. <b>+2:</b> the next player draws 2 and misses a turn.</li>
+      <li><b>🌈 Wild:</b> you choose the next color. <b>🌈+4:</b> you choose the color and the next player draws 4 and misses a turn.</li>
+      <li>When you have two cards left, press <b>📢 Last card!</b> before playing one. Forget and you draw 2 as a penalty 😅</li>
+      <li>You can also play it with friends on the <a href="../rooms.html">Play with friends</a>.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Last Card: the card game played in every home</h2>
+    <p>Last Card belongs to the family of card games played at home and on every trip. It comes from a very old game played with a regular deck: play a card matching the top card’s color or number, and the first to empty their hand wins.</p>
+    <h3>Luck or thinking?</h3>
+    <p>Both. The cards you get are luck, but when to play a skip or +2, and when to save a wild for the end, is strategy. A smart player watches the next player’s hand: if they’re close to finishing, hit them with a +2.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Save the 🌈 card for the end, since it can finish you at any time.<br><b>2.</b> Play high cards first.<br><b>3.</b> Change to the color you hold most.<br><b>4.</b> Don’t forget to call Last card! 📢</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script src="../party.js"></script>
+<script>
+
+const BOTS=[['🦊','Foxy'],['🐻','Teddy'],['🐯','Tiger']];
+let N=store.get('lcN',1); if(![1,2,3].includes(N)) N=1;
+let S, said=false, wildC=null, busy=false, ST=store.get('lcStats',{w:0,l:0});
+function showStats(){ $('stats').innerHTML=`Won <b>${ST.w}</b> | Lost <b>${ST.l}</b>`; }
+function nOpts(){ $('nOpts').innerHTML=[1,2,3].map(k=>`<button class="opt${k===N?' sel':''}" onclick="setN(${k})">vs ${k===1?'1 computer':k===2?'2 computers':'3 computers'}</button>`).join(''); }
+function setN(k){ N=k; store.set('lcN',k); nOpts(); newGame(); }
+const nm=p=>p===0?'You':BOTS[p-1][1];
+function newGame(){ S=LC.start(Math.floor(Math.random()*2e9)+1,N+1); said=false; wildC=null; busy=false; hideShare(); say(''); $('msg').textContent='Your turn! Play a card or draw 🃏'; render(); }
+function render(){
+  const my=S.turn===0&&S.winner<0&&!busy, h=S.hands[0];
+  $('opps').innerHTML=BOTS.slice(0,N).map((b,i)=>`<div class="lc-opp${S.turn===i+1&&S.winner<0?' turn':''}"><span class="av">${b[0]}</span><b>${b[1]}</b><span class="cnt">🃏 ${S.hands[i+1].length}${S.hands[i+1].length===1?' 📢':''}</span></div>`).join('')+
+    `<div class="lc-dir">${S.dir===1?'⬅️':'➡️'}</div>`;
+  $('top').innerHTML=LC.html(LC.top(S),'big'); $('col').className='lc-col lc-'+S.color; $('col').title='Color: '+LC.NAMES[S.color];
+  $('pileN').textContent=S.pile.length;
+  $('hand').innerHTML=h.map((c,i)=>{ const ok=my&&LC.can(S,c)&&(!S.drawn||c===S.drawn); return `<button class="lh${ok?' ok':''}" ${ok?'':'disabled'} onclick="playMe(${i})">${LC.html(c)}</button>`; }).join('');
+  $('pileBtn').disabled=!my||!!S.drawn; $('passBtn').style.display=my&&S.drawn?'inline-block':'none';
+  $('sayBtn').style.display=my&&h.length===2?'inline-block':'none'; $('sayBtn').classList.toggle('on',said);
+  $('pick').style.display=wildC?'flex':'none'; showStats();
+}
+function toggleSay(){ said=!said; if(said){ sfx('ok'); say('📢 Last card! Go ahead, {n}'); } render(); }
+function playMe(i){ const c=S.hands[0][i]; if(LC.isWild(c)){ wildC=c; render(); return; } doMe({t:'p',c,u:said}); }
+function pickCol(col){ if(!wildC) return; const c=wildC; wildC=null; doMe({t:'p',c,col,u:said}); }
+function drawMe(){ doMe({t:'d'}); }
+function passMe(){ doMe({t:'s'}); }
+function describe(p,a){ const L=S.last; if(!L) return '';
+  if(L.t==='d') return `${nm(p)} drew${p===0?'':''} a card`; if(L.t==='s') return `${nm(p)} passed`;
+  let t=`${nm(p)} played${p===0?'':''} ${LC.isWild(L.c)?'🌈 and changed the color to '+LC.NAMES[L.col]:'a card'}`; if(L.pen) t+=' • forgot to call Last card! +2 😂'; return t; }
+function doMe(a){
+  if(busy||S.turn!==0||S.winner>=0) return;
+  const hadDrawn=!!S.drawn;
+  if(!LC.act(S,0,a)){ sfx('bad'); return; }
+  if(a.t==='p'){ sfx('click'); if(S.last.pen) say('You forgot to call Last card, {n}! 😂 draw 2'); said=false; }
+  if(a.t==='d'&&S.turn===0) $('msg').textContent='That card fits! Play it or pass';
+  else $('msg').textContent=describe(0,a);
+  if(S.winner>=0) return end(); render(); if(S.turn!==0) bots();
+}
+function bots(){
+  busy=true; render();
+  setTimeout(()=>{ if(S.winner>=0) return;
+    const p=S.turn; if(p===0){ busy=false; $('msg').textContent+=' • Your turn!'; render(); return; }
+    const before=S.hands[0].length, a=LC.cpu(S,p); LC.act(S,p,a);
+    let m=describe(p,a); if(a.t==='d'&&S.turn===p){ const b=LC.cpu(S,p); LC.act(S,p,b); m=nm(p)+' drew and played right away'; }
+    if(S.hands[0].length>before&&a.t==='p'){ const v=LC.val(a.c); if(v==='D'||v==='W4'){ sfx('bad'); say(pick(['You got hit, {n}! 😱 draw and keep quiet','Hahaha '+nm(p)+' hit you 😂'])); } }
+    if(S.hands[p].length===1) m+=' 📢 Last card!';
+    $('msg').textContent=m; sfx('click');
+    if(S.winner>=0) return end(); render(); bots();
+  },850);
+}
+function end(){ busy=false; render(); const w=S.winner===0;
+  if(w){ ST.w++; $('msg').textContent='🎉 You emptied your hand! You win'; say(pick(MSG.win)); gameOver('win',`I beat ${N===1?'the computer':N+' computers'} at Last Card 🃏 Can you beat them too?`); }
+  else { ST.l++; $('msg').textContent=`😅 ${nm(S.winner)} finished first`; say(pick(MSG.lose)); gameOver('lose','The computer beat me at Last Card 🃏 Can you get revenge for me?'); }
+  store.set('lcStats',ST); showStats(); }
+nOpts(); newGame(); welcome(ST.w,`Won ${ST.w} times`,'Let’s play Last Card, {n}! 🃏 and don’t forget to call Last card 📢');
+
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سرعة الكتابة بالعربي | عالم الألعاب</title>
+<meta name="description" content="اختبار سرعة الكتابة بالعربي أونلاين: اعرف سرعتك بالكلمة في الدقيقة ونسبة دقتك في 60 ثانية، واتمرن عشان تكتب أسرع على الكيبورد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⌨️ سرعة الكتابة بالعربي</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="mtop"><span>⏱️ <b id="time">60</b></span><span>⚡ <b id="wpm">0</b> كلمة/دقيقة</span><span>🎯 <b id="acc">100</b>%</span></div>
+  <div class="tbox" id="text"></div>
+  <input id="inp" class="tinp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ابدأ اكتب هنا... الوقت هيبدأ مع أول حرف">
+  <button class="btn" onclick="newGame()">جملة جديدة 🔁</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اكتب الكلمات اللي ظاهرة بالترتيب، وبعد كل كلمة دوس <b>مسافة</b>.</li>
+      <li>الوقت (60 ثانية) بيبدأ أول ما تكتب أول حرف.</li>
+      <li>الكلمة الصح بتنور أخضر، والغلط بتنور أحمر.</li>
+      <li>السرعة بتتحسب بعدد الكلمات الصح في الدقيقة، والدقة نسبة الكلمات الصح من كل اللي كتبته.</li>
+      <li>متكتبش تشكيل، والهمزات (أ إ آ) بتتحسب زي الألف عادي.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سرعة الكتابة بالعربي: إزاي تبقى أسرع</h2>
+    <p>الكتابة على الكيبورد بالعربي مهارة مهمة جداً للطلاب والموظفين، ومع ذلك أغلب مواقع قياس السرعة بالإنجليزي بس. المتوسط عند أغلب الناس حوالي 25 لـ 40 كلمة في الدقيقة، واللي بيكتب أكتر من 60 يعتبر سريع جداً.</p>
+    <h3>إزاي تكتب أسرع</h3>
+    <p><b>1.</b> حط صوابعك على الصف اللي في النص في الكيبورد، وده اسمه "صف الارتكاز"، وارجع له بعد كل حرف.<br><b>2.</b> متبصش على الكيبورد. في الأول هتبطأ، لكن بعد أيام هتلاقي نفسك أسرع بكتير.<br><b>3.</b> الدقة أهم من السرعة. الغلط بيضيع وقت أكتر من إنك تكتب على مهلك.<br><b>4.</b> اتمرن 10 دقايق كل يوم بدل ساعة مرة في الأسبوع.<br><b>5.</b> اقعد مفرود وخلي إيدك مرتاحة، والشاشة في مستوى عينك.</p>
+    <h3>مين يستفيد؟</h3>
+    <p>الطلاب اللي بيكتبوا أبحاث، والموظفين اللي بيكتبوا إيميلات وتقارير، وأي حد بيدور على شغل محتاج كتابة سريعة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const WORDS=('السلام عليكم كيف حالك اليوم الجو جميل والشمس مشرقة في السماء الزرقاء ذهبت إلى المدرسة صباحا مع أصدقائي وقرأنا كتابا مفيدا عن الفضاء والكواكب '+
+'العلم نور والجهل ظلام ومن جد وجد ومن زرع حصد والصبر مفتاح الفرج القراءة غذاء العقل والرياضة صحة للجسم أحب اللعب مع أخي في الحديقة بعد العصر '+
+'الوقت كالسيف إن لم تقطعه قطعك شربت كوب شاي وأكلت قطعة كيك لذيذة البحر واسع والسمك يسبح فيه بسرعة القطة نائمة على الكنبة والكلب يلعب بالكرة '+
+'سافرنا في الإجازة إلى الإسكندرية وجلسنا على الشاطئ نشاهد الأمواج تعلمت اليوم درسا جديدا في الرياضيات عن الضرب والقسمة أمي تطبخ أكلا شهيا كل يوم '+
+'الكمبيوتر جهاز مفيد يساعدنا في الدراسة والعمل والتواصل مع الناس النجاح يحتاج إلى عمل واجتهاد وثقة بالنفس الحديقة مليئة بالورود الحمراء والصفراء '+
+'القمر ينير الليل والنجوم تلمع في السماء نحن نحب وطننا ونحافظ على نظافته الصديق الحقيقي يقف بجانبك في وقت الشدة').split(' ').filter(Boolean);
+const norm=w=>w.replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا');
+let words=[], idx=0, ok=0, bad=0, left=60, tick=null, running=false, done=false;
+let best=store.get('typeBest',0);
+function showStats(){ $('stats').innerHTML=`أعلى سرعة: <b>${best||'-'}</b> كلمة في الدقيقة`; }
+function newGame(){
+  clearInterval(tick); tick=null; running=false; done=false; idx=0; ok=0; bad=0; left=60;
+  const start=Math.floor(Math.random()*WORDS.length); words=[]; for(let i=0;i<120;i++) words.push(WORDS[(start+i)%WORDS.length]);
+  $('time').textContent=60; $('wpm').textContent=0; $('acc').textContent=100;
+  const inp=$('inp'); inp.value=''; inp.disabled=false; hideShare(); say(''); render(); inp.focus({preventScroll:true});
+}
+function render(){
+  const from=Math.max(0,idx-6);
+  $('text').innerHTML=words.slice(from,from+30).map((w,i)=>{ const k=from+i;
+    return `<span class="tw${k===idx?' cur':''}${k<idx?(words[k]._ok?' ok':' no'):''}">${esc(w)}</span>`; }).join(' ');
+}
+function update(){ const mins=(60-left)/60||1/60; $('wpm').textContent=Math.round(ok/mins); $('acc').textContent=ok+bad?Math.round(ok*100/(ok+bad)):100; }
+$('inp').addEventListener('input',e=>{
+  if(done) return;
+  const v=e.target.value;
+  if(!running && v.trim()){ running=true; tick=setInterval(()=>{ left--; $('time').textContent=left; update(); if(left<=0) finish(); },1000); }
+  if(/\s$/.test(v)){
+    const typed=v.trim(); e.target.value='';
+    if(!typed) return;
+    const good=norm(typed)===norm(words[idx]);
+    words[idx]=Object.assign(new String(words[idx]),{_ok:good});
+    good?ok++:bad++; if(!good) sfx('bad');
+    idx++; if(idx>=words.length-10) words.push(...WORDS.slice(0,40));
+    render(); update();
+  } else {
+    const cur=document.querySelector('.tw.cur'); if(cur) cur.classList.toggle('typo',!norm(words[idx]).startsWith(norm(v)));
+  }
+});
+function finish(){
+  clearInterval(tick); running=false; done=true; $('inp').disabled=true;
+  const wpm=ok, acc=ok+bad?Math.round(ok*100/(ok+bad)):100;
+  $('wpm').textContent=wpm;
+  const r=judge(wpm,best||null,true,'كلمة'); if(r.rec){ best=wpm; store.set('typeBest',best); }
+  showStats(); say(r.msg+` (الدقة ${acc}%)`);
+  gameOver(r.rec?'win':'lose',`سرعتي في الكتابة بالعربي ${wpm} كلمة في الدقيقة ⌨️ (دقة ${acc}%) تقدر تكتب أسرع؟`);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && running) finish(); });
+showStats(); newGame();
+welcome(best,`أعلى سرعة ليك ${best} كلمة في الدقيقة`,'صوابعك سريعة قد إيه على الكيبورد؟ ⌨️');
+
+</script>
+</body>
+</html>

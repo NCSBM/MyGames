@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake Game | Games World</title>
+<link rel="alternate" hreflang="ar" href="../snake.html">
+<link rel="alternate" hreflang="en" href="snake.html">
+<meta name="description" content="Play the classic Snake game online for free. Eat apples, grow your snake and beat your high score. Works with the keyboard or by swiping on mobile.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Snake</h1>
+  <div class="status">Score: <b id="score">0</b> &nbsp;|&nbsp; High score: <b id="best">0</b></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="snakeCanvas" width="400" height="400"></canvas>
+  <div class="pad">
+    <span></span><button onclick="setDir(0,-1)">⬆️</button><span></span>
+    <button onclick="setDir(-1,0)">⬅️</button><button onclick="setDir(0,1)">⬇️</button><button onclick="setDir(1,0)">➡️</button>
+  </div>
+  <button class="btn" onclick="startSnake()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Press <b>Start</b> and the snake starts moving.</li>
+      <li>On a computer: use the arrow keys.</li>
+      <li>On mobile: swipe on the screen or use the buttons.</li>
+      <li>Every apple you eat 🔴 gives you a point and makes the snake longer.</li>
+      <li>Hit a wall or the snake’s own body and you lose.</li>
+      <li>Your high score is saved, so try to beat it every time!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Snake: from the arcade to every phone</h2>
+    <p>The idea of a snake that grows every time it eats appeared in arcades in 1976, but it became truly famous when it shipped on Nokia phones in the late nineties. Millions of people spent hours trying to beat their score, and it became one of the most famous mobile games in history.</p>
+    <h3>The golden rule</h3>
+    <p>The longer the snake gets, the less free space you have. So the real game isn’t chasing the apple, it’s always leaving yourself an open path.</p>
+    <h3>Tricks to raise your score</h3>
+    <p><b>1.</b> Move along the walls at first and keep the middle of the screen free.<br><b>2.</b> When the snake gets long, move in a "zigzag": row after row, like writing in a notebook. It’s the safest style.<br><b>3.</b> Avoid sharp turns next to your tail, since most losses come from trapping yourself.<br><b>4.</b> If the apple is in a tight spot, approach it from the side with open space behind it.<br><b>5.</b> If you feel stressed, hit pause and take a breath.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Snake improves focus and reaction speed, and teaches you to think about where you’ll be a few moves ahead, not just the next one.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const cv=$('snakeCanvas'), ctx=cv.getContext('2d'), G=20, N=cv.width/G;
+let snake=[], dir={x:1,y:0}, nextDir=dir, food={x:0,y:0}, score=0, loop=null, paused=false;
+let best=store.get('snakeBest',0), prevBest=0;
+
+function updScore(){ $('score').textContent=score; $('best').textContent=best; }
+function startSnake(){
+  stopSnake(); paused=false;
+  snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+  dir={x:1,y:0}; nextDir=dir; score=0; prevBest=best; say('');
+  placeFood(); updScore(); drawSnake();
+  loop=setInterval(stepSnake,120);
+}
+function stopSnake(){ if(loop){ clearInterval(loop); loop=null; } }
+function placeFood(){
+  do{ food={x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N)}; }
+  while(snake.some(s=>s.x===food.x && s.y===food.y));
+}
+function stepSnake(){
+  dir=nextDir;
+  const h={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){
+    stopSnake(); drawSnake(); overlay('Game over! 💀 Press Start to play again');
+    say(judge(score,prevBest||null,true,'points').msg);
+    gameOver(score>prevBest?'win':'lose', `I scored ${score} points in Snake 🐍 Can you beat me?`);
+    return;
+  }
+  snake.unshift(h);
+  if(h.x===food.x && h.y===food.y){
+    score++;
+    if(score>best){ best=score; store.set('snakeBest',best); }
+    updScore(); placeFood();
+  } else snake.pop();
+  drawSnake();
+}
+function drawSnake(){
+  ctx.fillStyle='#020617'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#ef4444'; ctx.beginPath();
+  ctx.arc(food.x*G+G/2, food.y*G+G/2, G/2-2, 0, Math.PI*2); ctx.fill();
+  snake.forEach((s,i)=>{ ctx.fillStyle=i?'#22c55e':'#86efac'; ctx.fillRect(s.x*G+1,s.y*G+1,G-2,G-2); });
+}
+function overlay(text){
+  ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#fff'; ctx.font='bold 24px Tahoma'; ctx.textAlign='center';
+  ctx.fillText(text, cv.width/2, cv.height/2);
+}
+function setDir(x,y){
+  if(!loop && !paused) return;
+  if(x===-dir.x && y===-dir.y) return;
+  nextDir={x,y};
+  if(paused){ paused=false; loop=setInterval(stepSnake,120); }   
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && loop){ stopSnake(); paused=true; drawSnake(); overlay('⏸️ Paused, move to continue'); }
+});
+
+document.addEventListener('keydown',e=>{
+  if(!loop && !paused) return;
+  const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(k){ e.preventDefault(); setDir(...k); }
+});
+let tx=0, ty=0;
+cv.addEventListener('touchstart',e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; },{passive:true});
+cv.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<20) return;
+  Math.abs(dx)>Math.abs(dy) ? setDir(dx>0?1:-1,0) : setDir(0,dy>0?1:-1);
+});
+updScore();
+ctx.fillStyle='#020617'; ctx.fillRect(0,0,cv.width,cv.height); overlay('Press "Start" to play');
+welcome(best,`Your high score ${best} points`,'Let’s see how many you get 🐍');
+</script>
+</body>
+</html>

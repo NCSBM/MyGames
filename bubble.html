@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الفقاعات | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="bubble.html">
+<link rel="alternate" hreflang="en" href="en/bubble.html">
+<meta name="description" content="لعبة الفقاعات أونلاين: صوّب وفرقع 3 فقاعات من نفس اللون أو أكتر، ووقّع المجموعات المتعلقة. مراحل بتصعب، وتشتغل على الموبايل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🫧 الفقاعات</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="hud"><span>⭐ <b id="score">0</b></span><span>🎯 مرحلة <b id="lvl">1</b></span><span>⬇️ بعد <b id="drop">6</b></span></div>
+  <canvas id="cv" width="400" height="560" class="bcv"></canvas>
+  <div class="status" id="msg">وجّه بصباعك أو بالماوس وسيب عشان تضرب</div>
+  <button class="btn alt" onclick="swapB()">🔄 بدّل الكورة</button>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>وجّه السهم بصباعك أو بالماوس، وسيب (أو دوس) عشان تضرب الفقاعة.</li>
+      <li>لو 3 فقاعات أو أكتر من نفس اللون اتلموا مع بعض بيفرقعوا 💥.</li>
+      <li>الفقاعات اللي بتفضل متعلقة في الهوا من غير ما تكون ماسكة في السقف بتقع، وبتاخد عليها نقط أكتر.</li>
+      <li>الفقاعة بتخبط في الحيطة وترتد، استغل ده عشان توصل للأماكن الصعبة.</li>
+      <li>كل كام ضربة من غير ما تفرقع حاجة، صف جديد بينزل من فوق. لو الفقاعات وصلت للخط اللي تحت بتخسر.</li>
+      <li>دوس 🔄 عشان تبدّل الكورة اللي معاك بالكورة اللي بعدها.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الفقاعات: تصويب وتفكير في نفس الوقت</h2>
+    <p>لعبة الفقاعات من أشهر ألعاب التسعينات، واتلعبت على كل جهاز ممكن تتخيله. سرّها إنها بتجمع بين التصويب والتفكير: لازم تختار فين ترمي، وكمان تفكر في الضربة اللي بعدها.</p>
+    <h3>اللعب بالحيطة</h3>
+    <p>أحسن اللاعيبة بيستخدموا الحيطة كتير. لما الطريق المباشر مقفول، ارمي الفقاعة على الحيطة بزاوية وهي ترتد وتوصل للمكان اللي عايزه.</p>
+    <h3>الضربة الذهبية</h3>
+    <p>دوّر على الفقاعات اللي شايلة مجموعة كبيرة تحتها. لو فرقعتها، كل اللي تحتها هيقع مرة واحدة ونقطك هتتضاعف.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const cv=$('cv'), ctx=cv.getContext('2d'), W=400, H=560, R=16.6, RH=R*Math.sqrt(3), COLS=12, LIMIT=15, SX=W/2, SY=H-34;
+const CL=['#ef4444','#22c55e','#3b82f6','#facc15','#a855f7','#f97316'];
+let grid, par, cur, nxt, shot, aim=-Math.PI/2, score, lvl, misses, over, busy, best=store.get('bubbleBest',0);
+function showStats(){ $('stats').innerHTML=`أعلى نتيجة: <b>${best||'-'}</b>`; }
+const shifted=r=>(r+par)%2===1, ncols=r=>shifted(r)?COLS-1:COLS;
+const cx=(r,c)=>R+c*2*R+(shifted(r)?R:0), cy=r=>R+r*RH;
+const nColors=()=>Math.min(CL.length,3+lvl);
+function rowOf(){ return Array.from({length:COLS},()=>Math.floor(Math.random()*nColors())); }
+function newGame(){ score=0; lvl=1; over=false; hideShare(); say(''); level(); }
+function level(){ par=0; grid=[]; for(let r=0;r<5+Math.min(lvl,4);r++){ grid.push(rowOf()); if(shifted(r)) grid[r][COLS-1]=null; }
+  misses=0; shot=null; busy=false; cur=pickColor(); nxt=pickColor(); hud(); draw(); $('msg').textContent='وجّه بصباعك أو بالماوس وسيب عشان تضرب'; }
+function present(){ const s=new Set(); grid.forEach(r=>r.forEach(v=>v!=null&&s.add(v))); return [...s]; }
+function pickColor(){ const p=present(); return p.length?p[Math.floor(Math.random()*p.length)]:Math.floor(Math.random()*nColors()); }
+const perDrop=()=>Math.max(3,7-lvl);
+function hud(){ $('score').textContent=score; $('lvl').textContent=lvl; $('drop').textContent=perDrop()-misses; }
+function nbrs(r,c){ const o=shifted(r)?[[-1,0],[-1,1],[0,-1],[0,1],[1,0],[1,1]]:[[-1,-1],[-1,0],[0,-1],[0,1],[1,-1],[1,0]];
+  return o.map(([a,b])=>[r+a,c+b]).filter(([a,b])=>a>=0&&b>=0&&b<ncols(a)); }
+const at=(r,c)=>grid[r]?grid[r][c]:null;
+function shoot(){ if(over||shot||busy) return; shot={x:SX,y:SY,vx:Math.cos(aim)*13,vy:Math.sin(aim)*13,c:cur}; cur=nxt; nxt=pickColor(); }
+function swapB(){ if(shot||over) return; [cur,nxt]=[nxt,cur]; draw(); }
+function step(){
+  if(!shot) return;
+  for(let k=0;k<3;k++){ shot.x+=shot.vx/3; shot.y+=shot.vy/3;
+    if(shot.x<R){ shot.x=R; shot.vx*=-1; } if(shot.x>W-R){ shot.x=W-R; shot.vx*=-1; }
+    let hit=shot.y<=R;
+    if(!hit) for(let r=0;r<grid.length&&!hit;r++) for(let c=0;c<ncols(r);c++) if(at(r,c)!=null){ const dx=cx(r,c)-shot.x, dy=cy(r)-shot.y; if(dx*dx+dy*dy<(2*R*.88)**2){ hit=true; break; } }
+    if(hit){ land(); return; } }
+}
+function land(){
+  let bestC=null, bd=1e9;
+  const rows=grid.length; grid.push(Array(COLS).fill(null));
+  for(let r=0;r<=rows;r++){
+    for(let c=0;c<ncols(r);c++){ if(at(r,c)!=null) continue; if(r>0&&!nbrs(r,c).some(([a,b])=>at(a,b)!=null)) continue;
+      const d=(cx(r,c)-shot.x)**2+(cy(r)-shot.y)**2; if(d<bd){ bd=d; bestC=[r,c]; } } }
+  const [r,c]=bestC; grid[r][c]=shot.c; shot=null;
+  const same=flood(r,c,v=>v===grid[r][c]);
+  if(same.length>=3){ same.forEach(([a,b])=>grid[a][b]=null); const fl=floating(); fl.forEach(([a,b])=>grid[a][b]=null);
+    score+=same.length*10+fl.length*20; sfx('ok'); if(fl.length>=4) say(pick(['ضربة معلم يا {n}! 💥 وقّعت '+fl.length,'إيه الحلاوة دي يا {n} 🔥'])); }
+  else { misses++; sfx('click'); if(misses>=perDrop()){ misses=0; par^=1; const nr=rowOf(); if(shifted(0)) nr[COLS-1]=null; grid.unshift(nr); sfx('bad'); } }
+  while(grid.length&&grid[grid.length-1].every(v=>v==null)) grid.pop();
+  if(!present().length){ lvl++; score+=200; sfx('win'); say('نضّفت اللوحة يا {n}! 🎉 +200 والمرحلة الجاية أصعب'); level(); return; }
+  if(!present().includes(cur)) cur=pickColor(); if(!present().includes(nxt)) nxt=pickColor();
+  hud(); if(grid.length>LIMIT) end();
+}
+function flood(r,c,ok){ const seen=new Set([r+','+c]), q=[[r,c]], out=[]; while(q.length){ const [a,b]=q.pop(); out.push([a,b]);
+  for(const [x,y] of nbrs(a,b)) if(!seen.has(x+','+y)&&at(x,y)!=null&&ok(at(x,y))){ seen.add(x+','+y); q.push([x,y]); } } return out; }
+function floating(){ const keep=new Set(); for(let c=0;c<ncols(0);c++) if(at(0,c)!=null&&!keep.has('0,'+c)) flood(0,c,()=>true).forEach(([a,b])=>keep.add(a+','+b));
+  const out=[]; grid.forEach((row,r)=>row.forEach((v,c)=>{ if(v!=null&&!keep.has(r+','+c)) out.push([r,c]); })); return out; }
+function ball(x,y,c,rr){ ctx.fillStyle=CL[c]; ctx.beginPath(); ctx.arc(x,y,rr||R-1,0,7); ctx.fill(); ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x-5,y-5,(rr||R)/3.2,0,7); ctx.fill(); }
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const ly=cy(LIMIT-1)+R; ctx.strokeStyle='rgba(239,68,68,.5)'; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(W,ly); ctx.stroke(); ctx.setLineDash([]);
+  grid.forEach((row,r)=>row.forEach((v,c)=>{ if(v!=null) ball(cx(r,c),cy(r),v); }));
+  if(!over){ ctx.strokeStyle='rgba(248,250,252,.5)'; ctx.setLineDash([4,8]); ctx.beginPath(); ctx.moveTo(SX,SY); ctx.lineTo(SX+Math.cos(aim)*110,SY+Math.sin(aim)*110); ctx.stroke(); ctx.setLineDash([]); }
+  if(shot) ball(shot.x,shot.y,shot.c); else if(!over) ball(SX,SY,cur);
+  if(!over) ball(SX+52,SY+8,nxt,10);
+  if(over){ ctx.fillStyle='rgba(2,6,23,.7)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#f8fafc'; ctx.font='bold 30px Tahoma'; ctx.textAlign='center'; ctx.fillText('انتهت اللعبة',W/2,H/2); }
+}
+function loop(){ step(); draw(); requestAnimationFrame(loop); }
+function end(){ over=true; shot=null; const r=judge(score,best||null,true,'نقطة'); if(r.rec){ best=score; store.set('bubbleBest',best); } showStats(); say(r.msg);
+  $('msg').textContent=`الفقاعات وصلت للخط! جمعت ${score} نقطة`; gameOver(r.rec?'win':'lose',`فرقعت فقاعات بـ ${score} نقطة ووصلت المرحلة ${lvl} 🫧 تقدر تجيب أكتر؟`); }
+function setAim(e){ const b=cv.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width, y=(e.clientY-b.top)*H/b.height;
+  let a=Math.atan2(y-SY,x-SX); if(a>0) a=x<SX?-Math.PI+.15:-.15; aim=Math.max(-Math.PI+.15,Math.min(-.15,a)); }
+cv.addEventListener('pointerdown',e=>{ setAim(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>setAim(e));
+cv.addEventListener('pointerup',e=>{ setAim(e); shoot(); });
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'){ aim=Math.max(-Math.PI+.15,aim-.06); e.preventDefault(); } if(e.key==='ArrowRight'){ aim=Math.min(-.15,aim+.06); e.preventDefault(); } if(e.key===' '){ shoot(); e.preventDefault(); } });
+showStats(); newGame(); loop(); welcome(best,`أعلى نتيجة ليك ${best}`,'يلا نفرقع فقاعات يا {n}! 🫧');
+
+</script>
+</body>
+</html>

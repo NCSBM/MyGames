@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>طلّع العربية | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="parking.html">
+<link rel="alternate" hreflang="en" href="en/parking.html">
+<meta name="description" content="لعبة طلّع العربية أونلاين: حرّك العربيات وافتح الطريق للعربية الحمرا عشان تخرج. 30 مرحلة لغز منطقي، كلها ليها حل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚗 طلّع العربية</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="hud"><span id="lvl"></span><span>👣 <b id="moves">0</b></span><span>🏆 أقل حل: <b id="minM"></b></span></div>
+  <div class="pboard" id="board"></div>
+  <div class="status" id="msg"></div>
+  <button class="btn alt" onclick="go(lv-1)">➡️ اللي قبلها</button>
+  <button class="btn alt" onclick="go(lv)">🔁 من الأول</button>
+  <button class="btn" id="nextBtn" onclick="go(lv+1)">اللي بعدها ⬅️</button>
+  <div class="opts lvpick" id="pick"></div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>هدفك تطلّع العربية الحمرا 🚗 من الباب اللي على اليمين.</li>
+      <li>اسحب أي عربية بصباعك أو بالماوس. العربيات اللي بالعرض بتتحرك يمين وشمال بس، واللي بالطول فوق وتحت بس.</li>
+      <li>كل سحبة بتتحسب حركة واحدة مهما كانت المسافة.</li>
+      <li>فيه 30 مرحلة، كل واحدة أصعب من اللي قبلها، وكلها اتجربت وليها حل أكيد.</li>
+      <li>لو خلصت في نفس عدد حركات أقل حل بتاخد ⭐⭐⭐.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>طلّع العربية: لغز التفكير بالعكس</h2>
+    <p>لعبة طلّع العربية من ألعاب الألغاز المنطقية المشهورة، وأصلها لعبة خشب بقطع بتتزحلق جوه علبة. سرها إن كل عربية بتتحرك في اتجاه واحد بس، فلازم تفكر في الترتيب: مين يتحرك الأول عشان يفتح الطريق لمين.</p>
+    <h3>فكّر بالعكس</h3>
+    <p>أحسن طريقة تحل بيها: بص على العربية الحمرا واسأل "مين قافل عليها؟". وبعدين اسأل "ومين قافل على اللي قافل عليها؟". ولما توصل لعربية تقدر تتحرك، ابدأ منها.</p>
+    <h3>فايدتها</h3>
+    <p>اللعبة دي بتقوّي التفكير المنطقي والتخطيط، والمدارس في بلاد كتير بتستخدمها عشان تعلّم الأطفال حل المشاكل خطوة بخطوة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const LV=[[".CC.FF......AA...IJJHH.IBBBGGD.EE..D", 3], ["...FFFEE.HK..AAHK.J.CBBBJ.CGG.DD..II", 4], [".E.C..HE.CGJHEAAGJH.F.BJD.F.B.D.IIKK", 5], ["..BCC...B..G.AA.HGF...HGFEE.DDF.....", 6], ["CCC.NNGGG.KKIEAAMFIEDDMFI.JJLL.HHHBB", 7], ["KGGGDDK..C.FHAAC.FH.II..HJJEE.LL..BB", 7], ["G.....GF..B.GFAABE...CBEHH.C.E...CDD", 8], ["JJ.EG.HH.EG..IAAG..IFF....B.CC..B.DD", 8], ["EEIMM.K.IDDDKAAL.JFBBL.JFNNCC..HHGGG", 9], ["GG..JJE.IIMLEFAAMLEF..MDHFBB.DHKKCCD", 9], ["..CHH.MGC.LDMGAALDJJ.FF...B.KKIIBEE.", 10], ["KKEHH...EBF.AA.BFCG.LLFCGIIDD....JJJ", 10], ["..CCB.HHLLBJMAA.BJM.DD.GK.EEEGKFFIIG", 11], [".KKHHHCC.D.JAABD.J..BD.FI.LL.FIEEEGG", 11], ["LL.DDDG.HHKEGAA.KEIIF..E..FCCCBB..JJ", 12], ["MKKBB.MLLJCCAA.JEH.GGJEH.IIIDD..FF..", 12], ["...C.....CDBAAICDBHEI..BHE.FF..GGG..", 13], ["M.KKGGMBBIEEAADIF...DIF..CJJ...CHHLL", 13], [".BBB.F...E.FAADE....D..GCHHIJGCKKIJG", 14], ["CC.IIJMMFHHJAAFE.JDLGENNDLG.BBD.KK..", 14], ["CCCBJJ.DDBEL.AA.ELHGGFFIH....IH.KK..", 15], ["JE.NNHJEFFDHBAA.D.BMG.D.BMGIIKLLCC.K", 15], ["..CCC...IEFBAAIEFB.DD.FBJG..KKJG.HH.", 16], ["GJJJ.FGBB.IFAA.KI..LCKIE.LCDDEHHH...", 16], ["FFF.BB...ED.AAJEDGI.JE.GICC..H.....H", 17], ["E.HHB.EJJMB.AAKMB.L.KCCDLFGG.D.FIII.", 18], ["IIIDD..HHEFLAA.EFLGG.E..J.BCCKJ.BMMK", 19], ["..GG....IDD.AAIH.JF.IHBJFKKCBE...C.E", 20], ["DHHGGGDLLC..JAAC..J.EIIFJ.EKKF..BB.F", 21], ["CCC.FF..JGGHAAJ.DH..EEDLI..KKLI.MMBB", 24]];
+const CLR=['#22c55e','#3b82f6','#a855f7','#eab308','#06b6d4','#f97316','#ec4899','#84cc16','#14b8a6','#6366f1','#f43f5e','#0ea5e9','#d946ef','#facc15','#10b981','#8b5cf6'];
+let P=store.get('parkProg',{done:0,stars:{}}); if(!P.stars) P.stars={};
+let lv=Math.min(P.done,LV.length-1), cars, moves, won;
+function showStats(){ const s=Object.values(P.stars).reduce((a,b)=>a+b,0); $('stats').innerHTML=`خلصت <b>${P.done}</b> من <b>${LV.length}</b> مرحلة | ⭐ <b>${s}</b>`; }
+function parse(s){ const m={}; [...s].forEach((ch,i)=>{ if(ch!=='.') (m[ch]=m[ch]||[]).push(i); });
+  return Object.keys(m).sort().map((k,j)=>{ const v=m[k]; return {id:k,h:v[1]-v[0]===1,len:v.length,r:Math.floor(v[0]/6),c:v[0]%6,col:k==='A'?'#ef4444':CLR[j%CLR.length]}; }); }
+function go(n){ if(n<0||n>=LV.length) return; if(n>P.done){ say('خلّص المرحلة دي الأول يا {n} 😏'); return; }
+  lv=n; cars=parse(LV[lv][0]); moves=0; won=false; hideShare(); say(''); $('msg').textContent=''; draw(); }
+function occ(skip){ const g=Array(36).fill(false); cars.forEach(c=>{ if(c===skip) return; for(let j=0;j<c.len;j++) g[(c.r+(c.h?0:j))*6+c.c+(c.h?j:0)]=true; }); return g; }
+function range(c){ const g=occ(c); let lo=0, hi=0;
+  if(c.h){ while(c.c+lo-1>=0&&!g[c.r*6+c.c+lo-1]) lo--; while(c.c+c.len+hi<=5&&!g[c.r*6+c.c+c.len+hi]) hi++; }
+  else { while(c.r+lo-1>=0&&!g[(c.r+lo-1)*6+c.c]) lo--; while(c.r+c.len+hi<=5&&!g[(c.r+c.len+hi)*6+c.c]) hi++; }
+  return [lo,hi]; }
+function draw(){
+  $('lvl').textContent=`المرحلة ${lv+1} من ${LV.length}`; $('moves').textContent=moves; $('minM').textContent=LV[lv][1];
+  $('board').innerHTML='<div class="exit"></div>'+cars.map((c,i)=>`<div class="car${c.id==='A'?' red':''}" data-i="${i}" style="left:${c.c*100/6}%;top:${c.r*100/6}%;width:${(c.h?c.len:1)*100/6}%;height:${(c.h?1:c.len)*100/6}%;--cc:${c.col}">${c.id==='A'?'<span>🚗</span>':''}</div>`).join('');
+  $('pick').innerHTML=LV.map((_,i)=>`<button class="opt${i===lv?' sel':''}" ${i>P.done?'disabled':''} onclick="go(${i})">${i+1}${P.stars[i]?' '+'⭐'.repeat(P.stars[i]):''}</button>`).join('');
+  $('nextBtn').disabled=lv>=Math.min(P.done,LV.length-1); showStats();
+}
+let drag=null;
+$('board').addEventListener('pointerdown',e=>{ const el=e.target.closest('.car'); if(!el||won) return; const c=cars[+el.dataset.i];
+  drag={c,el,x:e.clientX,y:e.clientY,rg:range(c),d:0,cell:$('board').getBoundingClientRect().width/6}; el.setPointerCapture(e.pointerId); el.classList.add('drag'); });
+$('board').addEventListener('pointermove',e=>{ if(!drag) return; const {c,el,rg,cell}=drag; let px=(c.h?e.clientX-drag.x:e.clientY-drag.y);
+  px=Math.max(rg[0]*cell,Math.min(rg[1]*cell,px)); drag.d=px; el.style.transform=c.h?`translateX(${px}px)`:`translateY(${px}px)`; });
+const drop=()=>{ if(!drag) return; const {c,el,cell}=drag; const k=Math.round(drag.d/cell); el.style.transform=''; el.classList.remove('drag'); drag=null;
+  if(k){ if(c.h) c.c+=k; else c.r+=k; moves++; sfx('click'); } draw(); if(cars.find(x=>x.id==='A').c===4) win(); };
+$('board').addEventListener('pointerup',drop); $('board').addEventListener('pointercancel',drop);
+function win(){ won=true; const min=LV[lv][1], st=moves<=min?3:moves<=min+5?2:1;
+  P.stars[lv]=Math.max(P.stars[lv]||0,st); if(lv===P.done&&P.done<LV.length) P.done++; store.set('parkProg',P);
+  const red=$('board').querySelector('.car.red'); if(red){ red.style.transition='left .5s'; red.style.left='110%'; }
+  $('msg').textContent=`🎉 طلعت في ${moves} حركة ${'⭐'.repeat(st)}`; say(st===3?'حل مثالي يا {n}! 🧠 ولا الكمبيوتر':pick(MSG.win));
+  setTimeout(draw,600); gameOver('win',`خلصت المرحلة ${lv+1} في طلّع العربية بـ ${moves} حركة ${'⭐'.repeat(st)} 🚗 تقدر تحلها أسرع؟`); }
+go(lv); welcome(P.done,`خلصت ${P.done} مرحلة`,'العربية الحمرا محبوسة 🚗 تقدر تطلّعها يا {n}؟');
+
+</script>
+</body>
+</html>

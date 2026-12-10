@@ -32,3 +32,89 @@ spy:[
 'سفينة','طيارة','صيدلية','بنك','محل حلاقة','مدينة ملاهي','صحرا','قسم شرطة','مطافي','فرح','عيد ميلاد','مزرعة','محطة فضاء','غواصة',
 'سيرك','متحف','الأهرامات','المترو','معرض كتاب','كافيه','جامعة','عيادة سنان','محطة بنزين','سوق خضار','استوديو تلفزيون','حمام سباحة']
 };
+
+/* ===== سلم وتعبان: اللوحة (مشتركة بين اللعب لوحدك والأوض) ===== */
+const LADDER={
+  up:{3:22,8:30,20:41,28:55,36:57,50:69,63:81,71:92},
+  down:{17:4,33:12,47:26,54:34,66:45,79:58,88:67,95:74,99:80},
+  /* بيرجع المكان الجديد بعد الزهر (لازم توصل 100 بالظبط) */
+  move(pos,d){ let p=pos+d; if(p>100) return {p:pos,note:LG('محتاج رقم أصغر عشان توصل 100 بالظبط','You need a smaller number to land exactly on 100')};
+    if(this.up[p]) return {p:this.up[p],note:LG(`🪜 طلعت السلم من ${p} لـ ${this.up[p]}`,`🪜 Up the ladder from ${p} to ${this.up[p]}`)};
+    if(this.down[p]) return {p:this.down[p],note:LG(`🐍 التعبان نزلك من ${p} لـ ${this.down[p]}`,`🐍 A snake took you down from ${p} to ${this.down[p]}`)};
+    return {p,note:''}; },
+  /* pieces: [{pos, html}] */
+  draw(el,pieces){
+    let h='';
+    for(let r=9;r>=0;r--) for(let c=0;c<10;c++){
+      const n=r*10+(r%2?10-c:c+1);
+      const mark=this.up[n]?`<i class="lu">🪜${this.up[n]}</i>`:this.down[n]?`<i class="ld">🐍${this.down[n]}</i>`:'';
+      const here=pieces.filter(p=>p.pos===n).map(p=>p.html).join('');
+      h+=`<div class="lc${(r+c)%2?' alt':''}${this.up[n]?' up':''}${this.down[n]?' dn':''}"><small>${n}</small>${mark}<span class="pcs">${here}</span></div>`;
+    }
+    el.innerHTML=h;
+  }
+};
+
+/* ===== ارسم وخمّن: كلمات سهلة تترسم ===== */
+PARTY.draw=['شمس','قمر','نجمة','بيت','شجرة','وردة','سمكة','قطة','كلب','فيل','زرافة','أرنب','عصفور','بطة','تفاحة','موزة','بطيخ','جزرة','عربية','طيارة',
+'مركب','قطر','عجلة','كورة','ساعة','نضارة','شمسية','كرسي','ترابيزة','سرير','باب','شباك','مفتاح','قلم','كتاب','شنطة','جزمة','قميص','طاقية','كوباية',
+'معلقة','شوكة','سكينة','فانوس','هرم','جمل','حصان','بقرة','فراشة','نحلة','تعبان','سلحفاة','بيضة','آيس كريم','كيكة','بيتزا','سندوتش','موبايل','تليفزيون','لمبة',
+'سحابة','مطر','قوس قزح','جبل','بحر','نخلة','صاروخ','روبوت','قلب','ضحكة','جيتار','طبلة','بالونة','هدية','شمعة','مسطرة','مقص','سلم','خيمة','دبدوب'];
+
+/* ===== آخر كارت: محرك اللعبة (مشترك بين اللعب لوحدك والأوض) =====
+   الكارت: لون (r y g b) + قيمة (0-9، S امنع، R اعكس، D اسحب 2)، أو W (غيّر اللون) و W4 (غيّر اللون واسحب 4) */
+const LC={
+  COLORS:['r','y','g','b'], NAMES:EN?{r:'red',y:'yellow',g:'green',b:'blue'}:{r:'الأحمر',y:'الأصفر',g:'الأخضر',b:'الأزرق'},
+  deck(){ const d=[]; for(const c of this.COLORS){ d.push(c+'0'); for(let k=1;k<=9;k++) d.push(c+k,c+k); for(const v of 'SRD') d.push(c+v,c+v); }
+    for(let k=0;k<4;k++) d.push('W','W4'); return d; },
+  isWild:c=>c[0]==='W', val:c=>c[0]==='W'?c:c.slice(1),
+  start(seed,n){
+    const rnd=seeded(seed|0||1), pile=shuffle(this.deck(),rnd), hands=[];
+    for(let p=0;p<n;p++) hands.push(pile.splice(0,7));
+    let k=pile.findIndex(c=>/^[rygb]\d$/.test(c)); const top=pile.splice(k,1)[0];
+    return {n,hands,pile,disc:[top],color:top[0],turn:0,dir:1,drawn:null,winner:-1,rnd,last:null,said:Array(n).fill(false)};
+  },
+  top:s=>s.disc[s.disc.length-1],
+  can(s,c){ return this.isWild(c)||c[0]===s.color||this.val(c)===this.val(this.top(s)); },
+  next(s,k){ return ((s.turn+(k||1)*s.dir)%s.n+s.n)%s.n; },
+  take(s,p,k){ for(let i=0;i<k;i++){ if(!s.pile.length){ const t=s.disc.pop(); s.pile=shuffle(s.disc,s.rnd); s.disc=[t]; } if(!s.pile.length) return; s.hands[p].push(s.pile.pop()); } },
+  /* a: {t:'p',c:'r5',col:'g',u:true} | {t:'d'} | {t:'s'} | {t:'x'} (تخطي لاعب خرج) */
+  act(s,p,a){
+    if(s.winner>=0) return false;
+    if(a.t==='x'){ s.drawn=null; s.turn=this.next(s); s.last={p,t:'x'}; return true; }
+    if(p!==s.turn) return false;
+    const h=s.hands[p];
+    if(a.t==='d'){ if(s.drawn) return false; this.take(s,p,1); s.drawn=h[h.length-1]||'-'; s.last={p,t:'d'};
+      if(!h.length||!this.can(s,s.drawn)){ s.drawn=null; s.turn=this.next(s); } return true; }
+    if(a.t==='s'){ if(!s.drawn) return false; s.drawn=null; s.turn=this.next(s); s.last={p,t:'s'}; return true; }
+    if(a.t!=='p') return false;
+    const i=h.indexOf(a.c); if(i<0||!this.can(s,a.c)) return false;
+    if(s.drawn&&a.c!==s.drawn) return false;
+    if(this.isWild(a.c)&&!this.COLORS.includes(a.col)) return false;
+    h.splice(i,1); s.disc.push(a.c); s.color=this.isWild(a.c)?a.col:a.c[0]; s.drawn=null;
+    s.last={p,t:'p',c:a.c,col:s.color,pen:false};
+    if(!h.length){ s.winner=p; return true; }
+    if(h.length===1&&!a.u){ this.take(s,p,2); s.last.pen=true; }
+    const v=this.val(a.c);
+    if(v==='R'){ s.dir*=-1; if(s.n>2) s.turn=this.next(s); return true; }   /* مع لاعبين اتنين: اعكس = العب تاني */
+    if(v==='S'){ s.turn=this.next(s,2); return true; }
+    if(v==='D'||v==='W4'){ const t=this.next(s); this.take(s,t,v==='D'?2:4); s.turn=this.next(s,2); return true; }
+    s.turn=this.next(s); return true;
+  },
+  /* الكمبيوتر: يحتفظ بالكروت الملونة الغالية، ويضرب اللي بعده لو قرب يخلص */
+  cpu(s,p){
+    const h=s.hands[p], ok=h.filter(c=>this.can(s,c)&&(!s.drawn||c===s.drawn));
+    if(!ok.length) return s.drawn?{t:'s'}:{t:'d'};
+    const nx=this.next(s), danger=s.hands[nx].length<=2;
+    const score=c=>{ const v=this.val(c); let x=0;
+      if(this.isWild(c)) x-=danger&&v==='W4'?-5:8; if('SDR'.includes(v)&&v.length===1) x+=danger?6:1; if(/\d/.test(v)) x+=2+(+v)/10;
+      x+=h.filter(o=>o[0]===c[0]).length*.5; return x; };
+    ok.sort((a,b)=>score(b)-score(a)); const c=ok[0];
+    const cnt={}; h.forEach(o=>{ if(!this.isWild(o)&&o!==c) cnt[o[0]]=(cnt[o[0]]||0)+1; });
+    const col=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'r';
+    return {t:'p',c,col,u:true};
+  },
+  html(c,cls){ const v=this.val(c), col=this.isWild(c)?'w':c[0];
+    const face={S:'⛔',R:'🔄',D:'+2',W:'🌈',W4:'+4'}[v]||v;
+    return `<span class="lcard lc-${col}${cls?' '+cls:''}"><i>${face}</i><small>${face}</small></span>`; }
+};

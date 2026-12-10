@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Badges | Games World</title>
+<link rel="alternate" hreflang="ar" href="../stats.html">
+<link rel="alternate" hreflang="en" href="stats.html">
+<meta name="description" content="All your records and stats from Games World in one place, plus badges to unlock.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<main>
+  <h1>🏅 My Badges</h1>
+  <div class="status" id="summary"></div>
+  <div class="taunt" id="taunt"></div>
+
+  <h2 style="margin-top:20px">Badges</h2>
+  <div class="badges" id="badges"></div>
+
+  <h2 style="margin-top:20px">Your stats in every game</h2>
+  <div class="scards" id="cards"></div>
+
+  <p class="stats">All this data is stored on your device only; it won’t appear on another device or browser.</p>
+  <button class="btn danger" onclick="$('confirm').style.display='block'">🗑️ Delete all my data</button>
+  <div class="confirm" id="confirm">
+    <p>Are you sure? All your records, badges and streaks will be deleted for good.</p>
+    <button class="btn danger" onclick="wipe()">Yes, delete</button>
+    <button class="btn alt" onclick="$('confirm').style.display='none'">No, cancel</button>
+  </div>
+</main>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN'];
+const G=(k,d)=>store.get(k,d);
+const xo=G('xoStats',{w:0,l:0,d:0,streak:0,best:0});
+const snake=G('snakeBest',0), mem=G('memBest',{moves:null,time:null});
+const b2048=G('best2048',0), max2048=G('max2048',0);
+const ms=G('msStats',{wins:0,games:0,best:null}), sdk=G('sdkBest',{});
+const guess=G('bestGuess',0), rps=G('rpsStats',{me:0,cpu:0,dr:0,streak:0,best:0});
+const mole=G('bestMole',0), react=G('bestReaction',0), last5=G('reactLast',[]);
+const quiz=G('quizBest',{}), daily=G('daily',{days:{},streak:0,best:0,last:null});
+const words=G('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+const sol=G('solStats',{wins:0,games:0,best:null}), dom=G('domStats',{w:0,l:0,mw:0,ml:0});
+const blk=G('blockBest',0), srt=G('sortStats',{wins:0,best:{}});
+const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0});
+
+const t=s=>s==null?'-':fmt(s);
+const perfect=Object.entries(quiz).filter(([k,s])=>s===+k.split('|')[2]);
+const bigPerfect=perfect.some(([k])=>+k.split('|')[2]>=10);
+const avg=last5.length?Math.round(last5.reduce((a,b)=>a+b,0)/last5.length)+' ms':'-';
+
+
+const BADGES=[
+  ['🥇','First win','Beat the computer at Tic Tac Toe',xo.w>=1],
+  ['❌','Tic Tac Toe king','Win 10 times at Tic Tac Toe',xo.w>=10],
+  ['🔥','On fire','5 wins in a row at Tic Tac Toe',xo.best>=5],
+  ['🐍','Super snake','Score 20 in Snake',snake>=20],
+  ['🧠','Iron memory','Finish Memory Match in 12 moves or fewer',mem.moves!=null&&mem.moves<=12],
+  ['🔢','Reached 2048','Reach the tile 2048',max2048>=2048],
+  ['💣','Mine expert','Win Minesweeper 5 times',ms.wins>=5],
+  ['🏆','Sudoku master','Solve a hard Sudoku',sdk.hard!=null],
+  ['🎯','Number sniper','Guess the number in 5 tries or fewer',guess>0&&guess<=5],
+  ['✊','Unbeatable','5 wins in a row at Rock Paper Scissors',rps.best>=5],
+  ['🐹','Mole hunter','Whack 25 moles in one round',mole>=25],
+  ['⚡','Lightning hands','Reaction time of 250 ms or faster',react>0&&react<=250],
+  ['📚','Encyclopedia','A perfect score in the Arabic quiz (10+ questions)',bigPerfect],
+  ['🔤','Word master','Win the Arabic word game 10 times',words.wins>=10],
+  ['📅','Committed','Play the Arabic daily challenge 7 days in a row',daily.best>=7],
+  ['🃏','Card king','Win Solitaire 3 times',sol.wins>=3],
+  ['🁡','Domino boss','Win a Dominoes match against the computer',dom.mw>=1],
+  ['🟦','Master builder','Score 500 in Block Puzzle',blk>=500],
+  ['🧪','Tidy','Solve Color Sort on hard',srt.best.hard!=null],
+  ['🔴','Strategic mind','Win Four in a Row on hard',c4.hard>=1],
+  ['🧮','Human calculator','Solve 25 problems in Quick Math (medium or hard)',(mth.mid||0)>=25||(mth.hard||0)>=25],
+  ['🎨','Laser focus','Score 25 in Color or Word',stp>=25],
+  ['🪜','Climbing up','Beat the computer 3 times at Snakes & Ladders',lad.w>=3],
+  ['🧩','Word hunter','Finish 8 levels of the Arabic word builder',(wl.done||0)>=8],
+  ['⌨️','Lightning fingers','Type 30 Arabic words per minute',typ>=30],
+  ['🧱','Wrecker','Score 1000 in Brick Breaker',brk>=1000],
+  ['🫧','Popper','Score 1500 in Bubble Shooter',bub>=1500],
+  ['🀄','Eagle eye','Clear Tile Connect on hard',til.hard!=null],
+  ['🚗','Skilled driver','Finish 15 levels of Car Escape',(prk.done||0)>=15],
+  ['🎲','Backgammon pro','Beat the computer at Backgammon',bgs.w>=1],
+  ['🌀','Explorer','Escape the hard maze',mz.hard!=null],
+  ['🟢','Elephant memory','Remember 12 colors in a row',sim>=12],
+  ['🃏','Last card!','Win 5 games of Last Card',lcs.w>=5]
+];
+$('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
+  `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
+const got=BADGES.filter(b=>b[3]).length;
+$('summary').innerHTML=`Unlocked <b>${got}</b> of <b>${BADGES.length}</b> badges`;
+say(got===0?'No badges yet... start with any game 😏'
+  :got===BADGES.length?'You unlocked every badge! 🤯 You’re a Games World legend'
+  :`Only ${BADGES.length-got} badges to go... can you collect them all? 🔥`);
+
+
+const CARDS=[
+  ['❌⭕ Tic Tac Toe','xo',[['Wins / losses / draws',`${xo.w} / ${xo.l} / ${xo.d}`],['Longest win streak',xo.best]]],
+  ['🐍 Snake','snake',[['High score',snake||'-']]],
+  ['🧠 Memory Match','memory',[['Fewest moves',mem.moves??'-'],['fastest time',t(mem.time)]]],
+  ['🔢 2048','2048',[['High score',b2048||'-'],['Biggest tile',max2048||'-']]],
+  ['💣 Minesweeper','minesweeper',[['Wins',`${ms.wins} of ${ms.games}`],['fastest time',t(ms.best)]]],
+  ['🧩 Sudoku','sudoku',[['Easy',t(sdk.easy)],['Medium',t(sdk.medium)],['Hard',t(sdk.hard)]]],
+  ['🎯 Guess the Number','guess',[['Fewest moves',guess||'-']]],
+  ['✊ Rock Paper Scissors','rps',[['You / computer / draws',`${rps.me} / ${rps.cpu} / ${rps.dr}`],['Longest win streak',rps.best]]],
+  ['🐹 Whack-a-Mole','mole',[['High score',mole||'-']]],
+  ['⚡ Reaction Time','reaction',[['Best time',react?react+' ms':'-'],['Average of last 5',avg]]],
+  ['❓ Arabic Quiz','quiz',[['Modes played',Object.keys(quiz).length],['Perfect scores',perfect.length]]],
+  ['🔤 Arabic Word Game','words',[['Played / won',`${words.played} / ${words.wins}`],['Longest win streak',words.best]]],
+  ['🃏 Solitaire','solitaire',[['Won / played',`${sol.wins} / ${sol.games}`],['Fastest win',t(sol.best)]]],
+  ['🁡 Dominoes','dominoes',[['Rounds won / lost',`${dom.w} / ${dom.l}`],['Matches won',dom.mw]]],
+  ['🟦 Block Puzzle','blocks',[['High score',blk||'-']]],
+  ['🧪 Color Sort','sort',[['Wins',srt.wins],['Fewest moves (hard)',srt.best.hard??'-']]],
+  ['🔴 Four in a Row','connect4',[['Wins / losses / draws',`${c4.w} / ${c4.l} / ${c4.d}`],['Hard wins',c4.hard]]],
+  ['🧮 Quick Math','math',[['Kids',mth.kids??'-'],['Medium',mth.mid??'-'],['Hard',mth.hard??'-']]],
+  ['🎨 Color or Word','stroop',[['High score',stp||'-']]],
+  ['🐍 Snakes & Ladders','ladder',[['Wins / losses',`${lad.w} / ${lad.l}`]]],
+  ['🧩 Arabic Word Builder','wordlink',[['Levels completed',`${wl.done||0} of 16`]]],
+  ['⌨️ Arabic Typing','typing',[['Top speed',typ?typ+' words/min':'-']]],
+  ['🧱 Brick Breaker','breakout',[['High score',brk||'-']]],
+  ['🫧 Bubble Shooter','bubble',[['High score',bub||'-']]],
+  ['🀄 Tile Connect','tiles',[['Easy',t(til.easy)],['Medium',t(til.mid)],['Hard',t(til.hard)]]],
+  ['🚗 Car Escape','parking',[['Levels completed',`${prk.done||0} of 30`]]],
+  ['🎲 Backgammon','backgammon',[['Wins / losses',`${bgs.w} / ${bgs.l}`]]],
+  ['🌀 Maze','maze',[['Easy',t(mz.easy)],['Medium',t(mz.mid)],['Hard',t(mz.hard)]]],
+  ['🃏 Last Card','lastcard',[['Wins / losses',`${lcs.w} / ${lcs.l}`]]],
+  ['🟢 Color Memory','simon',[['High score',sim?sim+' rounds':'-']]],
+  ['📅 Arabic Daily Challenge','daily',[['Days played',Object.keys(daily.days).length],['Longest day streak',daily.best]]]
+];
+$('cards').innerHTML=CARDS.map(([title,file,rows])=>
+  `<div class="scard"><h3><a href="${(EN_NAMES[file]||file==='2048')?'':'../'}${file}.html" style="color:inherit;text-decoration:none">${title}</a></h3>`+
+  rows.map(([l,v])=>`<p>${l}: <b>${v}</b></p>`).join('')+`</div>`).join('');
+
+
+function wipe(){
+  KEYS.forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} });
+  location.reload();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sudoku | Games World</title>
+<link rel="alternate" hreflang="ar" href="../sudoku.html">
+<link rel="alternate" hreflang="en" href="sudoku.html">
+<meta name="description" content="Play Sudoku online for free with 3 difficulty levels: easy, medium and hard. Fill the grid with numbers 1 to 9 without repeats and beat your fastest time.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Sudoku</h1>
+  <div>
+    <button class="btn alt" onclick="newGame(38)">Easy</button>
+    <button class="btn alt" onclick="newGame(46)">Medium</button>
+    <button class="btn alt" onclick="newGame(52)">Hard</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="status">Level: <b id="lvl"></b> &nbsp;|&nbsp; ⏱️ <b id="time">0:00</b></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="sdk" id="board"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The grid has 9 rows and 9 columns, divided into 9 small boxes (3×3).</li>
+      <li>Fill every empty cell with a number from 1 to 9.</li>
+      <li>A number can’t repeat in the same <b>row</b> or the same <b>column</b> or the same <b>small box</b>.</li>
+      <li>Orange numbers are fixed and can’t change. If you enter a repeated number, the cell turns red.</li>
+      <li>You’re timed, and your fastest time is saved for each level.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Sudoku: the puzzle that conquered the world</h2>
+    <p>Many people think Sudoku is Japanese, but its modern form was first published in an American magazine in 1979 under the name "Number Place". Later a Japanese company named it "Sudoku", roughly meaning "each number alone", and in 2004 and 2005 it spread to newspapers worldwide. A fun fact: the fewest clues a Sudoku can have and still have only one solution is 17.</p>
+    <h3>The rule</h3>
+    <p>Fill the grid 9×9 so that every row, every column and every box 3×3 contains the numbers 1 to 9 without repeats. There’s no math at all, just logic.</p>
+    <h3>Solving step by step</h3>
+    <p><b>1.</b> Start with the number that appears most often and look for the boxes still missing it.<br><b>2.</b> "The only candidate": If only one number fits in a cell, write it.<br><b>3.</b> "The only place": If a number fits in only one cell of a row, column or box, that’s its place.<br><b>4.</b> Look at rows and columns missing only 2 or 3 numbers; they’re the easiest to solve.<br><b>5.</b> Don’t guess. If you feel you have to, there’s a clue you haven’t spotted yet.</p>
+    <h3>Why is Sudoku good for you?</h3>
+    <p>Sudoku builds focus, patience and logical thinking, and many people solve one every day as a brain workout. Start with easy, then move up to medium and hard.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const el=$('board');
+const LV={38:['easy','Easy'],46:['medium','Medium'],52:['hard','Hard']};
+let inputs=[], lv='easy', lvName='Easy', tick=null, t0=0, secs=0, solved=false;
+let B=store.get('sdkBest',{});
+const msg=t=>$('msg').textContent=t;
+const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(RND()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+function showStats(){
+  const t=k=>B[k]==null?'-':fmt(B[k]);
+  $('stats').innerHTML=`fastest time ⏱️ Easy: <b>${t('easy')}</b> | Medium: <b>${t('medium')}</b> | Hard: <b>${t('hard')}</b>`;
+}
+function makeSolution(){
+  const pat=(r,c)=>(3*(r%3)+Math.floor(r/3)+c)%9;
+  const rows=[], cols=[];
+  sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(r=>rows.push(b*3+r)));
+  sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(c=>cols.push(b*3+c)));
+  const nums=sh([1,2,3,4,5,6,7,8,9]);
+  return rows.flatMap(r=>cols.map(c=>nums[pat(r,c)]));
+}
+function newGame(holes){
+  [lv,lvName]=LV[holes]; $('lvl').textContent=lvName;
+  clearInterval(tick); solved=false; secs=0; t0=Date.now(); $('time').textContent=fmt(0);
+  tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs); },1000);
+  const sol=makeSolution();
+  const empty=new Set(sh([...Array(81).keys()]).slice(0,holes));
+  el.innerHTML=''; inputs=[];
+  sol.forEach((v,i)=>{
+    const inp=document.createElement('input');
+    inp.setAttribute('inputmode','numeric'); inp.autocomplete='off';
+    if(!empty.has(i)){ inp.value=v; inp.readOnly=true; inp.className='given'; }
+    inp.addEventListener('input',()=>{
+      inp.value=inp.value.replace(/[1-9]/g,d=>d.charCodeAt(0)-1632).replace(/[^1-9]/g,'').slice(-1);
+      check();
+    });
+    el.appendChild(inp); inputs.push(inp);
+  });
+  msg('Fill the empty cells');
+  welcome(B[lv],`Your fastest time on ${lvName} ${B[lv]==null?'':fmt(B[lv])}`,`level ${lvName}... Let’s see 🧩`);
+}
+function check(){
+  if(solved) return;
+  const v=inputs.map(i=>+i.value||0);
+  let full=true, bad=false;
+  inputs.forEach((inp,i)=>{
+    const r=Math.floor(i/9), c=i%9, x=v[i];
+    let conflict=false;
+    if(x){
+      for(let j=0;j<81;j++){
+        if(j===i || v[j]!==x) continue;
+        const rr=Math.floor(j/9), cc=j%9;
+        if(rr===r || cc===c || (Math.floor(rr/3)===Math.floor(r/3) && Math.floor(cc/3)===Math.floor(c/3))){ conflict=true; break; }
+      }
+    } else full=false;
+    inp.classList.toggle('bad',conflict);
+    if(conflict) bad=true;
+  });
+  if(full && !bad){
+    solved=true; clearInterval(tick);
+    secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs);
+    inputs.forEach(i=>i.readOnly=true);
+    const r=judge(secs,B[lv]??null,false,'seconds');
+    if(r.rec){ B[lv]=secs; store.set('sdkBest',B); }
+    showStats();
+    msg(`🎉 Bravo! Solved in ${fmt(secs)}`); say(r.msg);
+    gameOver('win', `I solved Sudoku on ${lvName} in ${fmt(secs)} 🧩 Can you beat me?`);
+    roomFinish(secs, `Solved`);
+  } else msg(bad?'There’s a repeated number ❌':'Fill the empty cells');
+}
+showStats(); newGame(ROOM && LV[ROOM.lvl] ? ROOM.lvl : 38);
+</script>
+</body>
+</html>

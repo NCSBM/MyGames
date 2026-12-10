@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كلمات من حروف | عالم الألعاب</title>
+<meta name="description" content="لعبة كلمات من حروف بالعربي: كوّن كلمات من الحروف اللي معاك وافتح المراحل. لعبة مفردات وإملاء مناسبة للكبار والأطفال.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧩 كلمات من حروف</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="lvl"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="wslots" id="slots"></div>
+  <div class="wcur" id="cur">&nbsp;</div>
+  <div class="wletters" id="letters"></div>
+  <div>
+    <button class="btn alt sm" onclick="back()">⌫ امسح</button>
+    <button class="btn alt sm" onclick="mix()">🔀 لخبط</button>
+    <button class="btn alt sm" onclick="hint()" id="hintBtn">💡 تلميح</button>
+    <button class="btn sm" onclick="check()">✔️ تأكيد</button>
+  </div>
+  <button class="btn" id="nextBtn" onclick="go(lv+1)" style="display:none">المرحلة الجاية ⬅️</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>معاك حروف تحت. دوس عليها بالترتيب عشان تكوّن كلمة، وبعدين دوس <b>✔️ تأكيد</b>.</li>
+      <li>كل حرف ينفع يتستخدم مرة واحدة بس في الكلمة.</li>
+      <li>فوق فيه مربعات فاضية بعدد الكلمات المطلوبة وعدد حروف كل كلمة.</li>
+      <li>لو اتزنقت دوس <b>💡 تلميح</b> عشان يكشفلك حرف، وعندك 3 تلميحات في كل مرحلة.</li>
+      <li>لما تلاقي كل الكلمات بتفتح المرحلة اللي بعدها، وفيه 16 مرحلة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>كلمات من حروف: قوّي مفرداتك العربي</h2>
+    <p>ألعاب تكوين الكلمات من حروف من أكتر الألعاب انتشاراً على الموبايل، لكن أغلبها بالإنجليزي. هنا الحروف عربي والكلمات من الكلام اللي بنستخدمه كل يوم، فاللعبة بتقوي مفرداتك وإملاءك وانت بتتسلى.</p>
+    <h3>حيل عشان تلاقي الكلمات أسرع</h3>
+    <p><b>1.</b> ابدأ بالكلمات القصيرة اللي من 3 حروف، لأنها أسهل وبتفتحلك أفكار للكلمات الأطول.<br><b>2.</b> فكّر في الجذر: لو لقيت "كتب"، جرب "كاتب" و"مكتب" و"كتاب".<br><b>3.</b> دوس 🔀 لخبط، لأن تغيير ترتيب الحروف بيخلي مخك يشوف كلمات جديدة.<br><b>4.</b> حرف الميم في الأول غالباً بيعمل اسم مكان، زي مكتب ومدرسة.<br><b>5.</b> الألف في النص غالباً بتعمل اسم فاعل، زي كاتب وصادق ولاعب.</p>
+    <h3>للطلاب والأطفال</h3>
+    <p>اللعبة مفيدة جداً للأطفال اللي بيتعلموا القراءة والإملاء، والأهالي ممكن يلعبوها معاهم ويتنافسوا مين يلاقي الكلمات أسرع.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const LV=[["كتبام", ["كتب", "كتاب", "مكتب", "كاتب", "كبت"]], ["قلماع", ["قلم", "علم", "عمل", "عالم", "قال", "عقل", "علق", "معلق", "ملاعق"]], ["سرحبا", ["بحر", "سحر", "حرب", "سرب", "حساب", "سحاب", "بحار", "سراب"]], ["درسمةا", ["درس", "سرد", "مسار", "مدرسة", "مدارس", "دراسة"]], ["شمسال", ["شمس", "شمال", "سلام", "سلم", "لمس", "شال"]], ["حليبم", ["حليب", "حلم", "بلح", "حبل"]], ["فرحةا", ["فرح", "فرحة", "حرف", "حفر", "حفرة", "حارة"]], ["صديقا", ["صديق", "صدق", "صيد", "قصد", "صادق"]], ["لعبةا", ["لعب", "لعبة", "علبة", "بلع", "لاعب"]], ["جملية", ["جمل", "جميل", "جميلة", "جملة"]], ["سفرينة", ["سفر", "سفينة", "نفس", "سفير", "فرن", "نسر"]], ["خبزام", ["خبز", "مخبز", "خباز"]], ["قمران", ["قمر", "قرن", "نمر", "رقم", "نار"]], ["تفاحة", ["تفاح", "تفاحة", "فتح", "فاتح"]], ["عصفور", ["عصفور", "عصر", "صور", "عرف", "صفر"]], ["بحرية", ["بحر", "بحيرة", "حرب", "حرية", "بحري"]]];
+
+let lv=0, letters=[], used=[], found=new Set(), hints=0, shown={};
+let P=store.get('wlProg',{done:0});
+function showStats(){ $('stats').innerHTML=`خلصت <b>${P.done}</b> من <b>${LV.length}</b> مرحلة`; }
+function go(n){
+  if(n>=LV.length){ n=LV.length-1; }
+  lv=Math.max(0,Math.min(n,P.done,LV.length-1));
+  letters=shuffle([...LV[lv][0]]); used=[]; found=new Set(); hints=0; shown={};
+  $('nextBtn').style.display='none'; hideShare(); say('');
+  $('lvl').textContent=`المرحلة ${lv+1} من ${LV.length} • لاقي ${LV[lv][1].length} كلمات`;
+  draw();
+}
+function draw(){
+  const words=[...LV[lv][1]].sort((a,b)=>a.length-b.length);
+  $('slots').innerHTML=words.map(w=>'<div class="wslot'+(found.has(w)?' got':'')+'">'+[...w].map((ch,i)=>`<span>${found.has(w)||(shown[w]||0)>i?ch:''}</span>`).join('')+'</div>').join('');
+  $('letters').innerHTML='';
+  letters.forEach((ch,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='wl'+(used.includes(i)?' used':''); b.textContent=ch; b.disabled=used.includes(i); b.onclick=()=>{ used.push(i); sfx('click'); draw(); }; $('letters').appendChild(b); });
+  $('cur').textContent=used.map(i=>letters[i]).join('')||' ';
+  $('hintBtn').textContent=`💡 تلميح (${3-hints})`; $('hintBtn').disabled=hints>=3;
+  showStats();
+}
+function back(){ used.pop(); draw(); }
+function mix(){ used=[]; letters=shuffle(letters); draw(); }
+function check(){
+  const w=used.map(i=>letters[i]).join(''); used=[];
+  if(w.length<3){ draw(); return; }
+  if(found.has(w)){ say('لقيت الكلمة دي قبل كده يا {n} 😉'); sfx('bad'); draw(); return; }
+  if(LV[lv][1].includes(w)){ found.add(w); sfx('ok'); say(pick(['برافو! 👏','الله عليك يا {n}! ✨','صح كده 🔥','كمان كلمة! 💪'])); }
+  else { sfx('bad'); say(`"${w}" مش في القايمة بتاعة المرحلة دي... جرب كلمة تانية 🤔`); }
+  draw();
+  if(found.size===LV[lv][1].length) win();
+}
+function hint(){
+  if(hints>=3) return;
+  const left=LV[lv][1].filter(w=>!found.has(w)).sort((a,b)=>a.length-b.length);
+  const w=left.find(x=>(shown[x]||0)<x.length-1); if(!w) return;
+  shown[w]=(shown[w]||0)+1; hints++; sfx('click'); draw();
+}
+function win(){
+  if(lv+1>P.done){ P.done=Math.min(LV.length,lv+1); store.set('wlProg',P); }
+  showStats(); say(lv+1>=LV.length?'🏆 خلصت كل المراحل! انت قاموس ماشي على رجلين يا {n} 📖':pick(MSG.win));
+  if(lv+1<LV.length) $('nextBtn').style.display='inline-block';
+  gameOver('win',`خلصت المرحلة ${lv+1} في كلمات من حروف 🧩 تقدر تلاقي الكلمات كلها؟`);
+}
+go(Math.min(P.done,LV.length-1));
+welcome(P.done,`خلصت ${P.done} مرحلة`,'الحروف دي مخبية كلمات كتير... تقدر تلاقيها؟ 🧩');
+
+</script>
+</body>
+</html>

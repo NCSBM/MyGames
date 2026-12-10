@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game 2048 | Games World</title>
+<link rel="alternate" hreflang="ar" href="../2048.html">
+<link rel="alternate" hreflang="en" href="2048.html">
+<meta name="description" content="Play 2048 online for free: slide the tiles and merge matching numbers until you reach 2048. Works with arrow keys or swiping on mobile.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>2048</h1>
+  <div class="status">Score: <b id="score">0</b> &nbsp;|&nbsp; High score: <b id="best">0</b></div>
+  <div class="stats">Biggest tile: <b id="maxT">0</b></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="g2048" id="board"></div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Move all the tiles at once with the arrow keys, or swipe on the board on mobile.</li>
+      <li>When two tiles with the same number touch, they merge into one (2+2=4, 4+4=8...).</li>
+      <li>After each move a new 2 or 4 tile appears.</li>
+      <li>Your goal is to reach a tile with <b>2048</b>, and the game ends when the board is full and no moves are left.</li>
+      <li>Your high score and biggest tile are saved.</li>
+      <li>Tip: keep your biggest number in one corner and build around it.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>2048: how to reach the magic number</h2>
+    <p>2048 A number game made by a young Italian programmer, Gabriele Cirulli, in a single weekend in 2014, and it spread around the world within days. The idea: you slide all the tiles in one direction, and every two equal numbers merge into a bigger one, until you reach the 2048 tile.</p>
+    <h3>The secret: the corner</h3>
+    <p>The most important strategy is to pick one corner and keep your biggest number there for the whole game, never moving it out.</p>
+    <h3>Proven tricks</h3>
+    <p><b>1.</b> Pick a corner, say bottom left, and use only two main directions: down and left.<br><b>2.</b> Use the third direction (right) only when you’re stuck. Try never to use the fourth (up), because it pulls your biggest number out of the corner.<br><b>3.</b> Keep the row with your biggest number in order: the biggest in the corner, then smaller and smaller, like a staircase.<br><b>4.</b> Don’t merge small numbers far from the corner. Always bring them toward it.<br><b>5.</b> Before each move, think about where the new tile will appear and ask: will it block my important row?</p>
+    <h3>Why is it good for you?</h3>
+    <p>2048 It trains planning and patience, and teaches you that the quick move isn’t always the right one. After 2048 you can keep going to 4096 if you dare!</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const el=$('board');
+
+const colors={2:'#fef3c7',4:'#fde68a',8:'#fcd34d',16:'#fbbf24',32:'#f59e0b',64:'#ea580c',128:'#38bdf8',256:'#0ea5e9',512:'#0284c7',1024:'#a78bfa',2048:'#7c3aed'};
+let g=[], score=0, over=false, won=false;
+let best=store.get('best2048',0), maxT=store.get('max2048',0), prevBest=0;
+const msg=t=>$('msg').textContent=t;
+
+function newGame(){
+  g=Array(16).fill(0); score=0; over=false; won=false; prevBest=best;
+  add(); add(); draw(); msg(''); say('');
+}
+function add(){
+  const e=[]; g.forEach((v,i)=>{ if(!v) e.push(i); });
+  if(e.length) g[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4;
+}
+function draw(){
+  el.innerHTML='';
+  g.forEach(v=>{
+    const d=document.createElement('div'); d.className='t';
+    if(v){ d.textContent=v; d.style.background=colors[v]||'#4c1d95'; d.style.color=v<=32?'#1e293b':'#fff'; }
+    el.appendChild(d);
+  });
+  $('score').textContent=score; $('best').textContent=best; $('maxT').textContent=maxT;
+}
+function slide(row){
+  const a=row.filter(v=>v);
+  for(let i=0;i<a.length-1;i++){
+    if(a[i]===a[i+1]){
+      a[i]*=2; score+=a[i];
+      if(a[i]===2048 && !won){ won=true; msg('🎉 You reached 2048! You can keep going if you want'); }
+      if(a[i]>maxT){
+        maxT=a[i]; store.set('max2048',maxT);
+        if(maxT>=128) say(`🔥 First time reaching ${maxT}! Keep going and see how far you get`);
+      }
+      a.splice(i+1,1);
+    }
+  }
+  while(a.length<4) a.push(0);
+  return a;
+}
+function move(d){
+  if(over) return;
+  const before=g.join();
+  for(let k=0;k<4;k++){
+    const idx=(d==='L'||d==='R') ? [0,1,2,3].map(j=>k*4+j) : [0,1,2,3].map(j=>j*4+k);
+    if(d==='R'||d==='D') idx.reverse();
+    const res=slide(idx.map(i=>g[i]));
+    idx.forEach((i,j)=>g[i]=res[j]);
+  }
+  if(g.join()!==before){
+    add();
+    if(score>best){ best=score; store.set('best2048',best); }
+  }
+  draw();
+  if(!canMove()){
+    over=true; msg('No moves left! Your score: '+score);
+    say(judge(score,prevBest||null,true,'points').msg);
+    gameOver(score>prevBest?'win':'lose', `I scored ${score} points in 2048 🔢 Can you beat me?`);
+  }
+}
+function canMove(){
+  if(g.includes(0)) return true;
+  for(let i=0;i<16;i++){
+    if(i%4<3 && g[i]===g[i+1]) return true;
+    if(i<12 && g[i]===g[i+4]) return true;
+  }
+  return false;
+}
+document.addEventListener('keydown',e=>{
+  if(over) return;   
+  const d={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[e.key];
+  if(d){ e.preventDefault(); move(d); }
+});
+let sx=0, sy=0;
+el.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+el.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<25) return;
+  move(Math.abs(dx)>Math.abs(dy) ? (dx>0?'R':'L') : (dy>0?'D':'U'));
+});
+newGame();
+welcome(best,`Your high score ${best} points`,'Let’s see if you can reach 2048 🔢');
+</script>
+</body>
+</html>

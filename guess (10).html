@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guess the Number | Games World</title>
+<link rel="alternate" hreflang="ar" href="../guess.html">
+<link rel="alternate" hreflang="en" href="guess.html">
+<meta name="description" content="Guess the Number online: the computer picks a secret number from 1 to 100, and you guess it in the fewest tries with the help of hints.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Guess the Number</h1>
+  <div class="status">Moves: <b id="tries">0</b> &nbsp;|&nbsp; Best score: <b id="best">-</b></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <input class="num" id="inp" type="text" inputmode="numeric" placeholder="Enter a number" autocomplete="off">
+  <br><button class="btn" onclick="guess()">Guess</button>
+  <button class="btn alt" onclick="newGame()">New number</button>
+  <p class="status" id="hist" style="color:var(--muted);font-size:1rem"></p>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The computer picks a secret number from <b>1 to 100</b>.</li>
+      <li>Type your guess and press "Guess" or Enter.</li>
+      <li>It tells you whether the secret number is higher ⬆️ or lower ⬇️ than your guess.</li>
+      <li>Your fewest tries is saved, so try to beat it!</li>
+      <li>Tip: start with 50 and halve the range each time, and you’ll get it in 7 tries or fewer.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Guess the Number: how to win in 7 tries or fewer</h2>
+    <p>Guess the Number looks like luck, but a simple math trick lets you win every time in 7 tries or fewer, whatever the secret number between 1 and 100.</p>
+    <h3>The secret: split in half</h3>
+    <p>The method is called "binary search", the same way computers search for information quickly. Each guess should split the remaining numbers in half.</p>
+    <h3>A worked example</h3>
+    <p><b>1.</b> Start with 50. If it says "higher", the number is between 51 and 100.<br><b>2.</b> Guess the middle again: 75. If it says "lower", it’s between 51 and 74.<br><b>3.</b> Guess 62, then 68, and so on. Each time the range is cut in half.<br><b>4.</b> After 7 guesses only one number can be left, because 2 multiplied by itself 7 times is 128, which is more than 100.<br><b>5.</b> Write down or remember the limits (the lowest and highest possible numbers) after each guess so you don’t get confused.</p>
+    <h3>Why does this game matter?</h3>
+    <p>It teaches a way of thinking used by programmers and scientists: split a big problem in two and throw away the half you don’t need. Try it with friends without a phone too!</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const inp=$('inp');
+let target=0, tries=0, done=false, guesses=[];
+let best=store.get('bestGuess',0);
+const msg=t=>$('msg').textContent=t;
+
+function upd(){
+  $('tries').textContent=tries;
+  $('best').textContent=best||'-';
+  $('hist').textContent=guesses.length?'Your guesses: '+guesses.join(' , '):'';
+}
+function newGame(){
+  target=Math.floor(RND()*100)+1; tries=0; done=false; guesses=[];
+  inp.value=''; msg('Guess a number from 1 to 100'); say(''); upd();
+}
+function guess(){
+  if(done) return;
+  const raw=inp.value.replace(/[0-9]/g,d=>d.charCodeAt(0)-1632).trim();
+  const v=parseInt(raw,10);
+  if(isNaN(v) || v<1 || v>100){ msg('Enter a whole number from 1 to 100'); return; }
+  tries++; guesses.push(v); inp.value='';
+  if(v===target){
+    done=true;
+    const r=judge(tries,best||null,false,'moves');
+    if(r.rec){ best=tries; store.set('bestGuess',best); }
+    msg(`🎉 Correct! The number is ${target}, and you got it in ${tries} moves`);
+    say(r.msg);
+    gameOver('win', `I guessed the secret number in ${tries} tries only 🎯 Can you beat me?`);
+    roomFinish(tries, `${tries} moves`);
+  } else {
+    msg(v<target ? `⬆️ The secret number is higher than ${v}` : `⬇️ The secret number is lower than ${v}`);
+    if(best && tries===best) say('Careful... you’ve passed your record 😬');
+  }
+  upd();
+}
+inp.addEventListener('keydown',e=>{ if(e.key==='Enter') guess(); });
+newGame();
+welcome(best,`Your high score ${best} tries`,'The secret number is waiting... can you guess it fast? 🎯');
+</script>
+</body>
+</html>

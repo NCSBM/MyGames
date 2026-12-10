@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rock Paper Scissors | Games World</title>
+<link rel="alternate" hreflang="ar" href="../rps.html">
+<link rel="alternate" hreflang="en" href="rps.html">
+<meta name="description" content="Play Rock Paper Scissors against the computer online for free and build the longest win streak.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Rock Paper Scissors</h1>
+  <div class="status">You: <b id="me">0</b> &nbsp;|&nbsp; Draws: <b id="dr">0</b> &nbsp;|&nbsp; Computer: <b id="cpu">0</b></div>
+  <div class="stats">win streak: <b id="streak">0</b> | Best streak: <b id="bestS">0</b></div>
+  <div class="big" id="vs">❔ vs ❔</div>
+  <div class="status" id="msg">Choose your move</div>
+  <div class="taunt" id="taunt"></div>
+  <div class="choices">
+    <button class="choice" onclick="play('rock')" title="Rock">✊</button>
+    <button class="choice" onclick="play('paper')" title="Paper">✋</button>
+    <button class="choice" onclick="play('scissors')" title="Scissors">✌️</button>
+  </div>
+  <button class="btn alt" onclick="resetScore()">Reset score</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Choose rock ✊ , paper ✋ or scissors ✌️, and the computer chooses at the same time.</li>
+      <li><b>Rock</b> smashes scissors.</li>
+      <li><b>Scissors</b> cut paper.</li>
+      <li><b>Paper</b> covers rock.</li>
+      <li>If you both choose the same, it’s a draw.</li>
+      <li>The score is saved, and every win in a row builds a <b>win streak</b>. Try to beat your longest streak!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Rock Paper Scissors: is there really a strategy?</h2>
+    <p>Rock Paper Scissors is one of the world’s most famous games, used to settle small disputes. It comes from East Asia hundreds of years ago and spread everywhere. The rule is well known: rock smashes scissors, scissors cut paper, and paper wraps rock.</p>
+    <h3>Luck or skill?</h3>
+    <p>If play is completely random, your chance of winning is exactly one in three. But people aren’t random, and they have habits you can use.</p>
+    <h3>Habits you can exploit</h3>
+    <p><b>1.</b> Many people open with rock, so paper is a good first choice.<br><b>2.</b> Studies found that winners often repeat their choice, while losers often switch to what would have beaten them.<br><b>3.</b> People rarely pick the same thing 3 times in a row, so if someone repeats twice, expect a change.<br><b>4.</b> Scissors is the least played choice for many people.<br><b>5.</b> Against our computer, watch your results and change your style if you’re losing a lot.</p>
+    <h3>Why play it?</h3>
+    <p>The game teaches you to notice and predict people’s patterns, a skill useful in many other games. And rounds are super quick.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const icons={rock:'✊',paper:'✋',scissors:'✌️'};
+const names={rock:'Rock',paper:'Paper',scissors:'Scissors'};
+const beats={rock:'scissors',paper:'rock',scissors:'paper'};
+let S=store.get('rpsStats',{me:0,cpu:0,dr:0,streak:0,best:0});
+
+function upd(){
+  $('me').textContent=S.me; $('cpu').textContent=S.cpu; $('dr').textContent=S.dr;
+  $('streak').textContent=S.streak; $('bestS').textContent=S.best;
+}
+function play(p){
+  const keys=Object.keys(icons);
+  const c=keys[Math.floor(Math.random()*3)];
+  let r;
+  if(p===c){ S.dr++; r='🤝 Draws'; say(pick(MSG.draw)); }
+  else if(beats[p]===c){
+    S.me++; S.streak++; r='🎉 You won!';
+    if(S.streak>S.best){
+      S.best=S.streak;
+      say(S.best>1?`🏆 New longest win streak: ${S.best}! Can you reach ${S.best+1}? 😏`:pick(MSG.win));
+    } else say(pick(MSG.win)+` (Streak: ${S.streak})`);
+  } else {
+    S.cpu++; r='😅 The computer won';
+    const lost=S.streak; S.streak=0;
+    say(lost>=2?`Lost a streak of ${lost} wins 😱 Start a new one!`:pick(MSG.lose));
+  }
+  store.set('rpsStats',S);
+  $('vs').textContent=`${icons[p]} vs ${icons[c]}`;
+  $('msg').textContent=`You chose ${names[p]} and the computer chose ${names[c]}: ${r}`;
+  gameOver(p===c?'draw':beats[p]===c?'win':'lose', `My longest win streak in Rock Paper Scissors ${S.best} ✊✋✌️ Can you beat it?`);
+  upd();
+}
+function resetScore(){
+  S.me=0; S.cpu=0; S.dr=0; S.streak=0;   
+  store.set('rpsStats',S); upd();
+  $('vs').textContent='❔ vs ❔'; $('msg').textContent='Choose your move'; say('');
+}
+upd();
+welcome(S.best,`Your longest win streak ${S.best}`,'The computer is ready... are you? ✊✋✌️');
+</script>
+</body>
+</html>

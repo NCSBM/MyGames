@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tile Connect | Games World</title>
+<link rel="alternate" hreflang="ar" href="../tiles.html">
+<link rel="alternate" hreflang="en" href="tiles.html">
+<meta name="description" content="Tile Connect online: link matching pairs with a line that has at most two turns. 3 levels, with hints and shuffles.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🀄 Tile Connect</h1>
+  <div class="opts" id="lvls"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="hud"><span>⏱️ <b id="time">0:00</b></span><span>🧩 Left <b id="left">0</b></span></div>
+  <div class="twrap"><div class="tgrid" id="grid"></div><svg class="tline" id="line"></svg></div>
+  <div class="status" id="msg"></div>
+  <button class="btn alt" id="hintBtn" onclick="hint()">💡 Hint</button>
+  <button class="btn alt" id="mixBtn" onclick="mix(true)">🔀 Shuffle</button>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap two matching tiles to remove them.</li>
+      <li>The two tiles must be connected by a line <b>with at most two turns</b>, and the line can’t cross another tile. It may go around the outside of the board.</li>
+      <li>Stuck? Tap 💡 Hint or 🔀 Shuffle (you get 3 of each).</li>
+      <li>If no moves are possible, the tiles shuffle themselves for free.</li>
+      <li>Clear the whole board as fast as you can.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tile Connect: a puzzle for quick eyes</h2>
+    <p>Tile connecting puzzles are hugely popular in Asia and played by millions on computers and phones. They train your eyes to spot shapes quickly and your brain to picture the path before drawing it.</p>
+    <h3>Why only two turns?</h3>
+    <p>That rule is what makes it a puzzle. If the line could turn freely, any matching pair could connect, but with only two turns you have to think about which pair to remove first to open paths for the rest.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Start with tiles on the edges; they’re easier to connect.<br><b>2.</b> If there are 4 matching tiles, think about which two to remove first.<br><b>3.</b> Save your hints for later, when the board gets crowded.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const EM=['🍎','🍌','🍇','🍓','🍉','🍒','🥝','🍍','🥕','🌽','🐶','🐱','🐰','🦁','🐸','🐼','🐧','🦋','⚽','🎈','⭐','🌙','🚗','🎁'];
+const LV={easy:['🟢 Easy',6,6],mid:['🟡 Medium',6,8],hard:['🔴 Hard',8,9]};
+let lv=store.get('tilesLv','easy'); if(!LV[lv]) lv='easy';
+let C,R,g,sel=null,t0=0,tick=null,hints,mixes,done,best=store.get('tilesBest',{});
+function showStats(){ $('stats').innerHTML='Best time: '+Object.entries(LV).map(([k,v])=>`${v[0]} <b>${best[k]!=null?fmt(best[k]):'-'}</b>`).join(' | '); }
+function lvls(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[0]}</button>`).join(''); }
+function setLv(k){ lv=k; store.set('tilesLv',k); lvls(); newGame(); }
+
+function newGame(){
+  [,C,R]=LV[lv]; const n=C*R, types=shuffle(EM.slice()).slice(0,n/4); let bag=[]; types.forEach(t=>bag.push(t,t,t,t)); shuffle(bag);
+  g=[...Array(R+2)].map(()=>Array(C+2).fill(null)); let k=0; for(let y=1;y<=R;y++) for(let x=1;x<=C;x++) g[y][x]=bag[k++];
+  sel=null; t0=0; clearInterval(tick); tick=null; hints=3; mixes=3; done=false; $('time').textContent='0:00'; hideShare(); say(''); $('msg').textContent='';
+  if(!anyPair()) mix(false); draw();
+}
+function draw(){
+  $('grid').style.gridTemplateColumns=`repeat(${C},1fr)`;
+  let h=''; for(let y=1;y<=R;y++) for(let x=1;x<=C;x++){ const v=g[y][x];
+    h+=v?`<button class="tile${sel&&sel[0]===x&&sel[1]===y?' sel':''}" onclick="tap(${x},${y})">${v}</button>`:'<span class="tile gone"></span>'; }
+  $('grid').innerHTML=h; $('left').textContent=count();
+  $('hintBtn').textContent=`💡 Hint (${hints})`; $('mixBtn').textContent=`🔀 Shuffle (${mixes})`; $('hintBtn').disabled=!hints||done; $('mixBtn').disabled=!mixes||done;
+}
+const count=()=>g.flat().filter(Boolean).length;
+
+function path(a,b){
+  const [ax,ay]=a,[bx,by]=b, D=[[1,0],[-1,0],[0,1],[0,-1]], H=R+2, W=C+2;
+  const best=[...Array(H)].map(()=>[...Array(W)].map(()=>[9,9,9,9])), q=[];
+  for(let d=0;d<4;d++){ q.push([ax,ay,d,0,[[ax,ay]]]); }
+  while(q.length){ const [x,y,d,t,p]=q.shift();
+    let nx=x+D[d][0], ny=y+D[d][1];
+    while(nx>=0&&ny>=0&&nx<W&&ny<H){
+      if(nx===bx&&ny===by) return p.concat([[nx,ny]]);
+      if(g[ny][nx]) break;
+      if(best[ny][nx][d]>t){ best[ny][nx][d]=t; if(t<2) for(let e=0;e<4;e++) if(e!==d&&(e^1)!==d) q.push([nx,ny,e,t+1,p.concat([[nx,ny]])]); }
+      nx+=D[d][0]; ny+=D[d][1]; } }
+  return null;
+}
+function pairs(){ const cells=[]; for(let y=1;y<=R;y++) for(let x=1;x<=C;x++) if(g[y][x]) cells.push([x,y]);
+  for(let i=0;i<cells.length;i++) for(let j=i+1;j<cells.length;j++){ const a=cells[i],b=cells[j]; if(g[a[1]][a[0]]===g[b[1]][b[0]]){ const p=path(a,b); if(p) return [a,b,p]; } } return null; }
+const anyPair=()=>!!pairs();
+function tap(x,y){
+  if(done) return; if(!tick){ t0=Date.now(); tick=setInterval(()=>$('time').textContent=fmt(Math.floor((Date.now()-t0)/1000)),500); }
+  if(!sel||(sel[0]===x&&sel[1]===y)){ sel=sel?null:[x,y]; draw(); return; }
+  const a=sel; sel=null;
+  if(g[a[1]][a[0]]!==g[y][x]){ sel=[x,y]; sfx('bad'); draw(); return; }
+  const p=path(a,[x,y]); if(!p){ sfx('bad'); $('msg').textContent='They can’t connect with two turns 🤔'; sel=[x,y]; draw(); return; }
+  showLine(p); g[a[1]][a[0]]=null; g[y][x]=null; sfx('ok'); $('msg').textContent=''; draw();
+  if(!count()){ win(); return; }
+  if(!anyPair()){ mix(false); $('msg').textContent='No moves left... shuffled for free 🔀'; }
+}
+function showLine(p){
+  const gr=$('grid').getBoundingClientRect(), wr=$('grid').parentElement.getBoundingClientRect(), cw=(gr.width-9)/C, ch=(gr.height-9)/R;
+  const pt=([x,y])=>[(gr.left-wr.left)+6+(C-x+.5)*cw-1.5,(gr.top-wr.top)+6+(y-.5)*ch-1.5];  
+  $('line').innerHTML=`<polyline points="${p.map(pt).map(a=>a.join(',')).join(' ')}" />`;
+  clearTimeout(showLine._t); showLine._t=setTimeout(()=>$('line').innerHTML='',350);
+}
+function hint(){ if(!hints||done) return; const r=pairs(); if(!r) return; hints--; sel=null; draw();
+  const btns=[...$('grid').children]; r.slice(0,2).forEach(([x,y])=>btns[(y-1)*C+(x-1)].classList.add('hint')); }
+function mix(manual){
+  if(manual){ if(!mixes||done) return; mixes--; }
+  for(let tries=0;tries<50;tries++){ const cells=[], vals=[]; for(let y=1;y<=R;y++) for(let x=1;x<=C;x++) if(g[y][x]){ cells.push([x,y]); vals.push(g[y][x]); }
+    shuffle(vals); cells.forEach(([x,y],i)=>g[y][x]=vals[i]); if(anyPair()) break; }
+  sel=null; draw();
+}
+function win(){ done=true; clearInterval(tick); tick=null; const s=Math.max(1,Math.round((Date.now()-t0)/1000)); $('time').textContent=fmt(s); draw();
+  const r=judge(s,best[lv]??null,false,'seconds'); if(r.rec){ best[lv]=s; store.set('tilesBest',best); } showStats(); say(r.msg);
+  gameOver('win',`I cleared Tile Connect (${LV[lv][0]}) in ${fmt(s)} 🀄 Can you finish faster?`); }
+lvls(); showStats(); newGame(); welcome(best[lv],`Your best time ${best[lv]!=null?fmt(best[lv]):''}`,'Got quick eyes, {n}? 👀 Find the matching shapes');
+
+</script>
+</body>
+</html>

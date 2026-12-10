@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Memory | Games World</title>
+<link rel="alternate" hreflang="ar" href="../simon.html">
+<link rel="alternate" hreflang="en" href="simon.html">
+<meta name="description" content="Color Memory online: memorize the sequence of colors and sounds and repeat it. Every round adds a color. How far can you go?">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🟢 Color Memory</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg">Press Start and memorize the colors</div>
+  <div class="simon" id="pads">
+    <button class="spad" data-i="0" style="--c:#22c55e" aria-label="green"></button><button class="spad" data-i="1" style="--c:#ef4444" aria-label="red"></button>
+    <button class="spad" data-i="2" style="--c:#facc15" aria-label="YELLOW"></button><button class="spad" data-i="3" style="--c:#3b82f6" aria-label="BLUE"></button>
+    <div class="score-c" id="lvl">0</div>
+  </div>
+  <button class="btn" id="startBtn" onclick="start()">Start ▶️</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The computer lights up colors one after another, each with its own sound.</li>
+      <li>When it’s done, tap the same colors in the same order.</li>
+      <li>Each round adds a new color at the end, and it speeds up a little.</li>
+      <li>One wrong color ends the game, and your score is the number of rounds you passed.</li>
+      <li>You can use the 1, 2, 3 and 4 keys.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Color Memory: a short-term memory test</h2>
+    <p>Color sequence games are among the most famous electronic memory games, first appearing in the seventies as a round device with 4 colored buttons. The idea is to copy a sequence that grows every time until your memory gives up.</p>
+    <h3>How many colors can you remember?</h3>
+    <p>Scientists say most people’s short-term memory holds only about 7 items at once. So passing 10 rounds is very good, and passing 20 means a memory of steel.</p>
+    <h3>A helpful trick</h3>
+    <p><b>1.</b> Split the colors into small groups: 3 and 3.<br><b>2.</b> Focus on the sound, not just the color; your ears remember the tune.<br><b>3.</b> Name the colors in your head: green, red, blue...</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const F=[392,330,262,196], pads=[...document.querySelectorAll('.spad')];
+let seq=[], pos=0, busy=true, playing=false, best=store.get('simonBest',0);
+function showStats(){ $('stats').innerHTML=`High score: <b>${best||'-'}</b> rounds`; }
+let ac=null;
+function beep(i,d){ if(!SOUND.on) return; try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume();
+  const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime; o.type='triangle'; o.frequency.value=F[i]; g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+d+.05); }catch(e){} }
+function flash(i,ms){ pads[i].classList.add('lit'); beep(i,ms/1000); setTimeout(()=>pads[i].classList.remove('lit'),ms); }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function show(){
+  busy=true; $('msg').textContent='👀 Focus...'; const ms=Math.max(220,560-seq.length*18); await wait(600);
+  for(const i of seq){ if(!playing) return; flash(i,ms); await wait(ms+140); }
+  busy=false; pos=0; $('msg').textContent='Your turn! 👆';
+}
+function start(){ seq=[]; playing=true; hideShare(); say(''); $('startBtn').style.display='none'; next(); }
+function next(){ seq.push(Math.floor(Math.random()*4)); $('lvl').textContent=seq.length-1; show(); }
+function press(i){
+  if(busy||!playing) return; flash(i,220);
+  if(i!==seq[pos]){ lose(); return; }
+  pos++; if(pos===seq.length){ busy=true; $('lvl').textContent=seq.length; if(seq.length%5===0) say(pick(['Awesome, {n}! 🔥 '+seq.length+' colors','Memory of steel, {n} 🧠'])); setTimeout(next,500); }
+}
+function lose(){ playing=false; busy=true; const n=seq.length-1; sfx('lose'); pads.forEach(p=>p.classList.add('lit')); setTimeout(()=>pads.forEach(p=>p.classList.remove('lit')),400);
+  const r=judge(n,best||null,true,'rounds'); if(r.rec){ best=n; store.set('simonBest',best); } showStats(); say(r.msg);
+  $('msg').textContent=`Wrong! 😅 You passed ${n} rounds`; $('startBtn').style.display='inline-block'; $('startBtn').textContent='Play again 🔁';
+  gameOver(r.rec?'win':'lose',`I remembered ${n} colors in a row in Color Memory 🟢🔴🟡🔵 Can you remember more?`); }
+pads.forEach(p=>p.addEventListener('pointerdown',e=>{ e.preventDefault(); press(+p.dataset.i); }));
+document.addEventListener('keydown',e=>{ if(['1','2','3','4'].includes(e.key)) press(+e.key-1); });
+showStats(); welcome(best,`Your high score ${best} rounds`,'Is your memory strong, {n}? 🧠 Let’s see');
+
+</script>
+</body>
+</html>

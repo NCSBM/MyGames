@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backgammon | Games World</title>
+<link rel="alternate" hreflang="ar" href="../backgammon.html">
+<link rel="alternate" hreflang="en" href="backgammon.html">
+<meta name="description" content="Play Backgammon online against the computer: roll the dice, make points and hit your opponent’s checkers. Full rules, and it works on mobile.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎲 Backgammon</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="bgwrap"><div class="bgboard" id="board"></div></div>
+  <div class="bgdice" id="dice"></div>
+  <button class="btn" id="rollBtn" onclick="roll()">🎲 Roll the dice</button>
+  <button class="btn alt" id="undoBtn" onclick="undo()">↩️ Undo</button>
+  <button class="btn alt" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You play the white checkers ⚪ and move counter-clockwise toward your home (bottom right, points 1 to 6). The computer plays black ⚫ and moves the opposite way.</li>
+      <li>Roll the dice, tap the point with your checker, then tap where you want to go (it lights up).</li>
+      <li>You can’t land on a point with 2 or more opposing checkers. If there’s only one, you hit it and it goes to the bar.</li>
+      <li>If you have a checker on the bar, you must enter it before any other move.</li>
+      <li>If you roll doubles (like 4 and 4), you play that number 4 times.</li>
+      <li>Once all your checkers are home, you can start bearing them off. The first to bear off all 15 wins.</li>
+      <li>You must use both dice if possible; if only one can be used, you must use the larger.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Backgammon: the café classic that’s 5,000 years old</h2>
+    <p>Backgammon is one of the oldest dice games in the world, more than 5,000 years old, and a staple of cafés and homes across the Middle East. This version is "standard backgammon" (the world’s most popular variant), mixing luck and strategy.</p>
+    <h3>Why isn’t it just luck?</h3>
+    <p>The dice decide the numbers, but you choose which checkers to move. A good player makes points (two checkers on the same spot) to block the opponent and avoids leaving lone checkers to be hit.</p>
+    <h3>Tips for beginners</h3>
+    <p><b>1.</b> With 3-1, make your 5 point; with 6-1, make your 7 point.<br><b>2.</b> Don’t leave a lone checker close to your opponent’s checkers.<br><b>3.</b> When you’re far ahead, race home and avoid contact.<br><b>4.</b> When you’re behind, try to hit and make points.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+
+let S, dice=[], left=[], seqs=[], made=[], hist=[], sel=null, turn, over, S0=null;
+let ST=store.get('bgStats',{w:0,l:0});
+const clone=s=>({p:s.p.slice(),bar:s.bar.slice(),off:s.off.slice()});
+function start(){ const p=Array(26).fill(0); p[24]=2;p[13]=5;p[8]=3;p[6]=5; p[1]=-2;p[12]=-5;p[17]=-3;p[19]=-5; return {p,bar:[0,0],off:[0,0]}; }
+function mirror(s){ const p=Array(26).fill(0); for(let i=1;i<=24;i++) p[i]=-s.p[25-i]; return {p,bar:[s.bar[1],s.bar[0]],off:[s.off[1],s.off[0]]}; }
+
+function canBear(s){ if(s.bar[0]) return false; for(let i=7;i<=24;i++) if(s.p[i]>0) return false; return true; }
+function one(s,src,d){
+  if(s.bar[0]&&src!==25) return null; if(src===25){ if(!s.bar[0]) return null; } else if(s.p[src]<=0) return null;
+  const t=src-d;
+  if(t>=1){ if(s.p[t]<-1) return null; const n=clone(s); if(src===25) n.bar[0]--; else n.p[src]--; if(n.p[t]===-1){ n.p[t]=0; n.bar[1]++; } n.p[t]++; return n; }
+  if(!canBear(s)) return null;
+  if(t<0){ for(let i=src+1;i<=6;i++) if(s.p[i]>0) return null; }
+  const n=clone(s); n.p[src]--; n.off[0]++; return n;
+}
+function allSeqs(s,ds){
+  const out=[]; let maxLen=0;
+  const orders=ds.length===2&&ds[0]!==ds[1]?[ds,[ds[1],ds[0]]]:[ds];
+  const rec=(st,rest,path)=>{ let any=false;
+    if(rest.length){ const d=rest[0];
+      for(let src=25;src>=1;src--){ const n=one(st,src,d); if(n){ any=true; rec(n,rest.slice(1),path.concat([[src,Math.max(0,src-d),d]])); } } }
+    if(!any){ if(path.length>maxLen) maxLen=path.length; out.push({path,st}); } };
+  orders.forEach(o=>rec(s,o,[]));
+  let res=out.filter(x=>x.path.length===maxLen);
+  if(maxLen===1&&ds.length===2&&ds[0]!==ds[1]){ const big=Math.max(...ds); if(res.some(x=>x.path[0][2]===big)) res=res.filter(x=>x.path[0][2]===big); }
+  return res;
+}
+function pips(s){ let a=s.bar[0]*25, b=s.bar[1]*25; for(let i=1;i<=24;i++){ if(s.p[i]>0) a+=s.p[i]*i; else if(s.p[i]<0) b+=-s.p[i]*(25-i); } return [a,b]; }
+
+function evalS(s){
+  const [a,b]=pips(s); let v=(b-a)*1.0+s.off[0]*4+s.bar[1]*6;
+  let oppBack=s.bar[1]>0?0:25; for(let i=1;i<=24;i++) if(s.p[i]<0){ oppBack=Math.min(oppBack,i); }
+  for(let i=1;i<=24;i++){ const n=s.p[i];
+    if(n>=2){ v+=i<=6?3:i<=11?1.5:.5; }
+    if(n===1){ let threat=0; if(s.bar[1]) threat+=1; for(let j=1;j<i;j++) if(s.p[j]<0&&i-j<=12) threat+=i-j<=6?1:.4; v-=Math.min(6,threat*2.2)+(i<=6?1:0); } }
+  return v;
+}
+function newGame(){ S=start(); over=false; hideShare(); say(''); turn='me'; dice=[]; left=[]; made=[]; sel=null; msg('Your turn! Roll the dice 🎲'); render(); }
+const msg=t=>$('msg').textContent=t;
+const die=()=>1+Math.floor(Math.random()*6);
+function roll(){
+  if(over||turn!=='me'||dice.length) return;
+  const a=die(), b=die(); dice=[a,b]; left=a===b?[a,a,a,a]:[a,b]; sfx('click');
+  seqs=allSeqs(S,left); made=[]; hist=[]; sel=null; S0=clone(S);
+  if(!seqs.length||!seqs[0].path.length){ msg(`You rolled ${a} and ${b}... ...and there’s no legal move 😕`); setTimeout(endTurn,1400); }
+  else msg(`You rolled ${a} and ${b}. Pick a checker ⚪`);
+  render();
+}
+function nextMoves(){ return seqs.filter(q=>made.every((m,i)=>q.path[i]&&q.path[i][0]===m[0]&&q.path[i][2]===m[2])).map(q=>q.path[made.length]).filter(Boolean); }
+function targetsOf(src){ const seen={}; nextMoves().filter(m=>m[0]===src).forEach(m=>{ if(!(m[1] in seen)||m[2]<seen[m[1]]) seen[m[1]]=m[2]; }); return seen; }
+function click(i){
+  if(over||turn!=='me'||!dice.length) return;
+  if(sel!=null){ const t=targetsOf(sel); if(i in t){ doMove(sel,+i,t[i]); return; } }
+  const srcs=new Set(nextMoves().map(m=>m[0])); sel=srcs.has(i)?i:null; if(sel==null&&i!==0) sfx('bad'); render();
+}
+function doMove(src,dst,d){
+  hist.push(clone(S)); const n=one(S,src,d); const hit=dst>=1&&S.p[dst]===-1; S=n; made.push([src,dst,d]);
+  const k=left.indexOf(d); left.splice(k,1); sel=null; sfx(hit?'ok':'click'); if(hit) say(pick(['You hit it, {n}! 💥 off to the bar, computer','Great hit, {n} 😎']));
+  if(S.off[0]===15){ render(); return finish('me'); }
+  const maxLen=seqs[0].path.length;
+  if(made.length>=maxLen){ render(); setTimeout(endTurn,500); return; }
+  render();
+}
+function undo(){ if(turn!=='me'||!hist.length) return; S=hist.pop(); const m=made.pop(); left.push(m[2]); sel=null; render(); }
+function endTurn(){ if(over) return; turn='cpu'; dice=[]; left=[]; sel=null; render(); setTimeout(cpu,700); }
+function cpu(){
+  if(over) return; const a=die(), b=die(); dice=[a,b]; const ds=a===b?[a,a,a,a]:[a,b];
+  const M=mirror(S), opts=allSeqs(M,ds); let bestQ=null, bv=-1e9;
+  for(const q of opts){ const v=evalS(q.st)+Math.random()*.01; if(v>bv){ bv=v; bestQ=q; } }
+  render();
+  if(!bestQ||!bestQ.path.length){ msg(`Computer rolled ${a} and ${b} and can’t move 😏 your turn`); setTimeout(()=>{ turn='me'; dice=[]; render(); },1200); return; }
+  const steps=bestQ.path.slice(); msg(`Computer rolled ${a} and ${b}...`);
+  const go=()=>{ if(over) return; if(!steps.length){ turn='me'; dice=[]; msg('Your turn! Roll the dice 🎲'); render(); return; }
+    const [src,,d]=steps.shift(); let m=mirror(S); const hit=src-d>=1&&m.p[src-d]===-1; m=one(m,src,d); S=mirror(m);
+    if(hit){ sfx('bad'); say(pick(['The computer hit you 😱 Get your checker back in, {n}','Oops! You got hit, {n} 😅'])); }
+    render(); if(S.off[1]===15) return finish('cpu'); setTimeout(go,550); };
+  setTimeout(go,600);
+}
+function finish(w){
+  over=true; dice=[]; render();
+  const gam=w==='me'?S.off[1]===0:S.off[0]===0;
+  if(w==='me'){ ST.w++; msg(gam?'🎉 You won a gammon! The computer didn’t bear off a single checker':'🎉 You won the game!'); say(pick(MSG.win)); gameOver('win','I beat the computer at Backgammon 🎲 Can you beat it too?'); }
+  else { ST.l++; msg(gam?'😅 The computer won a gammon':'😅 The computer won the game'); say(pick(MSG.lose)); gameOver('lose','The computer beat me at Backgammon 🎲 Can you get revenge for me?'); }
+  store.set('bgStats',ST); showStats();
+}
+function showStats(){ const [a,b]=S?pips(S):[167,167]; $('stats').innerHTML=`Won <b>${ST.w}</b> | Lost <b>${ST.l}</b> | Pips left: you <b>${a}</b> and the computer is <b>${b}</b>`; }
+function stack(n,cls){ const k=Math.abs(n); let h=''; for(let j=0;j<Math.min(k,5);j++) h+=`<i class="ck ${cls}">${j===4&&k>5?k:''}</i>`; return h; }
+function render(){
+  const tg=sel!=null?targetsOf(sel):{}, srcs=turn==='me'&&dice.length?new Set(nextMoves().map(m=>m[0])):new Set();
+  const pt=(i,top)=>{ const n=S.p[i]; return `<div class="pt ${top?'top':'bot'} ${i%2?'odd':''}${sel===i?' sel':''}${i in tg?' tg':''}${srcs.has(i)?' can':''}" onclick="click(${i})"><small>${i}</small>${stack(n,n>0?'w':'b')}</div>`; };
+  let top='', bot='';
+  for(let i=13;i<=18;i++) top+=pt(i,1); top+=`<div class="bar top${sel===25?' sel':''}${srcs.has(25)?' can':''}" onclick="click(25)">${stack(S.bar[1],'b')}</div>`; for(let i=19;i<=24;i++) top+=pt(i,1);
+  for(let i=12;i>=7;i--) bot+=pt(i,0); bot+=`<div class="bar bot${sel===25?' sel':''}${srcs.has(25)?' can':''}" onclick="click(25)">${stack(S.bar[0],'w')}</div>`; for(let i=6;i>=1;i--) bot+=pt(i,0);
+  const offT=`<div class="off top">⚫<b>${S.off[1]}</b></div>`, offB=`<div class="off bot${0 in tg?' tg':''}" onclick="click(0)">⚪<b>${S.off[0]}</b></div>`;
+  $('board').innerHTML=top+offT+bot+offB;
+  const F=['⚀','⚁','⚂','⚃','⚄','⚅'];
+  $('dice').innerHTML=dice.length?dice.map(d=>`<span class="${turn==='me'&&!left.includes(d)?'used':''}">${F[d-1]}</span>`).join('')+(turn==='me'&&dice[0]===dice[1]?` <small>(${left.length} moves left)</small>`:''):'';
+  $('rollBtn').disabled=over||turn!=='me'||dice.length>0; $('undoBtn').disabled=turn!=='me'||!hist.length||!dice.length; showStats();
+}
+newGame(); welcome(ST.w,`You beat the computer ${ST.w} times`,'Let’s play a game of backgammon, {n} 🎲 but don’t be upset if you lose 😏');
+
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snakes & Ladders | Games World</title>
+<link rel="alternate" hreflang="ar" href="../ladder.html">
+<link rel="alternate" hreflang="en" href="ladder.html">
+<meta name="description" content="Play Snakes & Ladders online: roll the dice, climb the ladders and dodge the snakes. Play against the computer.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐍 Snakes & Ladders</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="lboard" id="board"></div>
+  <div class="dice" id="dice">🎲</div>
+  <button class="btn" id="rollBtn" onclick="roll()">🎲 Roll the dice</button>
+  <button class="btn alt" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You 🔵 and the computer is 🔴; both start off the board.</li>
+      <li>Press <b>Roll the dice</b> and your piece moves that many squares.</li>
+      <li>Land at the foot of a ladder 🪜 to climb up, and land on a snake’s head 🐍 to slide down.</li>
+      <li>You must reach 100 <b>exactly</b>. . If the roll is more than you need, you stay put.</li>
+      <li>Roll a 6 and you get an extra turn. You can also play it with friends on the <a href="../rooms.html">Play with friends</a>.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Snakes & Ladders: the luck game that teaches kids</h2>
+    <p>Snakes & Ladders is one of the oldest dice games in the world. It comes from India hundreds of years ago, where it was used to teach children that good deeds lift you up and bad ones bring you down. From there it spread to every home and became one of the first games kids learn to count with.</p>
+    <h3>Is there any strategy?</h3>
+    <p>Honestly, no. It’s all luck, and the only decision is rolling the dice. That’s why it’s great for young kids: adults and children have exactly the same chance.</p>
+    <h3>Why it’s good for kids</h3>
+    <p><b>1.</b> It teaches counting and numbers from 1 to 100.<br><b>2.</b> It teaches patience and waiting your turn.<br><b>3.</b> It teaches losing gracefully, because a snake can bring anyone down.<br><b>4.</b> Play it with the whole family, each on their own phone.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script src="../party.js"></script>
+<script>
+
+const ME='<b class="pc me">🔵</b>', CPU='<b class="pc cpu">🔴</b>';
+let pos={me:0,cpu:0}, turn='me', over=false, busy=false;
+let S=store.get('ladderStats',{w:0,l:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`Won <b>${S.w}</b> | Lost <b>${S.l}</b> | You’re on <b>${pos.me}</b> and the computer is on <b>${pos.cpu}</b>`; }
+function draw(){ LADDER.draw($('board'),[{pos:pos.me,html:ME},{pos:pos.cpu,html:CPU}]); showStats(); $('rollBtn').disabled=over||busy||turn!=='me'; }
+function newGame(){ pos={me:0,cpu:0}; turn='me'; over=false; busy=false; hideShare(); say(''); msg('Your turn! Roll the dice 🎲'); $('dice').textContent='🎲'; draw(); }
+function step(who){
+  const d=1+Math.floor(Math.random()*6); $('dice').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][d-1];
+  const r=LADDER.move(pos[who],d); pos[who]=r.p; sfx(r.note.includes('🐍')?'bad':r.note.includes('🪜')?'ok':'click');
+  const name=who==='me'?'You':'Computer';
+  msg(`${name} rolled ${d}${r.note?' • '+r.note:''}`.replace('Computer rolled','Computer rolled'));
+  if(who==='me'&&r.note.includes('🐍')) say(pick(['The snake got you, {n} 😂','Oops! 🐍 No problem, climb back up']));
+  if(who==='me'&&r.note.includes('🪜')) say('You climbed the ladder, {n}! 🪜 you’re ahead now');
+  draw();
+  if(pos[who]===100){ end(who); return true; }
+  return d===6;
+}
+function roll(){
+  if(over||busy||turn!=='me') return;
+  const again=step('me'); if(over) return;
+  if(again){ msg($('msg').textContent+' • You rolled 6! Roll again 🎉'); return; }
+  turn='cpu'; busy=true; draw(); setTimeout(cpuTurn,900);
+}
+function cpuTurn(){
+  if(over) return;
+  const again=step('cpu'); if(over) return;
+  if(again){ setTimeout(cpuTurn,900); return; }
+  turn='me'; busy=false; draw();
+}
+function end(w){
+  over=true; busy=false;
+  if(w==='me'){ S.w++; say(pick(MSG.win)); gameOver('win','I reached 100 before the computer in Snakes & Ladders 🐍🪜 Can you beat it?'); }
+  else { S.l++; say(pick(MSG.lose)); gameOver('lose','The computer beat me at Snakes & Ladders 🐍 Can you beat it?'); }
+  store.set('ladderStats',S); msg(w==='me'?'🎉 You reached 100! You win':'😅 The computer got there first'); draw();
+}
+newGame();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Match | Games World</title>
+<link rel="alternate" hreflang="ar" href="../memory.html">
+<link rel="alternate" hreflang="en" href="memory.html">
+<meta name="description" content="Play Memory Match online for free: flip the cards and match the pairs in the fewest moves and the fastest time.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Memory Match</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="memStatus"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="mem" id="memBoard"></div>
+  <button class="btn" onclick="resetMemory()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>There are 16 face-down cards, and each picture appears twice.</li>
+      <li>Flip two cards: if they match, they stay open.</li>
+      <li>If they don’t match, they flip back, so try to remember where they are.</li>
+      <li>The timer starts with the first card you flip.</li>
+      <li>Your <b>fewest moves</b> and<b>fastest time</b> are saved, so try to beat them!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Memory Match: a daily workout for your brain</h2>
+    <p>The matching cards game is one of the oldest memory games, played by kids at school and adults for fun. The idea is simple: the cards are face down, you flip two at a time, and if they match they stay open. The challenge is to finish in the fewest moves and the shortest time.</p>
+    <h3>How does the brain remember places?</h3>
+    <p>You’re using short-term memory, which holds a little information for a few seconds. That’s why the better you organize information in your head, the better you remember it.</p>
+    <h3>Tricks to finish faster</h3>
+    <p><b>1.</b> Be systematic: flip cards row by row instead of randomly.<br><b>2.</b> Say the picture and its place silently, like "the apple is in the second row from the top". Words help fix the information in your mind.<br><b>3.</b> If you flip a new card and remember where its pair is, go straight to it instead of flipping another new card.<br><b>4.</b> Focus on cards that were flipped only once, those are the easiest to forget.<br><b>5.</b> Don’t rush at the start. A little focus early saves many moves later.</p>
+    <h3>Why play it every day?</h3>
+    <p>Exercises like this improve focus and attention to detail, and they suit all ages, even young kids.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const emojis=['🍎','🚗','⚽','🐱','🌙','🎸','🍕','🚀'];
+let first=null, lock=false, moves=0, matched=0, flipTimer=null, tick=null, t0=0, secs=0;
+let B=store.get('memBest',{moves:null,time:null});
+
+function upd(){
+  $('memStatus').textContent=`Moves: ${moves} | Time: ${fmt(secs)}`;
+  $('stats').innerHTML=`Fewest moves: <b>${B.moves??'-'}</b> | fastest time: <b>${B.time==null?'-':fmt(B.time)}</b>`;
+}
+function resetMemory(){
+  clearTimeout(flipTimer); clearInterval(tick); tick=null; secs=0;
+  const deck=[...emojis,...emojis];
+  for(let i=deck.length-1;i>0;i--){ const j=Math.floor(RND()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
+  first=null; lock=false; moves=0; matched=0;
+  const b=$('memBoard'); b.innerHTML='';
+  deck.forEach(em=>{
+    const c=document.createElement('div');
+    c.className='mcard'; c.dataset.em=em; c.textContent='❓';
+    c.onclick=()=>flip(c); b.appendChild(c);
+  });
+  upd();
+}
+function flip(c){
+  if(lock || c.classList.contains('open') || c.classList.contains('done')) return;
+  if(!tick && matched<emojis.length){
+    t0=Date.now();
+    tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); upd(); },1000);
+  }
+  c.classList.add('open'); c.textContent=c.dataset.em;
+  if(!first){ first=c; return; }
+  moves++; upd();
+  if(first.dataset.em===c.dataset.em){
+    first.classList.add('done'); c.classList.add('done'); first=null; matched++;
+    if(matched===emojis.length) finish();
+  } else {
+    lock=true; const a=first; first=null;
+    flipTimer=setTimeout(()=>{ [a,c].forEach(x=>{ x.classList.remove('open'); x.textContent='❓'; }); lock=false; },800);
+  }
+}
+function finish(){
+  clearInterval(tick); tick=null;
+  secs=Math.floor((Date.now()-t0)/1000);
+  const r=judge(moves,B.moves,false,'moves');
+  let m=r.msg;
+  if(r.rec) B.moves=moves;
+  if(B.time==null || secs<B.time){ if(B.time!=null) m+=' ⏱️ and you also beat your fastest time!'; B.time=secs; }
+  store.set('memBest',B); upd();
+  say(`🎉 You finished in ${moves} moves and${fmt(secs)}. ${m}`);
+  gameOver('win', `I finished Memory Match in ${moves} moves and${fmt(secs)} 🧠 Can you beat me?`);
+  roomFinish(secs, `${moves} moves`);
+}
+resetMemory();
+welcome(B.moves,`Your fewest moves ${B.moves}`,'Focus... the cards won’t wait for you 🧠');
+</script>
+</body>
+</html>

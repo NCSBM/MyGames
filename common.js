@@ -1,12 +1,19 @@
 /* ===== common.js: أدوات مشتركة لكل صفحات الموقع ===== */
-const GAMES=[
+const EN=document.documentElement.lang==='en';
+const LG=(ar,en)=>EN?en:ar;   /* نص بالعربي ونفس النص بالإنجليزي */
+/* الألعاب اللي ليها نسخة إنجليزي (الباقي معتمد على اللغة العربية) */
+const EN_NAMES={xo:'Tic Tac Toe',snake:'Snake',memory:'Memory Match','2048':'2048',minesweeper:'Minesweeper',sudoku:'Sudoku',guess:'Guess the Number',rps:'Rock Paper Scissors',mole:'Whack-a-Mole',reaction:'Reaction Time',solitaire:'Solitaire',dominoes:'Dominoes',blocks:'Block Puzzle',sort:'Color Sort',connect4:'Four in a Row',math:'Quick Math',stroop:'Color or Word',ladder:'Snakes & Ladders',breakout:'Brick Breaker',bubble:'Bubble Shooter',tiles:'Tile Connect',parking:'Car Escape',backgammon:'Backgammon',maze:'Maze',simon:'Color Memory',lastcard:'Last Card'};
+const GAMES_AR=[
   ['xo','❌⭕','إكس أو'],['snake','🐍','الثعبان'],['memory','🧠','لعبة الذاكرة'],
   ['2048','🔢','2048'],['minesweeper','💣','كاسحة الألغام'],['sudoku','🧩','سودوكو'],
   ['guess','🎯','تخمين الرقم'],['rps','✊','حجرة ورقة مقص'],['mole','🐹','ضرب الخلد'],
   ['reaction','⚡','سرعة رد الفعل'],['quiz','❓','سؤال وجواب'],['words','🔤','كلمة السر'],
   ['solitaire','🃏','كوتشينة سوليتير'],['dominoes','🁡','دومينو'],['blocks','🟦','بلوك بازل'],['sort','🧪','فرز الألوان'],
-  ['connect4','🔴','أربعة في صف'],['math','🧮','حساب سريع'],['stroop','🎨','لون ولا كلمة']
+  ['connect4','🔴','أربعة في صف'],['math','🧮','حساب سريع'],['stroop','🎨','لون ولا كلمة'],
+  ['ladder','🐍','سلم وتعبان'],['wordlink','🧩','كلمات من حروف'],['typing','⌨️','سرعة الكتابة'],
+  ['breakout','🧱','كسر الطوب'],['bubble','🫧','الفقاعات'],['tiles','🀄','توصيل البلاطات'],['parking','🚗','طلّع العربية'],['backgammon','🎲','الطاولة'],['maze','🌀','المتاهة'],['simon','🟢','افتكر الألوان'],['lastcard','🃏','آخر كارت']
 ];
+const GAMES=EN?GAMES_AR.filter(g=>EN_NAMES[g[0]]).map(g=>[g[0],g[1],EN_NAMES[g[0]]]):GAMES_AR;
 const PAGE=(location.pathname.split('/').pop()||'index').replace(/\.html$/,'')||'index';
 const $=id=>document.getElementById(id);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -28,15 +35,20 @@ function roomFinish(score,label){ if(ROOM && window.parent!==window) parent.post
 if(ROOM) document.body.classList.add('in-room');
 
 /* ===== زيكو: شخصية الموقع ===== */
-const MASCOT='زيكو';
+const MASCOT=LG('زيكو','Zico');
 /* {n} بيتبدل باسم اللاعب */
-const MSG={
+const MSG=EN?{
+  lose:['Try again, {n}. Better luck next time 🍀','You can do better than that, {n}. I know it 😏','So close! One more round? 🔁','No worries, {n}. Champions lose first 💪','That was just a warm-up... right? 😉'],
+  win:['Nice one, {n}! Next time will be harder 😈','Bravo, {n}! Can you do it again? 🔥','Clean win! Don\'t celebrate yet, one more round 😎','Wow, {n}! I might change my mind about you 😂','Nice! Skill or luck? Show me again 😏'],
+  record:['🏆 New record! Bravo, {n}... bet you can\'t beat it again 😎','🏆 You broke your record, {n}! I\'m proud of you... a little 😏','🏆 Legend! I\'ll build you a statue made of bananas 🍌','🏆 New record! You just raised the bar on yourself, {n} 😅'],
+  draw:['A draw! Nobody wants to give up 😄','A draw... decider round, {n}? ⚔️','A draw! I was betting on you, by the way 🐒']
+}:{
   lose:['جرب تاني يا {n}، المرة الجاية حظك هيبقى أحسن 🍀','تقدر تجيب أحسن من كده يا {n}، أنا متأكد 😏','قربت! جولة كمان؟ 🔁','ولا يهمك يا {n}، الأبطال بيخسروا الأول 💪','دي كانت تسخينة بس... صح؟ 😉','هتسيبها كده يا {n}؟ ده أنا قرد وعندي كرامة أكتر من كده 🐒','حتى أنا بقع من على الشجرة ساعات... قوم تاني 🌳'],
   win:['شاطر يا {n}! بس المرة الجاية هتبقى أصعب 😈','برافو عليك يا {n}! تقدر تكررها؟ 🔥','مكسب نضيف! بس متفرحش أوي، جولة كمان 😎','الله عليك يا {n}! كده أنا هغير رأيي فيك 😂','حلو! بس دي شطارة ولا حظ؟ وريني تاني 😏'],
   record:['🏆 رقم قياسي جديد! برافو يا {n}... بس أراهنك متكسروش تاني 😎','🏆 كسرت رقمك يا {n}! أنا فخور بيك... شوية 😏','🏆 أسطورة! هعمللك تمثال من الموز 🍌','🏆 رقم جديد! كده رفعت المستوى على نفسك يا {n} 😅'],
   draw:['تعادل! محدش فيكم عايز يستسلم 😄','تعادل... جولة الحسم يا {n}؟ ⚔️','تعادل! أنا كنت مراهن عليك على فكرة 🐒']
 };
-const NUDGE=[
+const NUDGE=EN?['If you\'re really good, {n}, try a hard Sudoku 😏','Too easy? Try Car Escape level 20 🚗','Want to be a legend? Go unlock the remaining badges 🏅','Bet you can\'t beat the computer at Tic Tac Toe 5 times in a row 😈','Backgammon against the computer is waiting... if you dare 🎲']:[
   'لو انت شاطر بجد يا {n}، وريني هتعمل إيه في سودوكو صعب 😏',
   'كده سهلة عليك؟ تحدي النهارده مستنيك 📅',
   'طب ما تجرب كلمة السر يا {n}؟ دي مش لأي حد 🔤',
@@ -44,8 +56,8 @@ const NUDGE=[
   'أراهنك متعرفش تكسب الكمبيوتر في إكس أو 5 مرات ورا بعض 😈',
   'سؤال وجواب الصعب مستنيك... لو قدّه 🤓'
 ];
-const IDLE=['إيه يا {n}؟ نمت؟ 😴','أنا زهقت... يلا نلعب 🐒','يا {n}! اللعبة مش هتلعب نفسها 😂','لو مش هتلعب، اديني الموبايل وأنا ألعب 🙈'];
-const JOKES=[
+const IDLE=EN?['Hey {n}, did you fall asleep? 😴','I\'m bored... let\'s play 🐒','{n}! The game won\'t play itself 😂','If you\'re not playing, give me the phone and I\'ll play 🙈']:['إيه يا {n}؟ نمت؟ 😴','أنا زهقت... يلا نلعب 🐒','يا {n}! اللعبة مش هتلعب نفسها 😂','لو مش هتلعب، اديني الموبايل وأنا ألعب 🙈'];
+const JOKES=EN?['I\'m a smart monkey... but I still peel bananas from the wrong end 🍌','Stop poking me, I\'m not a button 🙈','Tip: in 2048 keep your biggest tile in a corner 🛋️','They asked me the best game. I said: the one I win 😎','Tip: in Minesweeper, a 1 next to a corner usually tells you where the mine is 💣','Why was the computer cold? It left its Windows open 🪟','Why did the banana go to the doctor? It wasn\'t peeling well 🍌😂']:[
   'أنا قرد ذكي... بس لسه مش عارف أقشر الموزة من الناحية الصح 🍌',
   'متدوسش عليّا كتير، أنا مش زرار 🙈',
   'نصيحة: في 2048 خلي أكبر رقم في الركن... زي الكنبة في الصالة 🛋️',
@@ -94,12 +106,13 @@ let PLAYER=null;
 try{ PLAYER=JSON.parse(sessionStorage.getItem('player')||'null'); }catch(e){}
 if(PLAYER && (!Object.prototype.hasOwnProperty.call(CHARS,PLAYER.c) || typeof PLAYER.name!=='string')) PLAYER=null;
 function savePlayer(p){ PLAYER=p; try{ sessionStorage.setItem('player',JSON.stringify(p)); }catch(e){} }
+const CHAR_EN={lion:'Roary',cat:'Apricot',fox:'Slick',panda:'Bamboo',rabbit:'Hoppy',robot:'Gear',alien:'Cosmo',ninja:'Swift',frog:'Croaky',dino:'Dino',owl:'Night Owl',penguin:'Frosty'};
 function avatar(id){ return Object.prototype.hasOwnProperty.call(CHARS,id)?CHARS[id][1]:''; }
 
 /* ===== زيكو بيتكلم ===== */
 function say(t,mood){
   const e=$('taunt'); if(!e) return;
-  const txt=(t||'').replace(/\{n\}/g,PLAYER?PLAYER.name:'بطل');
+  const txt=(t||'').replace(/\{n\}/g,PLAYER?PLAYER.name:LG('بطل','Champ'));
   e.textContent=txt;
   const m=e.closest('.mascot');
   if(m && txt){
@@ -111,15 +124,15 @@ function mascotMove(m,mood){
   m=m||document.querySelector('.mascot'); if(!m) return;
   m.classList.remove('bounce','sad'); void m.offsetWidth; m.classList.add(mood==='lose'?'sad':'bounce');
 }
-function welcome(best,txt,fallback){ say(best?`${txt}... النهارده هتكسره يا {n}؟ 😏`:fallback); }
+function welcome(best,txt,fallback){ say(best?LG(`${txt}... النهارده هتكسره يا {n}؟ 😏`,`${txt}... will you beat it today, {n}? 😏`):fallback); }
 function judge(val,best,higher,unit){
-  if(higher && val<=0) return {rec:false,msg:'صفر؟! 😅 دي كانت تسخينة يا {n}... جرب تاني'};
+  if(higher && val<=0) return {rec:false,msg:LG('صفر؟! 😅 دي كانت تسخينة يا {n}... جرب تاني','Zero?! 😅 That was a warm-up, {n}... try again')};
   if(best==null || (higher?val>best:val<best))
-    return {rec:true,msg:best==null?'🎯 أول رقم قياسي ليك يا {n}! يلا نشوف هتكسره امتى 😏':pick(MSG.record)};
+    return {rec:true,msg:best==null?LG('🎯 أول رقم قياسي ليك يا {n}! يلا نشوف هتكسره امتى 😏','🎯 Your first record, {n}! Let\'s see when you beat it 😏'):pick(MSG.record)};
   const gap=Math.abs(best-val);
-  if(gap===0) return {rec:false,msg:'نفس رقمك القياسي بالظبط! 😱 كان ناقصك حاجة صغيرة يا {n}'};
+  if(gap===0) return {rec:false,msg:LG('نفس رقمك القياسي بالظبط! 😱 كان ناقصك حاجة صغيرة يا {n}','Exactly your record! 😱 So close, {n}')};
   if(gap<=Math.max(2,Math.round(Math.abs(best)*0.15)))
-    return {rec:false,msg:`فاضلك ${gap} ${unit} بس وتكسر رقمك يا {n}! 🔥 جولة كمان؟`};
+    return {rec:false,msg:LG(`فاضلك ${gap} ${unit} بس وتكسر رقمك يا {n}! 🔥 جولة كمان؟`,`Just ${gap} ${unit} away from your record, {n}! 🔥 One more?`)};
   return {rec:false,msg:pick(MSG.lose)};
 }
 
@@ -158,11 +171,11 @@ document.addEventListener('pointerdown',e=>{
 /* ===== المشاركة ونهاية الجولة ===== */
 function share(text,url){
   url=url||location.href.split(/[?#]/)[0];
-  const full=(PLAYER?`🎮 ${PLAYER.name} بيتحداك!\n`:'')+text;
+  const full=(PLAYER?LG(`🎮 ${PLAYER.name} بيتحداك!\n`,`🎮 ${PLAYER.name} challenges you!\n`):'')+text;
   let b=$('shareBtn');
   if(!b){
     b=document.createElement('button'); b.id='shareBtn'; b.type='button'; b.className='btn share';
-    b.textContent='📤 شارك نتيجتك';
+    b.textContent=LG('📤 شارك نتيجتك','📤 Share your score');
     const t=$('taunt'), anchor=t && t.closest('.mascot:not(.float)');
     if(anchor) anchor.insertAdjacentElement('afterend',b); else document.querySelector('main').appendChild(b);
   }
@@ -188,8 +201,8 @@ function gameOver(kind,text,url){
 function renderMe(){
   const nav=document.querySelector('header nav'); if(!nav) return;
   let b=nav.querySelector('.me');
-  if(!b){ b=document.createElement('button'); b.type='button'; b.className='me'; b.title='غيّر شخصيتك'; b.onclick=openPicker; nav.insertBefore(b,nav.querySelector('.snd')); }
-  b.innerHTML=PLAYER?avatar(PLAYER.c)+'<span>'+esc(PLAYER.name)+'</span>':'👤 <span>اختار شخصيتك</span>';
+  if(!b){ b=document.createElement('button'); b.type='button'; b.className='me'; b.title=LG('غيّر شخصيتك','Change your character'); b.onclick=openPicker; nav.insertBefore(b,nav.querySelector('.snd')); }
+  b.innerHTML=PLAYER?avatar(PLAYER.c)+'<span>'+esc(PLAYER.name)+'</span>':LG('👤 <span>اختار شخصيتك</span>','👤 <span>Pick a character</span>');
 }
 function openPicker(){
   if($('pickOv')) return;
@@ -197,56 +210,60 @@ function openPicker(){
   const ov=document.createElement('div'); ov.id='pickOv'; ov.className='pick-ov';
   ov.innerHTML=`<div class="pick-box" role="dialog" aria-modal="true" aria-labelledby="pickT">
     <div class="m-face" style="margin:0 auto">${MONKEY}</div>
-    <h2 id="pickT">أهلاً! أنا ${MASCOT} 🐒</h2>
-    <p class="stats">أنا القرد الذكي بتاع الموقع، وهفضل معاك في كل لعبة. اختار شخصيتك واكتب اسمك عشان أعرف أشجعك... أو أتريق عليك 😏</p>
+    <h2 id="pickT">${LG('أهلاً! أنا','Hi! I\'m')} ${MASCOT} 🐒</h2>
+    <p class="stats">${LG('أنا القرد الذكي بتاع الموقع، وهفضل معاك في كل لعبة. اختار شخصيتك واكتب اسمك عشان أعرف أشجعك... أو أتريق عليك 😏','I\'m the site\'s smart monkey, and I\'ll be with you in every game. Pick a character and type your name so I can cheer you on... or tease you 😏')}</p>
     <div class="chars" id="chars"></div>
-    <input id="pickName" class="num" style="width:100%;max-width:300px" maxlength="15" placeholder="اسمك (من 2 لـ 15 حرف)" autocomplete="off">
+    <input id="pickName" class="num" style="width:100%;max-width:300px" maxlength="15" placeholder="${LG('اسمك (من 2 لـ 15 حرف)','Your name (2 to 15 letters)')}" autocomplete="off">
     <div class="pick-err" id="pickErr"></div>
-    <button class="btn" id="pickGo" type="button">يلا بينا 🚀</button><br>
-    <button class="linkbtn" id="pickGuest" type="button">العب من غير اسم</button>
-    <p class="stats" style="font-size:.8rem">اسمك وشخصيتك لاستخدام مرة واحدة: بيتنسوا أول ما تقفل الصفحة، ومش بيتسجلوا في أي مكان.</p>
+    <button class="btn" id="pickGo" type="button">${LG('يلا بينا 🚀','Let\'s go 🚀')}</button><br>
+    <button class="linkbtn" id="pickGuest" type="button">${LG('العب من غير اسم','Play without a name')}</button>
+    <p class="stats" style="font-size:.8rem">${LG('اسمك وشخصيتك لاستخدام مرة واحدة: بيتنسوا أول ما تقفل الصفحة، ومش بيتسجلوا في أي مكان.','Your name and character are for this visit only: they\'re forgotten when you close the page and never saved anywhere.')}</p>
   </div>`;
   document.body.appendChild(ov);
   const box=$('chars');
   Object.entries(CHARS).forEach(([id,[name,s]])=>{
     const b=document.createElement('button'); b.type='button';
-    b.className='char'+(id===chosen?' sel':''); b.innerHTML=s+name;
+    b.className='char'+(id===chosen?' sel':''); b.innerHTML=s+(EN?CHAR_EN[id]:name);
     b.onclick=()=>{ chosen=id; box.querySelectorAll('.char').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); sfx('ok'); };
     box.appendChild(b);
   });
-  const inp=$('pickName'); if(PLAYER && PLAYER.name!=='بطل') inp.value=PLAYER.name;
+  const inp=$('pickName'); if(PLAYER && PLAYER.name!=='بطل'&&PLAYER.name!=='Champ') inp.value=PLAYER.name;
   const done=p=>{
     savePlayer(p); ov.remove(); renderMe(); sfx('win');
-    say(`أهلاً يا {n}! 🐒 أنا ${MASCOT}، وهفضل وراك في كل لعبة. وريني شطارتك!`);
+    say(LG(`أهلاً يا {n}! 🐒 أنا ${MASCOT}، وهفضل وراك في كل لعبة. وريني شطارتك!`,`Hi {n}! 🐒 I\'m ${MASCOT}, and I\'ll be right behind you in every game. Show me what you\'ve got!`));
   };
   $('pickGo').onclick=()=>{
     const n=inp.value.trim().replace(/\s+/g,' ');
-    if(!chosen){ $('pickErr').textContent='اختار شخصية الأول 👆'; return; }
-    if(!/^[ء-يa-zA-Z0-9_ ]{2,15}$/.test(n)){ $('pickErr').textContent='الاسم من 2 لـ 15 حرف، عربي أو إنجليزي أو أرقام'; return; }
+    if(!chosen){ $('pickErr').textContent=LG('اختار شخصية الأول 👆','Pick a character first 👆'); return; }
+    if(!/^[ء-يa-zA-Z0-9_ ]{2,15}$/.test(n)){ $('pickErr').textContent=LG('الاسم من 2 لـ 15 حرف، عربي أو إنجليزي أو أرقام','Name must be 2 to 15 letters or numbers'); return; }
     done({name:n,c:chosen});
   };
   inp.addEventListener('keydown',e=>{ if(e.key==='Enter') $('pickGo').click(); });
-  $('pickGuest').onclick=()=>done({name:'بطل',c:chosen||pick(Object.keys(CHARS))});
+  $('pickGuest').onclick=()=>done({name:LG('بطل','Champ'),c:chosen||pick(Object.keys(CHARS))});
 }
 
 /* ===== الهيدر والفوتر ===== */
-const LINKS=[['index.html','كل الألعاب'],['rooms.html','👥 العب مع صحابك'],['daily.html','📅 تحدي النهارده'],['stats.html','🏅 إنجازاتي'],['about.html','من نحن'],['contact.html','تواصل معنا']];
+const LINKS=EN?[['index.html','All games'],['stats.html','🏅 My badges'],['about.html','About'],['contact.html','Contact']]:[['index.html','كل الألعاب'],['rooms.html','👥 العب مع صحابك'],['daily.html','📅 تحدي النهارده'],['stats.html','🏅 إنجازاتي'],['about.html','من نحن'],['contact.html','تواصل معنا']];
+/* لينك اللغة التانية: لو الصفحة ليها نسخة إنجليزي يروح لها، وإلا يروح للرئيسية */
+const EN_PAGES=['index','about','contact','privacy','terms','stats','404'].concat(Object.keys(EN_NAMES));
+const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.includes(PAGE)?PAGE:'index')+'.html';
 (function(){
   const h=document.querySelector('header'), f=document.querySelector('footer');
-  if(h && !h.children.length) h.innerHTML='<a href="index.html" class="logo">🎮 عالم الألعاب</a><nav></nav>';
+  if(h && !h.children.length) h.innerHTML=`<a href="index.html" class="logo">🎮 ${LG('عالم الألعاب','Games World')}</a><nav></nav>`;
   const nav=h && h.querySelector('nav');
   if(nav){
     LINKS.forEach(([href,t])=>{
       if(!nav.querySelector(`a[href="${href}"]`)){ const a=document.createElement('a'); a.href=href; a.textContent=t; nav.appendChild(a); }
     });
+    if(!ROOM){ const lg=document.createElement('a'); lg.href=LANG_HREF; lg.className='lang'; lg.textContent=LG('🌐 English','🌐 العربية'); lg.hreflang=LG('en','ar'); nav.appendChild(lg); }
     renderMe();
-    const b=document.createElement('button'); b.type='button'; b.className='snd'; b.title='الصوت';
+    const b=document.createElement('button'); b.type='button'; b.className='snd'; b.title=LG('الصوت','Sound');
     const icon=()=>b.textContent=SOUND.on?'🔊':'🔇';
     b.onclick=()=>{ SOUND.on=!SOUND.on; store.set('sound',SOUND.on); icon(); sfx('click'); };
     icon(); nav.appendChild(b);
   }
   if(f && !f.children.length)
-    f.innerHTML=`<a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a><p>© ${new Date().getFullYear()} عالم الألعاب</p>`;
+    f.innerHTML=EN?`<a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a><p>© ${new Date().getFullYear()} Games World</p>`:`<a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a><p>© ${new Date().getFullYear()} عالم الألعاب</p>`;
 })();
 
 /* ===== زيكو جنب كل لعبة ===== */
@@ -256,32 +273,33 @@ const LINKS=[['index.html','كل الألعاب'],['rooms.html','👥 العب �
     if(PAGE!=='index') return;
     /* في الرئيسية: زيكو في الركن */
     const f=document.createElement('div'); f.className='mascot float';
-    f.innerHTML=`<div class="m-face" title="${MASCOT}: دوس عليّا">${MONKEY}</div><div class="taunt bubble" id="taunt"></div>`;
+    f.innerHTML=`<div class="m-face" title="${MASCOT}: ${LG('دوس عليّا','tap me')}">${MONKEY}</div><div class="taunt bubble" id="taunt"></div>`;
     document.body.appendChild(f);
     f.querySelector('.m-face').onclick=()=>say(pick(JOKES));
     const d=store.get('daily',{days:{}});
     setTimeout(()=>{
       if($('pickOv')) return;
-      say(d.days && d.days[today()]
+      say(EN?'Welcome, {n}! 🐒 What are we playing today?':d.days && d.days[today()]
         ? 'أهلاً تاني يا {n}! 🐒 هتلعب إيه النهارده؟'
         : 'أهلاً يا {n}! تحدي النهارده لسه مستنيك 📅 لو انت شاطر بجد ادخله 😏');
     },800);
     return;
   }
   const w=document.createElement('div'); w.className='mascot';
-  w.innerHTML=`<div class="m-face" title="${MASCOT}: دوس عليّا">${MONKEY}</div>`;
+  w.innerHTML=`<div class="m-face" title="${MASCOT}: ${LG('دوس عليّا','tap me')}">${MONKEY}</div>`;
   t.parentNode.insertBefore(w,t); w.appendChild(t); t.classList.add('bubble');
   w.querySelector('.m-face').onclick=()=>say(pick(JOKES));
 })();
 
-/* ===== قايمة "ألعاب تانية" ===== */
+/* ===== الأقسام، وقايمة "ألعاب تانية"، وآخر ألعاب لعبتها ===== */
+const GAME_CATS=EN?{action:'⚡ Action',puzzle:'🧩 Puzzles',brain:'🧠 Brain & Memory',words:'🔤 Words & Trivia',board:'🎲 Board & Cards'}:{action:'⚡ أكشن وسرعة',puzzle:'🧩 ألغاز وتفكير',brain:'🧠 ذاكرة وتركيز',words:'🔤 كلمات ومعلومات',board:'🎲 ألعاب الترابيزة'};
+const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'action','reaction':'action','2048':'puzzle','sudoku':'puzzle','minesweeper':'puzzle','sort':'puzzle','blocks':'puzzle','parking':'puzzle','tiles':'puzzle','maze':'puzzle','guess':'puzzle','memory':'brain','simon':'brain','math':'brain','stroop':'brain','quiz':'words','words':'words','wordlink':'words','typing':'words','daily':'words','fawazeer':'words','backgammon':'board','lastcard':'board','dominoes':'board','solitaire':'board','ladder':'board','connect4':'board','xo':'board','rps':'board'};
 (function(){
+  if(GAMES.some(g=>g[0]===PAGE) && !ROOM){ const r=store.get('recent',[]).filter(k=>k!==PAGE); r.unshift(PAGE); store.set('recent',r.slice(0,8)); }
   const box=$('others'); if(!box) return;
-  GAMES.filter(g=>g[0]!==PAGE).forEach(([f,ic,name])=>{
-    const a=document.createElement('a'); a.href=f+'.html';
-    a.innerHTML=`<span class="ic">${ic}</span><span>${name}</span>`;
-    box.appendChild(a);
-  });
+  const mine=GAME_CAT[PAGE], link=([f,ic,name])=>`<a href="${f}.html"><span class="ic">${ic}</span><span>${name}</span></a>`;
+  const same=GAMES.filter(g=>g[0]!==PAGE&&mine&&GAME_CAT[g[0]]===mine), rest=GAMES.filter(g=>g[0]!==PAGE&&!same.includes(g));
+  box.innerHTML=(same.length?`<div class="oh">${LG('من نفس النوع','Similar games')}: ${GAME_CATS[mine]}</div>`+same.map(link).join('')+`<div class="oh">${LG('ألعاب تانية','More games')}</div>`:'')+rest.map(link).join('');
 })();
 
 /* ===== أول زيارة: اختار شخصيتك ===== */
@@ -324,14 +342,14 @@ document.addEventListener('click',e=>{
 
 /* ===== تطبيق الموبايل (PWA) ===== */
 if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost') && !ROOM){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register(EN?'../sw.js':'sw.js').catch(()=>{}));
 }
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{
   e.preventDefault(); installEvt=e;
   const nav=document.querySelector('header nav'); if(!nav || nav.querySelector('.install')) return;
-  const b=document.createElement('button'); b.type='button'; b.className='install'; b.textContent='📲 نزّل التطبيق';
+  const b=document.createElement('button'); b.type='button'; b.className='install'; b.textContent=LG('📲 نزّل التطبيق','📲 Install app');
   b.onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(()=>{}); installEvt=null; b.remove(); };
   nav.insertBefore(b,nav.querySelector('.me'));
 });
-window.addEventListener('appinstalled',()=>{ const b=document.querySelector('.install'); if(b) b.remove(); say('نزّلت التطبيق يا {n}! 🎉 دلوقتي تقدر تلعب حتى من غير نت'); });
+window.addEventListener('appinstalled',()=>{ const b=document.querySelector('.install'); if(b) b.remove(); say(LG('نزّلت التطبيق يا {n}! 🎉 دلوقتي تقدر تلعب حتى من غير نت','App installed, {n}! 🎉 Now you can play even offline')); });

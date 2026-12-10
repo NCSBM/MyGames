@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minesweeper | Games World</title>
+<link rel="alternate" hreflang="ar" href="../minesweeper.html">
+<link rel="alternate" hreflang="en" href="minesweeper.html">
+<meta name="description" content="Play Minesweeper (Minesweeper) online for free: reveal all the safe squares and use the numbers to find the mines.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Minesweeper</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status">🚩 Flags left: <b id="flags">10</b> &nbsp;|&nbsp; ⏱️ <b id="time">0:00</b></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <button class="btn alt" id="fm" onclick="toggleMode()">🔍 Dig mode</button>
+  <div class="ms" id="board"></div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The board has 81 squares, hiding <b>10 mines</b>.</li>
+      <li>Tap any square to reveal it. Your first tap is always safe.</li>
+      <li>A number tells you how many mines are in the squares around it (its 8 neighbors).</li>
+      <li>If you suspect a mine, place a flag 🚩: with a right-click on a computer, or switch to "Flag mode" with the button on mobile.</li>
+      <li>You win when every safe square is revealed, and lose if you hit a mine 💣.</li>
+      <li>Your number of wins and your fastest time are saved.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Minesweeper: a game of logic, not luck</h2>
+    <p>Minesweeper became hugely popular when it shipped with Windows 3.1 in 1992, and many people learned to use a mouse with it. Lots of people think it’s luck, but most of a game is solved with pure logic, and once you know the patterns you’ll win a lot more.</p>
+    <h3>What do the numbers mean?</h3>
+    <p>Each number is exactly how many mines are in the 8 squares around it. So if a 1 touches only one hidden square, that square is definitely a mine.</p>
+    <h3>Patterns to learn</h3>
+    <p><b>1.</b> If the number equals the hidden squares around it, they’re all mines. Flag them 🚩.<br><b>2.</b> If a number already has that many flags around it, the other squares around it are safe, so open them.<br><b>3.</b> The 1-2-1 pattern along a wall: the mines are under the two 1s, and the square under the 2 is safe.<br><b>4.</b> The 1-1 pattern from an edge: the third square from the wall is usually safe.<br><b>5.</b> When you’re stuck with no information, open a square far from big numbers, since it’s less likely to hide a mine.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Minesweeper trains logical thinking and making decisions with incomplete information, an important skill in life and work.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const R=9, C=9, M=10, el=$('board');
+const NC=['','#60a5fa','#4ade80','#f87171','#c084fc','#fb923c','#22d3ee','#e2e8f0','#94a3b8'];
+let cells=[], started=false, over=false, revealed=0, flagMode=false, tick=null, t0=0, secs=0;
+let S=store.get('msStats',{wins:0,games:0,best:null});
+const msg=t=>$('msg').textContent=t;
+
+function showStats(){
+  $('stats').innerHTML=`Wins <b>${S.wins}</b> of <b>${S.games}</b> | fastest time: <b>${S.best==null?'-':fmt(S.best)}</b>`;
+}
+function stopTimer(){ clearInterval(tick); tick=null; }
+function newGame(){
+  stopTimer(); secs=0; $('time').textContent=fmt(0);
+  cells=Array.from({length:R*C},()=>({mine:false,n:0,rev:false,flag:false,boom:false}));
+  started=false; over=false; revealed=0;
+  msg('Reveal every square without a mine'); say(''); updFlags(); draw();
+}
+function nbrs(i){
+  const r=Math.floor(i/C), c=i%C, o=[];
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    if(!dr && !dc) continue;
+    const rr=r+dr, cc=c+dc;
+    if(rr>=0 && rr<R && cc>=0 && cc<C) o.push(rr*C+cc);
+  }
+  return o;
+}
+function plant(safe){
+  const ban=new Set([safe,...nbrs(safe)]); let p=0;
+  while(p<M){
+    const i=Math.floor(RND()*R*C);
+    if(ban.has(i) || cells[i].mine) continue;
+    cells[i].mine=true; p++;
+  }
+  cells.forEach((c,i)=>c.n=nbrs(i).filter(j=>cells[j].mine).length);
+}
+function reveal(i){
+  const stack=[i];
+  while(stack.length){
+    const j=stack.pop(), c=cells[j];
+    if(c.rev || c.flag) continue;
+    c.rev=true; revealed++;
+    if(!c.n && !c.mine) nbrs(j).forEach(k=>{ if(!cells[k].rev) stack.push(k); });
+  }
+}
+function click(i){
+  if(over) return;
+  const c=cells[i];
+  if(c.rev) return;
+  if(flagMode){ toggleFlag(i); return; }
+  if(c.flag) return;
+  if(!started){
+    plant(i); started=true; t0=Date.now();
+    tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs); },1000);
+  }
+  if(c.mine){
+    over=true; c.boom=true; stopTimer();
+    cells.forEach(x=>{ if(x.mine) x.rev=true; });
+    S.games++; store.set('msStats',S); showStats();
+    draw(); msg('💥 Boom! You lost'); say(pick(MSG.lose));
+    gameOver('lose', `I won ${S.wins} times at Minesweeper 💣 Can you do better?`); roomFinish(null,'💥 hit a mine'); return;
+  }
+  reveal(i); draw();
+  if(revealed===R*C-M){
+    over=true; stopTimer(); secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs);
+    cells.forEach(x=>{ if(x.mine) x.flag=true; });
+    S.games++; S.wins++;
+    const r=judge(secs,S.best,false,'seconds');
+    if(r.rec) S.best=secs;
+    store.set('msStats',S); showStats();
+    updFlags(); draw(); msg(`🎉 You won in ${fmt(secs)}`); say(r.msg);
+    gameOver('win', `I beat Minesweeper in ${fmt(secs)} 💣 Can you beat me?`);
+    roomFinish(secs, `Clear the mines`);
+  }
+}
+function flagsLeft(){ return M-cells.filter(c=>c.flag).length; }
+function toggleFlag(i){
+  if(over || cells[i].rev) return;
+  if(!cells[i].flag && flagsLeft()<=0){ say('Out of flags! Remove one first 🚩'); return; }   
+  cells[i].flag=!cells[i].flag; updFlags(); draw();
+}
+function updFlags(){ $('flags').textContent=flagsLeft(); }
+function toggleMode(){
+  flagMode=!flagMode;
+  $('fm').textContent=flagMode?'🚩 Flag mode':'🔍 Dig mode';
+}
+function draw(){
+  el.innerHTML='';
+  cells.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='mc'+(c.rev?' rev':'');
+    if(c.rev){
+      if(c.mine){ d.textContent='💣'; if(c.boom) d.style.background='#b91c1c'; }
+      else if(c.n){ d.textContent=c.n; d.style.color=NC[c.n]; }
+    } else if(c.flag) d.textContent='🚩';
+    d.onclick=()=>click(i);
+    d.oncontextmenu=e=>{ e.preventDefault(); toggleFlag(i); };
+    el.appendChild(d);
+  });
+}
+showStats(); newGame();
+if(ROOM){
+  const s=Math.floor(RND()*R*C); plant(s); started=true; t0=Date.now();
+  tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs); },1000);
+  reveal(s); draw();
+}
+welcome(S.best,`Your fastest time ${S.best==null?'':fmt(S.best)}`,'Careful... there are 10 hidden mines 💣');
+</script>
+</body>
+</html>

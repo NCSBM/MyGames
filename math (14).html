@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Math | Games World</title>
+<link rel="alternate" hreflang="ar" href="../math.html">
+<link rel="alternate" hreflang="en" href="math.html">
+<meta name="description" content="Quick Math online: solve as many addition, subtraction, multiplication and division problems as you can in 60 seconds. A kids level and levels for adults.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧮 Quick Math</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="mtop"><span>⏱️ <b id="time">60</b></span><span>✅ <b id="score">0</b></span></div>
+  <div class="mq" id="q">Ready?</div>
+  <div class="mopts" id="opts"></div>
+  <button class="btn" id="startBtn" onclick="start()">Start ▶️</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You have <b>60 seconds</b> to solve as many problems as you can.</li>
+      <li>Each problem has 4 answers; tap the right one.</li>
+      <li>A wrong answer costs you 3 seconds, so don’t rush.</li>
+      <li>Choose a level: <b>Kids</b> has addition and subtraction up to 20,<b>Medium</b> has times tables, and<b>Hard</b> has all operations with bigger numbers.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Quick Math: exercise for the brain</h2>
+    <p>Mental math is a skill we use every day, for shopping and working out time and distances. Turning it into a timed challenge helps kids love math instead of fearing it, and keeps adults’ minds sharp.</p>
+    <h3>Quick math tricks</h3>
+    <p><b>1.</b> For addition, start with the tens, then the ones: 47 + 25 becomes 60 + 12 = 72.<br><b>2.</b> Times 9: multiply by 10 and subtract the number, so 9 × 7 = 70 − 7 = 63.<br><b>3.</b> Times 5: multiply by 10 and halve it, so 5 × 18 = 180 ÷ 2 = 90.<br><b>4.</b> For subtraction, round to the nearest ten: 83 − 29 = 83 − 30 + 1 = 54.<br><b>5.</b> Look at the last digit of the answers first; sometimes it tells them apart without full calculation.</p>
+    <h3>For parents</h3>
+    <p>Have your kids play one round a day on the kids level and track their best score. Daily progress gives them great confidence.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const LV={kids:'Kids',mid:'Medium',hard:'Hard'};
+let lv='kids', score=0, left=60, tick=null, ans=0, running=false;
+let B=store.get('mathBest',{});
+function showStats(){ const b=k=>B[k]??'-'; $('stats').innerHTML=`High score ⬅️ Kids: <b>${b('kids')}</b> | Medium: <b>${b('mid')}</b> | Hard: <b>${b('hard')}</b>`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,n])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${n}</button>`).join(''); }
+function setLv(k){ if(running||!LV[k]) return; lv=k; renderLv(); }
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function makeQ(){
+  let a,b,op;
+  if(lv==='kids'){ op=Math.random()<.5?'+':'−'; a=ri(1,20); b=ri(1,op==='+'?20:a); }
+  else if(lv==='mid'){ op=['+','−','×'][ri(0,2)]; if(op==='×'){ a=ri(2,12); b=ri(2,12); } else { a=ri(10,99); b=ri(1,op==='+'?99:a); } }
+  else { op=['+','−','×','÷'][ri(0,3)]; if(op==='×'){ a=ri(6,25); b=ri(3,15); } else if(op==='÷'){ b=ri(2,12); a=b*ri(2,15); } else { a=ri(50,499); b=ri(10,op==='+'?499:a); } }
+  ans= op==='+'?a+b : op==='−'?a-b : op==='×'?a*b : a/b;
+  $('q').textContent=`${a} ${op} ${b} = ?`;
+  const set=new Set([ans]); let guard=0;
+  while(set.size<4 && guard++<50){ const d=ri(1,Math.max(3,Math.round(Math.abs(ans)*.15)))*(Math.random()<.5?-1:1); const v=ans+d; if(v>=0) set.add(v); }
+  while(set.size<4) set.add(ans+set.size*2);
+  $('opts').innerHTML='';
+  shuffle([...set]).forEach(v=>{ const btn=document.createElement('button'); btn.type='button'; btn.className='mopt'; btn.textContent=v; btn.onclick=()=>pickA(v,btn); $('opts').appendChild(btn); });
+}
+function pickA(v,btn){
+  if(!running) return;
+  if(v===ans){ score++; $('score').textContent=score; sfx('ok'); makeQ(); }
+  else { left=Math.max(0,left-3); $('time').textContent=left; sfx('bad'); btn.classList.add('wrong'); btn.disabled=true; if(!left) stop(); }
+}
+function start(){
+  if(running) return;
+  running=true; score=0; left=60; $('score').textContent=0; $('time').textContent=60; $('startBtn').style.display='none'; hideShare(); say('');
+  makeQ();
+  tick=setInterval(()=>{ left--; $('time').textContent=left; if(left<=0) stop(); },1000);
+}
+function stop(){
+  clearInterval(tick); running=false; $('opts').innerHTML=''; $('startBtn').style.display='inline-block'; $('startBtn').textContent='Play again 🔁';
+  $('q').textContent=`⏰ Time’s up! You solved ${score} problems`;
+  const r=judge(score,B[lv]??null,true,'problems'); if(r.rec){ B[lv]=score; store.set('mathBest',B); }
+  showStats(); say(r.msg);
+  gameOver(r.rec?'win':'lose',`I solved ${score} problems in 60 seconds (${LV[lv]}) 🧮 Can you solve more?`);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && running) stop(); });
+showStats(); renderLv();
+welcome(B.kids,`Your best on kids ${B.kids}`,'60 seconds and how many problems... how fast is your brain? 🧮');
+
+</script>
+</body>
+</html>

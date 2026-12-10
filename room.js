@@ -5,8 +5,8 @@ import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence }
 import { getDatabase, ref, set, update, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
 /* الألعاب المتاحة في الأوض: first = اللي يخلص الأول، score = النقط الأول وبعدين الوقت */
-const ROOM_GAMES={spy:'party',who:'party',truth:'party',letters:'letters',quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
-const EXTRA_GAMES={letters:['🔠','اسم حيوان جماد'],spy:['🕵️','الجاسوس'],who:['👉','مين فينا'],truth:['🎭','صراحة ولا جرأة']};
+const ROOM_GAMES={cards:'party',fast:'party',draw:'party',ladder:'party',spy:'party',who:'party',truth:'party',letters:'letters',quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
+const EXTRA_GAMES={cards:['🃏','آخر كارت'],fast:['⚡','أسرع إجابة'],draw:['🎨','ارسم وخمّن'],ladder:['🐍','سلم وتعبان'],letters:['🔠','اسم حيوان جماد'],spy:['🕵️','الجاسوس'],who:['👉','مين فينا'],truth:['🎭','صراحة ولا جرأة']};
 const MIN_P={spy:3,who:3};
 const isParty=g=>ROOM_GAMES[g]==='party';
 
@@ -14,8 +14,9 @@ const isParty=g=>ROOM_GAMES[g]==='party';
 function order(){ return Object.keys(players).sort((a,b)=>(num(players[a].joined)-num(players[b].joined))||(a<b?-1:1)); }
 function draws(seed){ const r=seeded(num(seed)||1); return [r(),r(),r()]; }
 function voteOf(id){ const v=players[id]&&players[id].vote; return v&&v.round===meta.round&&typeof v.v==='string'?v.v:null; }
+function voteTs(id){ const v=players[id]&&players[id].vote; return v&&v.round===meta.round?num(v.ts):0; }
 const nameOf=id=>players[id]?esc(players[id].name):'؟';
-function partyUI(on){ $('partyBox').style.display=on?'block':'none'; if(!on) $('partyBox').innerHTML=''; }
+function partyUI(on){ $('partyBox').style.display=on?'block':'none'; if(!on){ $('partyBox').innerHTML=''; clearInterval(pTick); pTick=null; drawState=null; } else if(!pTick) pTick=setInterval(partyTick,500); }
 function spyInfo(){ const ids=order(), [a,b]=draws(meta.seed); return {spy:ids[Math.floor(a*ids.length)], word:PARTY.spy[Math.floor(b*PARTY.spy.length)]}; }
 function voteButtons(exclude){
   const mine=voteOf(me);
@@ -26,6 +27,7 @@ function votedLine(){ const ids=order(), n=ids.filter(voteOf).length; return `<p
 function renderParty(){
   if(!meta||meta.state!=='playing'||!isParty(meta.game)) return;
   const box=$('partyBox'); let h='';
+  if(isTurnGame(meta.game)){ renderTurnGames(box); return; }
   if(meta.game==='spy'){
     const {spy,word}=spyInfo();
     h+= spy===me ? `<div class="pcard spy">🕵️ <b>انت الجاسوس!</b><br><small>محدش يعرف غيرك. اسمع أسئلتهم واعرف المكان، وحاول متتكشفش 😏</small></div>`
@@ -63,6 +65,7 @@ window.toVote=()=>{ if(isHost()&&meta.game==='spy') update(ref(db,`rooms/${code}
 function tally(){ const t={}; order().forEach(id=>{ const v=voteOf(id); if(v&&players[v]) t[v]=(t[v]||0)+1; }); return t; }
 async function finalizeParty(){
   const upd={'meta/state':'results','meta/rank':order()};
+  if(isTurnGame(meta.game)) turnPoints(upd);
   if(meta.game==='spy'){
     const {spy}=spyInfo(), t=tally(), max=Math.max(0,...Object.values(t)), top=Object.keys(t).filter(k=>t[k]===max);
     const caught=max>0&&top.length===1&&top[0]===spy;
@@ -74,6 +77,7 @@ async function finalizeParty(){
 function partyResults(){
   const box=$('rankList'); let h='';
   if(meta.game==='truth'){ toLobby(); return true; }
+  if(isTurnGame(meta.game)){ turnResults(box); return true; }
   const t=tally(), ids=order().sort((a,b)=>(t[b]||0)-(t[a]||0));
   if(meta.game==='spy'){
     const {spy,word}=spyInfo(), max=Math.max(0,...Object.values(t)), top=Object.keys(t).filter(k=>t[k]===max);
@@ -148,6 +152,233 @@ function someoneStopped(name){
     $('lettersHint').textContent=`✋ ${name} قال ستوب! فاضلك ${left} ثواني`; sfx('click');
   },1000);
 }
+/* ===== أسرع إجابة، وارسم وخمّن، وسلم وتعبان (في الأوض) ===== */
+const FAST_SEC=15, DRAW_SEC=80, PAWNS=['🔵','🔴','🟢','🟡','🟣','🟠','⚫','⚪'], INK=['#f8fafc','#ef4444','#22c55e','#3b82f6','#facc15','#a855f7'];
+let pTick=null, drawState=null, strokeLog={r:0,list:[]}, finRound=0, rolling=false;
+const secLeft=s=>Math.max(0,Math.ceil((num(meta.startAt)+s*1000-now())/1000));
+const isTurnGame=g=>g==='fast'||g==='draw'||g==='ladder'||g==='cards';
+function fastQ(){
+  const all=(typeof QUESTIONS!=='undefined')?QUESTIONS:[], lv=[1,2,3].includes(meta.lvl)?meta.lvl:2;
+  let pool=all.filter(q=>q[1]===lv); if(!pool.length) pool=all;
+  if(!pool.length) return {text:'؟',opts:['-','-','-','-'],right:'-'};
+  const [a,b]=draws(meta.seed), q=pool[Math.floor(a*pool.length)];
+  return {text:q[2], opts:shuffle([q[3],q[4],q[5],q[6]],seeded(Math.floor(b*1e9)+1)), right:q[3]};
+}
+const fastOk=id=>{ const v=voteOf(id); if(!v||!/^a[0-3]$/.test(v)) return false; const q=fastQ(); return q.opts[+v[1]]===q.right; };
+const drawerOf=()=>{ const ids=order(); return ids.length?ids[(num(meta.round)-1)%ids.length]:null; };
+const drawWord=()=>{ const [a]=draws(meta.seed); return PARTY.draw[Math.floor(a*PARTY.draw.length)]; };
+function ladOf(id){ const l=players[id]&&players[id].lad; return l&&l.round===meta.round?{pos:num(l.pos),rc:num(l.rc),d:num(l.d)}:{pos:0,rc:0,d:0}; }
+function ladTurn(){ const ids=order(), total=ids.reduce((t,id)=>t+ladOf(id).rc,0); return {ids,total,turn:ids.length?ids[total%ids.length]:null}; }
+const ladDice=k=>1+Math.floor(seeded(num(meta.seed)+k*7919)()*6);
+/* ترتيب الكسبانين: اللي جاوب صح الأول */
+function correctIds(){
+  const g=meta.game, ok=id=>g==='fast'?fastOk(id):voteOf(id)==='ok';
+  return order().filter(ok).sort((a,b)=>voteTs(a)-voteTs(b));
+}
+function turnDone(){
+  const ids=order(); if(!ids.length) return false;
+  if(meta.game==='fast') return ids.every(id=>voteOf(id)) || secLeft(FAST_SEC)===0;
+  if(meta.game==='draw'){ const d=drawerOf(), gs=ids.filter(id=>id!==d); return gs.every(id=>voteOf(id)==='ok') || secLeft(DRAW_SEC)===0; }
+  if(meta.game==='ladder') return ids.some(id=>ladOf(id).pos===100);
+  if(meta.game==='cards') return lcState().winner>=0;
+  return false;
+}
+function tryFinish(){
+  if(!isHost()||!meta||meta.state!=='playing'||!isTurnGame(meta.game)||finRound===meta.round||!turnDone()) return;
+  finRound=meta.round; finalize();
+}
+function partyTick(){
+  if(!meta||meta.state!=='playing') return;
+  const el=$('pTimer');
+  if(el){ const s=secLeft(meta.game==='fast'?FAST_SEC:DRAW_SEC); el.textContent='⏱️ '+s; el.classList.toggle('hot',s<=5); }
+  if(meta.game==='cards') lcCheckGone();
+  tryFinish();
+}
+function turnPoints(upd){
+  const g=meta.game, ids=order();
+  if(g==='cards'){ const s=lcState(), st=seats(), rank=st.map((id,i)=>[id,s.hands[i].length]).filter(([id])=>players[id]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]); upd['meta/rank']=rank;
+    const w=st[s.winner]; if(w&&players[w]) upd[`players/${w}/pts`]=num(players[w].pts)+3; return; }
+  if(g==='ladder'){
+    const rank=ids.slice().sort((a,b)=>ladOf(b).pos-ladOf(a).pos); upd['meta/rank']=rank;
+    if(ladOf(rank[0]).pos===100) upd[`players/${rank[0]}/pts`]=num(players[rank[0]].pts)+3;
+    return;
+  }
+  const ok=correctIds(); upd['meta/rank']=ok.concat(ids.filter(id=>!ok.includes(id)));
+  ok.forEach((id,i)=>{ upd[`players/${id}/pts`]=num(players[id].pts)+([3,2,1][i]||1); });
+  if(g==='draw'&&ok.length){ const d=drawerOf(); if(d&&players[d]) upd[`players/${d}/pts`]=num(players[d].pts)+2; }
+}
+function turnResults(box){
+  const g=meta.game, ids=order(); let h='', good=false;
+  if(g==='cards'){ const s=lcState(), st=seats(), w=st[s.winner];
+    h+=`<div class="pcard">🏆 <b>${lcName(w)}</b> خلّص كروته الأول!</div>`+st.map((id,i)=>[id,s.hands[i]]).sort((a,b)=>a[1].length-b[1].length).map(([id,hd],i)=>`<div class="lp">${i===0?'🥇':'🃏'} ${players[id]?avatar(players[id].c):'👻'}<span>${lcName(id)}${id===me?' (انت)':''}</span><b>${hd.length?hd.length+' كروت':'خلّص ✅'}</b></div>`).join('');
+    box.innerHTML=h; if(shownRes!==meta.round){ shownRes=meta.round; good=w===me; say(good?'برافو يا {n}! 🎉 خلّصت كروتك الأول':pick(['الجولة الجاية بتاعتك يا {n} 💪','قربت يا {n}! 😏'])); sfx(good?'win':'lose'); } return; }
+  if(g==='ladder'){
+    const rank=ids.slice().sort((a,b)=>ladOf(b).pos-ladOf(a).pos), w=rank[0];
+    h+=`<div class="pcard">🏆 <b>${nameOf(w)}</b> وصل 100 الأول!</div>`;
+    h+=rank.map((id,i)=>`<div class="lp">${i===0?'🥇':'🎲'} ${avatar(players[id].c)}<span>${nameOf(id)}${id===me?' (انت)':''}</span><b>عند ${ladOf(id).pos}</b></div>`).join('');
+    good=w===me;
+  } else {
+    const ok=correctIds();
+    if(g==='fast'){ const q=fastQ(); h+=`<div class="pcard">${esc(q.text)}<br>الإجابة: <b>${esc(q.right)}</b></div>`; }
+    else { const d=drawerOf(); h+=`<div class="pcard">الكلمة كانت: <b>${esc(drawWord())}</b><br><small>الرسام: ${nameOf(d)} ${ok.length?'(+2 نقطة 🎨)':''}</small></div>`; }
+    h+=ids.slice().sort((a,b)=>(ok.includes(a)?ok.indexOf(a):99)-(ok.includes(b)?ok.indexOf(b):99)).map(id=>{
+      const i=ok.indexOf(id), secs=i>=0?Math.max(0,(voteTs(id)-num(meta.startAt))/1000).toFixed(1):'';
+      const tag=g==='draw'&&id===drawerOf()?'🎨 رسم':i>=0?`✅ +${[3,2,1][i]||1} · ${secs} ث`:voteOf(id)?'❌ غلط':'⏳ مجاوبش';
+      return `<div class="lp">${i>=0?(['🥇','🥈','🥉'][i]||'✅'):''} ${avatar(players[id].c)}<span>${nameOf(id)}${id===me?' (انت)':''}</span><b>${tag}</b></div>`;
+    }).join('');
+    good=ok[0]===me || (g==='draw'&&drawerOf()===me&&ok.length>0);
+  }
+  box.innerHTML=h;
+  if(shownRes!==meta.round){ shownRes=meta.round; say(good?'برافو يا {n}! 🎉 الجولة دي بتاعتك':pick(['الجولة الجاية بتاعتك يا {n} 💪','قربت يا {n}! ركز المرة الجاية 😏'])); sfx(good?'win':'lose'); }
+}
+window.castAns=i=>{
+  if(!code||!meta||meta.state!=='playing'||meta.game!=='fast'||voteOf(me)||secLeft(FAST_SEC)===0) return;
+  update(ref(db,`rooms/${code}/players/${me}`),{vote:{round:meta.round,v:'a'+(i|0),ts:serverTimestamp()}}); sfx('click');
+};
+window.sendGuess=()=>{
+  const inp=$('guessIn'); if(!inp||!meta||meta.game!=='draw'||voteOf(me)||drawerOf()===me) return;
+  const g=norm(inp.value), w=norm(drawWord()), strip=x=>x.replace(/^ال(?=.{2})/,'');
+  if(!g) return;
+  if(strip(g)===strip(w)){ update(ref(db,`rooms/${code}/players/${me}`),{vote:{round:meta.round,v:'ok',ts:serverTimestamp()}}); sfx('win'); say('صح يا {n}! 🎉 عرفتها'); }
+  else { $('guessMsg').textContent=`"${inp.value.trim().slice(0,20)}" مش هي 😅 جرب تاني`; sfx('bad'); }
+  inp.value=''; inp.focus();
+};
+window.ladRoll=()=>{
+  if(!meta||meta.game!=='ladder'||rolling) return;
+  const t=ladTurn(); if(t.turn!==me||t.ids.some(id=>ladOf(id).pos===100)) return;
+  const L=ladOf(me), d=ladDice(t.total), r=LADDER.move(L.pos,d);
+  rolling=true;
+  update(ref(db,`rooms/${code}/players/${me}`),{lad:{round:meta.round,pos:r.p,rc:L.rc+1,d}}).finally(()=>{ rolling=false; });
+  sfx(r.note.includes('🐍')?'bad':r.note.includes('🪜')?'ok':'click');
+};
+function renderTurnGames(box){
+  const g=meta.game, ids=order();
+  if(g==='fast'){
+    const q=fastQ(), mine=voteOf(me), n=ids.filter(voteOf).length;
+    box.innerHTML=`<div class="ptimer" id="pTimer"></div><div class="pcard"><b>${esc(q.text)}</b></div><div class="vbtns fastopts">`+
+      q.opts.map((o,i)=>`<button class="opt${mine==='a'+i?' sel':''}" onclick="castAns(${i})" ${mine?'disabled':''}>${esc(o)}</button>`).join('')+
+      `</div><p class="stats">${mine?'استنى الباقيين... ⏳':'أول واحد يجاوب صح ياخد 3 نقط ⚡'} | جاوب ${n} من ${ids.length}</p>`;
+    partyTick(); return;
+  }
+  if(g==='draw'){ renderDraw(box); return; }
+  if(g==='cards'){ renderCards(box); return; }
+  if(g==='ladder'){
+    const t=ladTurn(), pcs=ids.map((id,i)=>({pos:ladOf(id).pos,html:`<b class="pc">${PAWNS[i%8]}</b>`}));
+    const last=t.total?ids[(t.total-1)%ids.length]:null, lastL=last?ladOf(last):null;
+    let h=`<div class="pcard">الدور على: ${PAWNS[ids.indexOf(t.turn)%8]} <b>${nameOf(t.turn)}</b>${t.turn===me?' (انت) 🎯':''}</div>`;
+    if(lastL&&lastL.d){ const before=lastL.pos; h+=`<p class="stats">آخر رمية: ${nameOf(last)} جاب ${['⚀','⚁','⚂','⚃','⚄','⚅'][lastL.d-1]} ${lastL.d} وبقى عند ${before}</p>`; }
+    h+=`<div class="lboard" id="lboardR"></div>`;
+    h+=t.turn===me?'<button class="btn" id="ladBtn" onclick="ladRoll()">🎲 ارمي الزهر</button>':'<p class="stats">استنى دورك ⏳</p>';
+    h+='<div class="plegend">'+ids.map((id,i)=>`<span>${PAWNS[i%8]} ${nameOf(id)}: ${ladOf(id).pos}</span>`).join('')+'</div>';
+    box.innerHTML=h; LADDER.draw($('lboardR'),pcs);
+  }
+}
+/* ===== الرسم ===== */
+function renderDraw(box){
+  const d=drawerOf(), amD=d===me;
+  if(!drawState||drawState.round!==meta.round){
+    const word=drawWord();
+    box.innerHTML=`<div class="ptimer" id="pTimer"></div>`+
+      (amD?`<div class="pcard">ارسم: <b>${esc(word)}</b><br><small>من غير حروف ولا أرقام 😉</small></div>`
+          :`<div class="pcard">🎨 <b>${nameOf(d)}</b> بيرسم... خمّن الكلمة!</div>`)+
+      `<canvas id="dcv" class="dcv" width="500" height="400"></canvas>`+
+      (amD?`<div class="inks">${INK.map((c,i)=>`<button class="ink${i===0?' sel':''}" style="background:${c}" onclick="pickInk(${i})" aria-label="لون"></button>`).join('')}<button class="btn alt sm" onclick="clearDraw()">🧽 امسح</button></div>`
+          :`<div class="guessrow"><input id="guessIn" maxlength="20" autocomplete="off" placeholder="اكتب تخمينك"><button class="btn" onclick="sendGuess()">خمّن</button></div><div class="stats" id="guessMsg"></div>`)+
+      `<div class="stats" id="drawStat"></div>`;
+    const cv=$('dcv'), ctx=cv.getContext('2d');
+    drawState={round:meta.round, cv, ctx, ink:0, pts:null, last:0};
+    ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=5;
+    if(strokeLog.r===meta.round) strokeLog.list.forEach(paintStroke);
+    if(amD) bindDraw(cv);
+    else { const gi=$('guessIn'); gi.addEventListener('keydown',e=>{ if(e.key==='Enter') sendGuess(); }); }
+  }
+  const ok=correctIds(), gs=order().filter(id=>id!==d);
+  $('drawStat').innerHTML=`عرفها ${ok.length} من ${gs.length}`+(ok.length?': '+ok.map(nameOf).join('، '):'');
+  if(!amD&&voteOf(me)==='ok'){ const gi=$('guessIn'); if(gi){ gi.disabled=true; $('guessMsg').textContent='✅ عرفتها! استنى الباقيين'; } }
+  partyTick();
+}
+function paintStroke(s){
+  if(!drawState) return; const ctx=drawState.ctx;
+  if(s.clear){ ctx.clearRect(0,0,500,400); return; }
+  const pts=String(s.p||'').split(' ').map(x=>x.split(',').map(Number)).filter(a=>a.length===2&&a.every(isFinite));
+  if(!pts.length) return;
+  ctx.strokeStyle=INK[num(s.c)]||INK[0]; ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  if(pts.length===1) ctx.lineTo(pts[0][0]+0.1,pts[0][1]); else pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));
+  ctx.stroke();
+}
+function onStroke(s){
+  const v=s.val(); if(!v||typeof v.r!=='number') return;
+  if(strokeLog.r!==v.r) strokeLog={r:v.r,list:[]};
+  if(v.clear) strokeLog.list=[]; 
+  strokeLog.list.push(v);
+  if(v.from!==me && drawState && drawState.round===v.r) paintStroke(v);
+}
+function flushStroke(){
+  const st=drawState; if(!st||!st.pts||st.pts.length<2) return;
+  const p=st.pts.map(a=>a.join(',')).join(' ');
+  push(ref(db,`rooms/${code}/draw`),{from:me,r:meta.round,c:st.ink,p});
+  st.pts=[st.pts[st.pts.length-1]];
+}
+function bindDraw(cv){
+  const at=e=>{ const b=cv.getBoundingClientRect(); return [Math.round((e.clientX-b.left)*500/b.width),Math.round((e.clientY-b.top)*400/b.height)]; };
+  cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',e=>{ if(!drawState||secLeft(DRAW_SEC)===0) return; cv.setPointerCapture(e.pointerId); const p=at(e); drawState.pts=[p]; paintStroke({c:drawState.ink,p:p.join(',')}); });
+  cv.addEventListener('pointermove',e=>{
+    const st=drawState; if(!st||!st.pts) return; const p=at(e), q=st.pts[st.pts.length-1];
+    if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])<3) return;
+    paintStroke({c:st.ink,p:q.join(',')+' '+p.join(',')}); st.pts.push(p);
+    if(st.pts.length>=40||Date.now()-st.last>150){ st.last=Date.now(); flushStroke(); }
+  });
+  const up=()=>{ const st=drawState; if(!st||!st.pts) return; if(st.pts.length===1) st.pts.push(st.pts[0]); flushStroke(); st.pts=null; };
+  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+}
+window.pickInk=i=>{ if(!drawState) return; drawState.ink=i; document.querySelectorAll('.ink').forEach((b,k)=>b.classList.toggle('sel',k===i)); };
+window.clearDraw=()=>{ if(!drawState||drawerOf()!==me) return; drawState.ctx.clearRect(0,0,500,400); push(ref(db,`rooms/${code}/draw`),{from:me,r:meta.round,clear:true}); };
+
+/* ===== آخر كارت في الأوض: كل حركة بتتسجل، وكل جهاز بيعيد اللعب من الأول بنفس الترتيب ===== */
+let lcLog={r:0,list:[]}, lcSaid=false, lcWild=null, lcCache=null, lcSkipSent='';
+function seats(){ return String(meta.seats||'').split(',').filter(Boolean); }
+function lcParse(a){ const [t,c,col,u]=String(a||'').split('|'); return {t,c,col,u:u==='1'}; }
+function lcState(){
+  const st=seats(), key=meta.round+'|'+(lcLog.r===meta.round?lcLog.list.length:0)+'|'+st.length;
+  if(lcCache&&lcCache.key===key) return lcCache.s;
+  const s=LC.start(num(meta.seed),Math.max(2,st.length));
+  if(lcLog.r===meta.round) for(const e of lcLog.list){ const a=lcParse(e.a), p=st.indexOf(e.from);
+    if(a.t==='x'){ if(e.from===meta.host) LC.act(s,s.turn,a); continue; } if(p>=0) LC.act(s,p,a); }
+  lcCache={key,s}; return s;
+}
+function onLog(snap){ const v=snap.val(); if(!v||typeof v.r!=='number'||typeof v.a!=='string') return;
+  if(lcLog.r!==v.r) lcLog={r:v.r,list:[]}; lcLog.list.push(v);
+  if(meta&&meta.state==='playing'&&meta.game==='cards'&&v.r===meta.round){ const s=lcState(); if(s.last&&s.last.t==='p'&&LC.val(s.last.c).match(/^(D|W4)$/)) sfx('bad'); else sfx('click'); renderParty(); maybeFinalize(); } }
+function lcSend(a){ if(!code||!meta||meta.game!=='cards'||meta.state!=='playing') return;
+  const s=lcState(), me_=seats().indexOf(me); if(s.turn!==me_||s.winner>=0) return;
+  const test=JSON.parse(JSON.stringify({...s,rnd:null})); test.rnd=seeded(1); if(!LC.act(test,me_,lcParse(a))){ sfx('bad'); return; }
+  push(ref(db,`rooms/${code}/log`),{from:me,r:meta.round,a}); }
+window.lcPlay=i=>{ const s=lcState(), c=s.hands[seats().indexOf(me)][i]; if(!c) return; if(LC.isWild(c)){ lcWild=c; renderParty(); return; } lcSend(`p|${c}||${lcSaid?1:0}`); lcSaid=false; };
+window.lcPick=col=>{ if(!lcWild) return; const c=lcWild; lcWild=null; lcSend(`p|${c}|${col}|${lcSaid?1:0}`); lcSaid=false; };
+window.lcDraw=()=>lcSend('d'); window.lcPass=()=>lcSend('s');
+window.lcSay=()=>{ lcSaid=!lcSaid; if(lcSaid){ sfx('ok'); say('📢 آخر كارت! يلا نزّل يا {n}'); } renderParty(); };
+function lcName(id){ return players[id]?nameOf(id):'(خرج)'; }
+function lcCheckGone(){ /* صاحب الأوضة بيعدّي دور اللاعب اللي خرج */
+  if(!isHost()||meta.game!=='cards') return; const s=lcState(), id=seats()[s.turn], k=meta.round+'|'+lcLog.list.length;
+  if(s.winner<0&&id&&!players[id]&&lcSkipSent!==k){ lcSkipSent=k; push(ref(db,`rooms/${code}/log`),{from:me,r:meta.round,a:'x'}); } }
+function renderCards(box){
+  const s=lcState(), st=seats(), mi=st.indexOf(me), my=mi>=0&&s.turn===mi&&s.winner<0, h=mi>=0?s.hands[mi]:[];
+  let o='<div class="lc-table"><div class="lc-opps">'+st.map((id,i)=>i===mi?'':`<div class="lc-opp${s.turn===i?' turn':''}"><span class="av">${players[id]?avatar(players[id].c):'👻'}</span><b>${lcName(id)}</b><span class="cnt">🃏 ${s.hands[i].length}${s.hands[i].length===1?' 📢':''}</span></div>`).join('')+`<div class="lc-dir">${s.dir===1?'⬅️':'➡️'}</div></div>`;
+  o+=`<div class="lc-mid"><button class="lcard back" onclick="lcDraw()" ${my&&!s.drawn?'':'disabled'} aria-label="اسحب كارت"><i>🃏</i><small>${s.pile.length}</small></button>${LC.html(LC.top(s),'big')}<span class="lc-col lc-${s.color}"></span></div>`;
+  const L=s.last, who=L?lcName(st[L.p]):'';
+  let m=my?(s.drawn?'الكارت ده ينفع! نزّله أو عدّي':'دورك! 🎯'):`الدور على: <b>${lcName(st[s.turn])}</b>`;
+  if(L&&L.t==='p') m=`${who} نزّل ${LC.isWild(L.c)?'🌈 واللون بقى '+LC.NAMES[L.col]:'كارت'}${L.pen?' • نسي يقول آخر كارت! +2 😂':''} • `+m;
+  else if(L&&L.t==='d') m=`${who} سحب كارت • `+m;
+  o+=`<div class="status">${m}</div>`;
+  if(lcWild&&my) o+=`<div class="lc-pick" style="display:flex"><span>اختار اللون:</span>${LC.COLORS.map(c=>`<button class="lc-dot lc-${c}" onclick="lcPick('${c}')"></button>`).join('')}</div>`;
+  o+='<div class="lc-hand">'+h.map((c,i)=>{ const ok=my&&LC.can(s,c)&&(!s.drawn||c===s.drawn); return `<button class="lh${ok?' ok':''}" ${ok?'':'disabled'} onclick="lcPlay(${i})">${LC.html(c)}</button>`; }).join('')+'</div>';
+  if(my&&h.length===2) o+=`<button class="btn alt${lcSaid?' on':''}" id="sayBtn" onclick="lcSay()">📢 آخر كارت!</button>`;
+  if(my&&s.drawn) o+='<button class="btn alt" onclick="lcPass()">⏭️ عدّي</button>';
+  if(mi<0) o+='<p class="stats">دخلت بعد ما الجولة بدأت، هتلعب الجولة الجاية 👀</p>';
+  box.innerHTML=o+'</div>';
+}
+
 const LEVELS={1:'🟢 سهل',2:'🟡 متوسط',3:'🔴 صعب'};
 const REACTS=['👏','😂','😱','🔥','😏','🍀','حظ سعيد 🍀','استنى عليا 😏','جامد! 👏','قربت 😱'];
 const MAX=8, CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -224,6 +455,8 @@ function enter(c){
   }));
   subs.push(onChildAdded(ref(db,`rooms/${c}/sig/${me}`),onSig));
   subs.push(onChildAdded(ref(db,`rooms/${c}/react`),onReact));
+  subs.push(onChildAdded(ref(db,`rooms/${c}/draw`),onStroke));
+  subs.push(onChildAdded(ref(db,`rooms/${c}/log`),onLog));
   sfx('win');
   say('أهلاً يا {n} في الأوضة! 🐒 ابعت الكود لصحابك واستنوا بعض');
 }
@@ -279,8 +512,9 @@ window.startGame=async()=>{
   if(Object.keys(players).length<need){ say(`اللعبة دي محتاجة ${need} لاعبين على الأقل يا {n} 👥`); return; }
   await update(ref(db,`rooms/${code}/meta`),{
     state:'playing', seed:Math.floor(Math.random()*2147483646)+1,
-    round:(meta.round||0)+1, startAt:Math.round(now()+(isParty(meta.game)?1000:4000)), rank:null, phase:'talk'
+    seats:order().join(','), round:(meta.round||0)+1, startAt:Math.round(now()+(isParty(meta.game)?1000:4000)), rank:null, phase:'talk'
   });
+  remove(ref(db,`rooms/${code}/draw`)).catch(()=>{}); remove(ref(db,`rooms/${code}/log`)).catch(()=>{});
 };
 
 /* ===== الجولة ===== */
@@ -358,6 +592,7 @@ function maybeFinalize(){
   const ids=Object.keys(players);
   if(isParty(meta.game)){
     if(meta.game==='truth' || (meta.game==='spy'&&meta.phase!=='vote')) return;
+    if(isTurnGame(meta.game)){ tryFinish(); return; }
     if(ids.length && ids.every(id=>voteOf(id))) finalize();
     return;
   }

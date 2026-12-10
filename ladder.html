@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سلم وتعبان | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="ladder.html">
+<link rel="alternate" hreflang="en" href="en/ladder.html">
+<meta name="description" content="لعبة سلم وتعبان أونلاين بالعربي: ارمي الزهر واطلع السلالم واهرب من التعابين. العب ضد الكمبيوتر أو مع صحابك في الأوضة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐍 سلم وتعبان</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="lboard" id="board"></div>
+  <div class="dice" id="dice">🎲</div>
+  <button class="btn" id="rollBtn" onclick="roll()">🎲 ارمي الزهر</button>
+  <button class="btn alt" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت 🔵 والكمبيوتر 🔴، وكل واحد بيبدأ من برا اللوحة.</li>
+      <li>دوس <b>ارمي الزهر</b> وقطعتك هتتحرك بعدد النقط.</li>
+      <li>لو وقفت عند رجل السلم 🪜 هتطلع لفوق، ولو وقفت عند راس التعبان 🐍 هتنزل لتحت.</li>
+      <li>لازم توصل 100 <b>بالظبط</b>. لو الزهر أكبر من اللي فاضلك هتفضل مكانك.</li>
+      <li>لو جبت 6 بتاخد دور زيادة. واللعبة دي ممكن كمان تلعبها مع صحابك من صفحة <a href="rooms.html">العب مع صحابك</a>.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سلم وتعبان: لعبة الحظ اللي بتعلّم الأطفال</h2>
+    <p>سلم وتعبان من أقدم ألعاب الزهر في العالم، وأصلها من الهند من مئات السنين، وكانت بتستخدم زمان عشان تعلّم الأطفال إن الأعمال الكويسة بتطلّعك لفوق والوحشة بتنزلك. ومن هناك انتشرت في كل البيوت، وبقت من أول الألعاب اللي الأطفال بيتعلموا فيها العد.</p>
+    <h3>هل فيها استراتيجية؟</h3>
+    <p>بصراحة لأ، اللعبة كلها حظ، ومفيش قرار بتاخده غير إنك ترمي الزهر. وعشان كده هي لعبة ممتازة للأطفال الصغيرين، لأن الكبير والصغير عندهم نفس الفرصة بالظبط.</p>
+    <h3>فايدة اللعبة للأطفال</h3>
+    <p><b>1.</b> بتعلّم العد والأرقام من 1 لـ 100.<br><b>2.</b> بتعلّم الصبر واستنى دورك.<br><b>3.</b> بتعلّم إزاي تخسر من غير ما تزعل، لأن التعبان ممكن ينزّل أي حد.<br><b>4.</b> العبها معاهم في الأوض مع العيلة، وكل واحد على موبايله.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="party.js"></script>
+<script>
+
+const ME='<b class="pc me">🔵</b>', CPU='<b class="pc cpu">🔴</b>';
+let pos={me:0,cpu:0}, turn='me', over=false, busy=false;
+let S=store.get('ladderStats',{w:0,l:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`كسبت <b>${S.w}</b> | خسرت <b>${S.l}</b> | انت عند <b>${pos.me}</b> والكمبيوتر عند <b>${pos.cpu}</b>`; }
+function draw(){ LADDER.draw($('board'),[{pos:pos.me,html:ME},{pos:pos.cpu,html:CPU}]); showStats(); $('rollBtn').disabled=over||busy||turn!=='me'; }
+function newGame(){ pos={me:0,cpu:0}; turn='me'; over=false; busy=false; hideShare(); say(''); msg('دورك! ارمي الزهر 🎲'); $('dice').textContent='🎲'; draw(); }
+function step(who){
+  const d=1+Math.floor(Math.random()*6); $('dice').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][d-1];
+  const r=LADDER.move(pos[who],d); pos[who]=r.p; sfx(r.note.includes('🐍')?'bad':r.note.includes('🪜')?'ok':'click');
+  const name=who==='me'?'انت':'الكمبيوتر';
+  msg(`${name} جبت ${d}${r.note?' • '+r.note:''}`.replace('الكمبيوتر جبت','الكمبيوتر جاب'));
+  if(who==='me'&&r.note.includes('🐍')) say(pick(['التعبان كلك يا {n} 😂','أوبس! 🐍 مش مشكلة، اطلع تاني']));
+  if(who==='me'&&r.note.includes('🪜')) say('طلعت السلم يا {n}! 🪜 كده انت سابق');
+  draw();
+  if(pos[who]===100){ end(who); return true; }
+  return d===6;
+}
+function roll(){
+  if(over||busy||turn!=='me') return;
+  const again=step('me'); if(over) return;
+  if(again){ msg($('msg').textContent+' • جبت 6! ارمي تاني 🎉'); return; }
+  turn='cpu'; busy=true; draw(); setTimeout(cpuTurn,900);
+}
+function cpuTurn(){
+  if(over) return;
+  const again=step('cpu'); if(over) return;
+  if(again){ setTimeout(cpuTurn,900); return; }
+  turn='me'; busy=false; draw();
+}
+function end(w){
+  over=true; busy=false;
+  if(w==='me'){ S.w++; say(pick(MSG.win)); gameOver('win','وصلت 100 قبل الكمبيوتر في سلم وتعبان 🐍🪜 تقدر تسبقه؟'); }
+  else { S.l++; say(pick(MSG.lose)); gameOver('lose','الكمبيوتر سبقني في سلم وتعبان 🐍 تقدر تكسبه انت؟'); }
+  store.set('ladderStats',S); msg(w==='me'?'🎉 وصلت 100! كسبت':'😅 الكمبيوتر وصل الأول'); draw();
+}
+newGame();
+
+</script>
+</body>
+</html>

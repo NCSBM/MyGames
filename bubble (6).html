@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bubble Shooter | Games World</title>
+<link rel="alternate" hreflang="ar" href="../bubble.html">
+<link rel="alternate" hreflang="en" href="bubble.html">
+<meta name="description" content="Bubble Shooter online: aim and pop 3 or more bubbles of the same color, and drop the hanging groups. Levels get harder, and it works on mobile.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🫧 Bubble Shooter</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="hud"><span>⭐ <b id="score">0</b></span><span>🎯 Level <b id="lvl">1</b></span><span>⬇️ Drop in <b id="drop">6</b></span></div>
+  <canvas id="cv" width="400" height="560" class="bcv"></canvas>
+  <div class="status" id="msg">Aim with your finger or mouse and release to shoot</div>
+  <button class="btn alt" onclick="swapB()">🔄 Swap bubble</button>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Aim the arrow with your finger or mouse, and release (or click) to shoot.</li>
+      <li>When 3 or more bubbles of the same color touch, they pop 💥.</li>
+      <li>Bubbles left hanging without a connection to the ceiling fall, and they’re worth more points.</li>
+      <li>Bubbles bounce off the walls; use that to reach tricky spots.</li>
+      <li>After a few shots without popping anything, a new row drops from the top. If the bubbles reach the line at the bottom, you lose.</li>
+      <li>Press 🔄 to swap your current bubble with the next one.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Bubble Shooter: aiming and thinking at once</h2>
+    <p>Bubble shooters were among the biggest hits of the nineties and have been played on every device imaginable. The secret is that they mix aiming and thinking: you choose where to shoot and plan the next shot too.</p>
+    <h3>Using the walls</h3>
+    <p>The best players use the walls a lot. When the direct path is blocked, bounce the bubble off a wall at an angle to reach the spot you want.</p>
+    <h3>The golden shot</h3>
+    <p>Look for bubbles holding up a big group below them. Pop them and everything below falls at once, multiplying your points.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const cv=$('cv'), ctx=cv.getContext('2d'), W=400, H=560, R=16.6, RH=R*Math.sqrt(3), COLS=12, LIMIT=15, SX=W/2, SY=H-34;
+const CL=['#ef4444','#22c55e','#3b82f6','#facc15','#a855f7','#f97316'];
+let grid, par, cur, nxt, shot, aim=-Math.PI/2, score, lvl, misses, over, busy, best=store.get('bubbleBest',0);
+function showStats(){ $('stats').innerHTML=`High score: <b>${best||'-'}</b>`; }
+const shifted=r=>(r+par)%2===1, ncols=r=>shifted(r)?COLS-1:COLS;
+const cx=(r,c)=>R+c*2*R+(shifted(r)?R:0), cy=r=>R+r*RH;
+const nColors=()=>Math.min(CL.length,3+lvl);
+function rowOf(){ return Array.from({length:COLS},()=>Math.floor(Math.random()*nColors())); }
+function newGame(){ score=0; lvl=1; over=false; hideShare(); say(''); level(); }
+function level(){ par=0; grid=[]; for(let r=0;r<5+Math.min(lvl,4);r++){ grid.push(rowOf()); if(shifted(r)) grid[r][COLS-1]=null; }
+  misses=0; shot=null; busy=false; cur=pickColor(); nxt=pickColor(); hud(); draw(); $('msg').textContent='Aim with your finger or mouse and release to shoot'; }
+function present(){ const s=new Set(); grid.forEach(r=>r.forEach(v=>v!=null&&s.add(v))); return [...s]; }
+function pickColor(){ const p=present(); return p.length?p[Math.floor(Math.random()*p.length)]:Math.floor(Math.random()*nColors()); }
+const perDrop=()=>Math.max(3,7-lvl);
+function hud(){ $('score').textContent=score; $('lvl').textContent=lvl; $('drop').textContent=perDrop()-misses; }
+function nbrs(r,c){ const o=shifted(r)?[[-1,0],[-1,1],[0,-1],[0,1],[1,0],[1,1]]:[[-1,-1],[-1,0],[0,-1],[0,1],[1,-1],[1,0]];
+  return o.map(([a,b])=>[r+a,c+b]).filter(([a,b])=>a>=0&&b>=0&&b<ncols(a)); }
+const at=(r,c)=>grid[r]?grid[r][c]:null;
+function shoot(){ if(over||shot||busy) return; shot={x:SX,y:SY,vx:Math.cos(aim)*13,vy:Math.sin(aim)*13,c:cur}; cur=nxt; nxt=pickColor(); }
+function swapB(){ if(shot||over) return; [cur,nxt]=[nxt,cur]; draw(); }
+function step(){
+  if(!shot) return;
+  for(let k=0;k<3;k++){ shot.x+=shot.vx/3; shot.y+=shot.vy/3;
+    if(shot.x<R){ shot.x=R; shot.vx*=-1; } if(shot.x>W-R){ shot.x=W-R; shot.vx*=-1; }
+    let hit=shot.y<=R;
+    if(!hit) for(let r=0;r<grid.length&&!hit;r++) for(let c=0;c<ncols(r);c++) if(at(r,c)!=null){ const dx=cx(r,c)-shot.x, dy=cy(r)-shot.y; if(dx*dx+dy*dy<(2*R*.88)**2){ hit=true; break; } }
+    if(hit){ land(); return; } }
+}
+function land(){
+  let bestC=null, bd=1e9;
+  const rows=grid.length; grid.push(Array(COLS).fill(null));
+  for(let r=0;r<=rows;r++){
+    for(let c=0;c<ncols(r);c++){ if(at(r,c)!=null) continue; if(r>0&&!nbrs(r,c).some(([a,b])=>at(a,b)!=null)) continue;
+      const d=(cx(r,c)-shot.x)**2+(cy(r)-shot.y)**2; if(d<bd){ bd=d; bestC=[r,c]; } } }
+  const [r,c]=bestC; grid[r][c]=shot.c; shot=null;
+  const same=flood(r,c,v=>v===grid[r][c]);
+  if(same.length>=3){ same.forEach(([a,b])=>grid[a][b]=null); const fl=floating(); fl.forEach(([a,b])=>grid[a][b]=null);
+    score+=same.length*10+fl.length*20; sfx('ok'); if(fl.length>=4) say(pick(['Master shot, {n}! 💥 you dropped '+fl.length,'What a shot, {n} 🔥'])); }
+  else { misses++; sfx('click'); if(misses>=perDrop()){ misses=0; par^=1; const nr=rowOf(); if(shifted(0)) nr[COLS-1]=null; grid.unshift(nr); sfx('bad'); } }
+  while(grid.length&&grid[grid.length-1].every(v=>v==null)) grid.pop();
+  if(!present().length){ lvl++; score+=200; sfx('win'); say('You cleared the board, {n}! 🎉 +200 and the next level is harder'); level(); return; }
+  if(!present().includes(cur)) cur=pickColor(); if(!present().includes(nxt)) nxt=pickColor();
+  hud(); if(grid.length>LIMIT) end();
+}
+function flood(r,c,ok){ const seen=new Set([r+','+c]), q=[[r,c]], out=[]; while(q.length){ const [a,b]=q.pop(); out.push([a,b]);
+  for(const [x,y] of nbrs(a,b)) if(!seen.has(x+','+y)&&at(x,y)!=null&&ok(at(x,y))){ seen.add(x+','+y); q.push([x,y]); } } return out; }
+function floating(){ const keep=new Set(); for(let c=0;c<ncols(0);c++) if(at(0,c)!=null&&!keep.has('0,'+c)) flood(0,c,()=>true).forEach(([a,b])=>keep.add(a+','+b));
+  const out=[]; grid.forEach((row,r)=>row.forEach((v,c)=>{ if(v!=null&&!keep.has(r+','+c)) out.push([r,c]); })); return out; }
+function ball(x,y,c,rr){ ctx.fillStyle=CL[c]; ctx.beginPath(); ctx.arc(x,y,rr||R-1,0,7); ctx.fill(); ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x-5,y-5,(rr||R)/3.2,0,7); ctx.fill(); }
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const ly=cy(LIMIT-1)+R; ctx.strokeStyle='rgba(239,68,68,.5)'; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.moveTo(0,ly); ctx.lineTo(W,ly); ctx.stroke(); ctx.setLineDash([]);
+  grid.forEach((row,r)=>row.forEach((v,c)=>{ if(v!=null) ball(cx(r,c),cy(r),v); }));
+  if(!over){ ctx.strokeStyle='rgba(248,250,252,.5)'; ctx.setLineDash([4,8]); ctx.beginPath(); ctx.moveTo(SX,SY); ctx.lineTo(SX+Math.cos(aim)*110,SY+Math.sin(aim)*110); ctx.stroke(); ctx.setLineDash([]); }
+  if(shot) ball(shot.x,shot.y,shot.c); else if(!over) ball(SX,SY,cur);
+  if(!over) ball(SX+52,SY+8,nxt,10);
+  if(over){ ctx.fillStyle='rgba(2,6,23,.7)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#f8fafc'; ctx.font='bold 30px Tahoma'; ctx.textAlign='center'; ctx.fillText('Game over',W/2,H/2); }
+}
+function loop(){ step(); draw(); requestAnimationFrame(loop); }
+function end(){ over=true; shot=null; const r=judge(score,best||null,true,'points'); if(r.rec){ best=score; store.set('bubbleBest',best); } showStats(); say(r.msg);
+  $('msg').textContent=`The bubbles reached the line! You scored ${score} points`; gameOver(r.rec?'win':'lose',`I popped bubbles for ${score} points and reached level ${lvl} 🫧 Can you score more?`); }
+function setAim(e){ const b=cv.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width, y=(e.clientY-b.top)*H/b.height;
+  let a=Math.atan2(y-SY,x-SX); if(a>0) a=x<SX?-Math.PI+.15:-.15; aim=Math.max(-Math.PI+.15,Math.min(-.15,a)); }
+cv.addEventListener('pointerdown',e=>{ setAim(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>setAim(e));
+cv.addEventListener('pointerup',e=>{ setAim(e); shoot(); });
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'){ aim=Math.max(-Math.PI+.15,aim-.06); e.preventDefault(); } if(e.key==='ArrowRight'){ aim=Math.min(-.15,aim+.06); e.preventDefault(); } if(e.key===' '){ shoot(); e.preventDefault(); } });
+showStats(); newGame(); loop(); welcome(best,`Your high score ${best}`,'Let’s pop some bubbles, {n}! 🫧');
+
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>افتكر الألوان | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="simon.html">
+<link rel="alternate" hreflang="en" href="en/simon.html">
+<meta name="description" content="لعبة افتكر الألوان أونلاين: احفظ ترتيب الألوان والأصوات وكرره. كل جولة بيزيد لون، تقدر توصل لكام؟">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🟢 افتكر الألوان</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg">دوس ابدأ واحفظ الألوان</div>
+  <div class="simon" id="pads">
+    <button class="spad" data-i="0" style="--c:#22c55e" aria-label="أخضر"></button><button class="spad" data-i="1" style="--c:#ef4444" aria-label="أحمر"></button>
+    <button class="spad" data-i="2" style="--c:#facc15" aria-label="أصفر"></button><button class="spad" data-i="3" style="--c:#3b82f6" aria-label="أزرق"></button>
+    <div class="score-c" id="lvl">0</div>
+  </div>
+  <button class="btn" id="startBtn" onclick="start()">ابدأ ▶️</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الكمبيوتر هينوّر الألوان واحد ورا التاني، ومع كل لون صوت مختلف.</li>
+      <li>بعد ما يخلص، دوس على نفس الألوان بنفس الترتيب.</li>
+      <li>كل جولة بيزيد لون جديد في الآخر، والسرعة بتزيد شوية.</li>
+      <li>لو غلطت في لون واحد اللعبة بتخلص، ونتيجتك هي عدد الجولات اللي عديتها.</li>
+      <li>تقدر تستخدم الأرقام 1 و 2 و 3 و 4 على الكيبورد.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>افتكر الألوان: اختبار الذاكرة القصيرة</h2>
+    <p>لعبة افتكر الألوان من أشهر ألعاب الذاكرة الإلكترونية، وظهرت في السبعينات على شكل جهاز مدوّر فيه 4 زراير ملونة. والفكرة إنك تقلّد ترتيب بيطول كل مرة لحد ما الذاكرة تفصل.</p>
+    <h3>كام لون تقدر تفتكر؟</h3>
+    <p>العلماء بيقولوا إن الذاكرة القصيرة عند أغلب الناس بتشيل حوالي 7 حاجات بس في المرة الواحدة. يعني لو عديت 10 جولات انت كده كويس جداً، ولو عديت 20 تبقى ذاكرتك حديد.</p>
+    <h3>حيلة تساعدك</h3>
+    <p><b>1.</b> قسّم الألوان مجموعات صغيرة: 3 و3.<br><b>2.</b> ركّز على الصوت مش اللون بس، الودن بتفتكر النغمة.<br><b>3.</b> سمّي الألوان في دماغك: أخضر، أحمر، أزرق...</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const F=[392,330,262,196], pads=[...document.querySelectorAll('.spad')];
+let seq=[], pos=0, busy=true, playing=false, best=store.get('simonBest',0);
+function showStats(){ $('stats').innerHTML=`أعلى نتيجة: <b>${best||'-'}</b> جولة`; }
+let ac=null;
+function beep(i,d){ if(!SOUND.on) return; try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume();
+  const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime; o.type='triangle'; o.frequency.value=F[i]; g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+d+.05); }catch(e){} }
+function flash(i,ms){ pads[i].classList.add('lit'); beep(i,ms/1000); setTimeout(()=>pads[i].classList.remove('lit'),ms); }
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function show(){
+  busy=true; $('msg').textContent='👀 ركّز...'; const ms=Math.max(220,560-seq.length*18); await wait(600);
+  for(const i of seq){ if(!playing) return; flash(i,ms); await wait(ms+140); }
+  busy=false; pos=0; $('msg').textContent='دورك! 👆';
+}
+function start(){ seq=[]; playing=true; hideShare(); say(''); $('startBtn').style.display='none'; next(); }
+function next(){ seq.push(Math.floor(Math.random()*4)); $('lvl').textContent=seq.length-1; show(); }
+function press(i){
+  if(busy||!playing) return; flash(i,220);
+  if(i!==seq[pos]){ lose(); return; }
+  pos++; if(pos===seq.length){ busy=true; $('lvl').textContent=seq.length; if(seq.length%5===0) say(pick(['جامد يا {n}! 🔥 '+seq.length+' ألوان','ذاكرتك حديد يا {n} 🧠'])); setTimeout(next,500); }
+}
+function lose(){ playing=false; busy=true; const n=seq.length-1; sfx('lose'); pads.forEach(p=>p.classList.add('lit')); setTimeout(()=>pads.forEach(p=>p.classList.remove('lit')),400);
+  const r=judge(n,best||null,true,'جولة'); if(r.rec){ best=n; store.set('simonBest',best); } showStats(); say(r.msg);
+  $('msg').textContent=`غلطت! 😅 عدّيت ${n} جولة`; $('startBtn').style.display='inline-block'; $('startBtn').textContent='العب تاني 🔁';
+  gameOver(r.rec?'win':'lose',`افتكرت ${n} ألوان ورا بعض في افتكر الألوان 🟢🔴🟡🔵 تقدر تفتكر أكتر؟`); }
+pads.forEach(p=>p.addEventListener('pointerdown',e=>{ e.preventDefault(); press(+p.dataset.i); }));
+document.addEventListener('keydown',e=>{ if(['1','2','3','4'].includes(e.key)) press(+e.key-1); });
+showStats(); welcome(best,`أعلى نتيجة ليك ${best} جولة`,'ذاكرتك قوية يا {n}؟ 🧠 يلا نشوف');
+
+</script>
+</body>
+</html>

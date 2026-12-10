@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>إنجازاتي | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="stats.html">
+<link rel="alternate" hreflang="en" href="en/stats.html">
 <meta name="description" content="كل أرقامك القياسية وإحصائياتك في ألعاب عالم الألعاب في مكان واحد، و15 وسام تقدر تفتحهم.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -37,7 +39,7 @@
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
-const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest'];
+const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN'];
 const G=(k,d)=>store.get(k,d);
 const xo=G('xoStats',{w:0,l:0,d:0,streak:0,best:0});
 const snake=G('snakeBest',0), mem=G('memBest',{moves:null,time:null});
@@ -49,7 +51,7 @@ const quiz=G('quizBest',{}), daily=G('daily',{days:{},streak:0,best:0,last:null}
 const words=G('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
 const sol=G('solStats',{wins:0,games:0,best:null}), dom=G('domStats',{w:0,l:0,mw:0,ml:0});
 const blk=G('blockBest',0), srt=G('sortStats',{wins:0,best:{}});
-const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0);
+const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0});
 
 const t=s=>s==null?'-':fmt(s);
 const perfect=Object.entries(quiz).filter(([k,s])=>s===+k.split('|')[2]);
@@ -79,7 +81,18 @@ const BADGES=[
   ['🧪','مرتّب','حل فرز الألوان في المستوى الصعب',srt.best.hard!=null],
   ['🔴','عقل استراتيجي','اكسب أربعة في صف في المستوى الصعب',c4.hard>=1],
   ['🧮','آلة حاسبة','حل 25 مسألة في الحساب السريع (متوسط أو صعب)',(mth.mid||0)>=25||(mth.hard||0)>=25],
-  ['🎨','تركيز حديد','اجمع 25 نقطة في لون ولا كلمة',stp>=25]
+  ['🎨','تركيز حديد','اجمع 25 نقطة في لون ولا كلمة',stp>=25],
+  ['🪜','طالع لفوق','اكسب الكمبيوتر 3 مرات في سلم وتعبان',lad.w>=3],
+  ['🧩','صايد الكلمات','خلّص 8 مراحل في كلمات من حروف',(wl.done||0)>=8],
+  ['⌨️','صوابع برق','اكتب 30 كلمة في الدقيقة بالعربي',typ>=30],
+  ['🧱','هدّام','اجمع 1000 نقطة في كسر الطوب',brk>=1000],
+  ['🫧','فرقيع','اجمع 1500 نقطة في الفقاعات',bub>=1500],
+  ['🀄','عين صقر','خلّص توصيل البلاطات في المستوى الصعب',til.hard!=null],
+  ['🚗','سوّاق شاطر','خلّص 15 مرحلة في طلّع العربية',(prk.done||0)>=15],
+  ['🎲','معلّم طاولة','اكسب الكمبيوتر في الطاولة',bgs.w>=1],
+  ['🌀','مستكشف','اخرج من المتاهة الصعبة',mz.hard!=null],
+  ['🟢','ذاكرة فيل','افتكر 12 لون ورا بعض',sim>=12],
+  ['🃏','آخر كارت!','اكسب 5 أدوار في آخر كارت',lcs.w>=5]
 ];
 $('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
   `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
@@ -110,6 +123,17 @@ const CARDS=[
   ['🔴 أربعة في صف','connect4',[['مكسب / خسارة / تعادل',`${c4.w} / ${c4.l} / ${c4.d}`],['كسبت الصعب',c4.hard]]],
   ['🧮 حساب سريع','math',[['أطفال',mth.kids??'-'],['متوسط',mth.mid??'-'],['صعب',mth.hard??'-']]],
   ['🎨 لون ولا كلمة','stroop',[['أعلى نتيجة',stp||'-']]],
+  ['🐍 سلم وتعبان','ladder',[['مكسب / خسارة',`${lad.w} / ${lad.l}`]]],
+  ['🧩 كلمات من حروف','wordlink',[['المراحل اللي خلصتها',`${wl.done||0} من 16`]]],
+  ['⌨️ سرعة الكتابة','typing',[['أعلى سرعة',typ?typ+' كلمة/دقيقة':'-']]],
+  ['🧱 كسر الطوب','breakout',[['أعلى نتيجة',brk||'-']]],
+  ['🫧 الفقاعات','bubble',[['أعلى نتيجة',bub||'-']]],
+  ['🀄 توصيل البلاطات','tiles',[['سهل',t(til.easy)],['متوسط',t(til.mid)],['صعب',t(til.hard)]]],
+  ['🚗 طلّع العربية','parking',[['المراحل اللي خلصتها',`${prk.done||0} من 30`]]],
+  ['🎲 الطاولة','backgammon',[['مكسب / خسارة',`${bgs.w} / ${bgs.l}`]]],
+  ['🌀 المتاهة','maze',[['سهل',t(mz.easy)],['متوسط',t(mz.mid)],['صعب',t(mz.hard)]]],
+  ['🃏 آخر كارت','lastcard',[['مكسب / خسارة',`${lcs.w} / ${lcs.l}`]]],
+  ['🟢 افتكر الألوان','simon',[['أعلى نتيجة',sim?sim+' جولة':'-']]],
   ['📅 تحدي النهارده','daily',[['أيام لعبتها',Object.keys(daily.days).length],['أطول سلسلة أيام',daily.best]]]
 ];
 $('cards').innerHTML=CARDS.map(([title,file,rows])=>

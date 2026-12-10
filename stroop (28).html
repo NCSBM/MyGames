@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color or Word | Games World</title>
+<link rel="alternate" hreflang="ar" href="../stroop.html">
+<link rel="alternate" hreflang="en" href="stroop.html">
+<meta name="description" content="Color or Word (the Stroop test) online: a color word is written in a different color, and you pick the ink color. A 30-second focus test.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎨 Color or Word</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="mtop"><span>⏱️ <b id="time">30</b></span><span>✅ <b id="score">0</b></span></div>
+  <div class="sword" id="word">Ready?</div>
+  <div class="status" id="ask"></div>
+  <div class="mopts" id="opts"></div>
+  <button class="btn" id="startBtn" onclick="start()">Start ▶️</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You’ll see a color name written in another color, like the word "RED" written in blue.</li>
+      <li>You must choose the <b>ink color</b>, not the written word.</li>
+      <li>You have <b>30 seconds</b>, each right answer is a point, and a wrong one costs a point.</li>
+      <li>Your brain will try to read the word first, and that’s exactly the challenge!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Color or Word: why does your brain get confused?</h2>
+    <p>This game is based on a famous psychology experiment called the "Stroop effect", first described by John Ridley Stroop in 1935. It shows that the brain reads words automatically and faster than it names colors, so when the word and the color differ there’s "interference" and you take longer to answer.</p>
+    <h3>Tricks for a higher score</h3>
+    <p><b>1.</b> Focus on the shape and color of the letters, as if it were a drawing, not a word.<br><b>2.</b> Don’t look at the middle of the word; look at its edge, which makes your brain less likely to read it.<br><b>3.</b> Memorize the button positions so your finger goes straight there.<br><b>4.</b> If you make a mistake, don’t panic; keep going.<br><b>5.</b> Play every day; focus improves with practice.</p>
+    <h3>Why is it used?</h3>
+    <p>This test is used in a lot of research on attention, and practicing it strengthens your ability to focus on what matters and ignore distractions.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const C=[['RED','#ef4444'],['BLUE','#3b82f6'],['GREEN','#22c55e'],['YELLOW','#eab308']];
+let score=0, left=30, tick=null, ink=0, running=false;
+let best=store.get('stroopBest',0);
+function showStats(){ $('stats').innerHTML=`High score: <b>${best||'-'}</b>`; }
+function next(){
+  const w=Math.floor(Math.random()*4); let k; do{ k=Math.floor(Math.random()*4); }while(k===w && Math.random()<.8);
+  ink=k; const el=$('word'); el.textContent=C[w][0]; el.style.color=C[k][1];
+}
+function buildOpts(){
+  $('opts').innerHTML='';
+  C.forEach(([n],i)=>{ const b=document.createElement('button'); b.type='button'; b.className='mopt'; b.textContent=n; b.onclick=()=>pickC(i); $('opts').appendChild(b); });
+}
+function pickC(i){
+  if(!running) return;
+  if(i===ink){ score++; sfx('ok'); } else { score=Math.max(0,score-1); sfx('bad'); buzz('lose'); }
+  $('score').textContent=score; next();
+}
+function start(){
+  if(running) return;
+  running=true; score=0; left=30; $('score').textContent=0; $('time').textContent=30; $('startBtn').style.display='none';
+  $('ask').textContent='Pick the ink color 👇'; hideShare(); say(''); buildOpts(); next();
+  tick=setInterval(()=>{ left--; $('time').textContent=left; if(left<=0) stop(); },1000);
+}
+function stop(){
+  clearInterval(tick); running=false; $('opts').innerHTML=''; $('ask').textContent='';
+  const el=$('word'); el.style.color=''; el.textContent=`⏰ ${score} points`;
+  $('startBtn').style.display='inline-block'; $('startBtn').textContent='Play again 🔁';
+  const r=judge(score,best||null,true,'points'); if(r.rec){ best=score; store.set('stroopBest',best); }
+  showStats(); say(r.msg);
+  gameOver(r.rec?'win':'lose',`I scored ${score} points in Color or Word 🎨 Can your brain beat me?`);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && running) stop(); });
+showStats();
+welcome(best,`Your high score ${best}`,'Your brain will read the word... but you have to pick the color 😏🎨');
+
+</script>
+</body>
+</html>

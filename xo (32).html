@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../xo.html">
+<link rel="alternate" hreflang="en" href="xo.html">
+<meta name="description" content="Play Tic Tac Toe against the computer online for free and build the longest win streak. Can you beat it?">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<div class="layout">
+<main>
+  <h1>Tic Tac Toe</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="xoStatus"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="board" id="xoBoard"></div>
+  <button class="btn" onclick="resetXO()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You play as <b>X</b> and the computer plays as <b>O</b>.</li>
+      <li>Tap any empty square to place your mark.</li>
+      <li>The first to get 3 marks in a row, column or diagonal wins.</li>
+      <li>If the board fills up with no winner, it’s a draw.</li>
+      <li>Every win in a row adds to your <b>win streak</b>, and a loss resets it. Try to beat your longest streak!</li>
+      <li>Tip: the computer blocks you, so try to create two winning chances at once.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tic Tac Toe: a simple game with big thinking behind it</h2>
+    <p>Tic Tac Toe is one of the most famous paper-and-pencil games in the world, played by kids and adults alike. Similar games were played thousands of years ago, and in 1952 it became one of the very first games ever made on a computer, at the University of Cambridge, under the name OXO. Even though the grid is only 3 by 3, the game teaches you to think a step ahead: you plan your move and your opponent’s move too.</p>
+    <h3>A fact worth knowing</h3>
+    <p>If both players make no mistakes, the game always ends in a draw. So to win, your opponent has to slip, and your job is to put them in a position where slipping is easy.</p>
+    <h3>5 Tricks to win</h3>
+    <p><b>1.</b> If you go first, start in a corner. A corner opens more ways to win than any square except the center.<br><b>2.</b> If the computer starts in a corner, take the center right away, or you’ll find yourself trapped.<br><b>3.</b> Look for "the fork": one move that creates two winning chances at the same time. Your opponent can only block one, and you win with the other.<br><b>4.</b> Before every move ask yourself: does my opponent have two in a line waiting for a third? If so, block it first.<br><b>5.</b> Avoid the edges (the middle of each side) early on unless you have to, because they’re the weakest squares.</p>
+    <h3>Why play it?</h3>
+    <p>Tic Tac Toe trains your brain to plan and predict your opponent’s move, the same foundation bigger games like chess are built on. A round takes less than a minute, so it’s perfect for a short break.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let xo=[], xoOver=false, aiTimer=null;
+let S=store.get('xoStats',{w:0,l:0,d:0,streak:0,best:0});
+const xoStatus=t=>$('xoStatus').textContent=t;
+
+function showStats(){
+  $('stats').innerHTML=`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b><br>win streak: <b>${S.streak}</b> | Best streak: <b>${S.best}</b>`;
+}
+function resetXO(){
+  clearTimeout(aiTimer); aiTimer=null;
+  xo=Array(9).fill(''); xoOver=false; renderXO(); xoStatus('Your turn! You are X');
+}
+function renderXO(){
+  const b=$('xoBoard'); b.innerHTML='';
+  xo.forEach((v,i)=>{
+    const c=document.createElement('div');
+    c.className='cell '+(v==='X'?'x':v==='O'?'o':'');
+    c.textContent=v; c.onclick=()=>playXO(i); b.appendChild(c);
+  });
+}
+function winner(bd){
+  for(const [a,b,c] of lines) if(bd[a] && bd[a]===bd[b] && bd[a]===bd[c]) return bd[a];
+  return bd.every(v=>v) ? 'draw' : null;
+}
+function checkXO(){
+  renderXO();
+  const w=winner(xo);
+  if(!w) return false;
+  xoOver=true;
+  if(w==='X'){
+    S.w++; S.streak++;
+    xoStatus('🎉 You won!');
+    if(S.streak>S.best){
+      S.best=S.streak;
+      say(S.best===1?'First win! 🎉 Let’s build a streak':`🏆 New longest win streak: ${S.best}! Can you reach ${S.best+1}? 😏`);
+    } else say(pick(MSG.win)+` (Streak: ${S.streak})`);
+  } else if(w==='O'){
+    S.l++; const lost=S.streak; S.streak=0;
+    xoStatus('😅 The computer won');
+    say(lost>=2?`Lost a streak of ${lost} wins 😱 Start a new one!`:pick(MSG.lose));
+  } else {
+    S.d++; xoStatus('🤝 Draws'); say(pick(MSG.draw));
+  }
+  store.set('xoStats',S); showStats();
+  gameOver(w==='X'?'win':w==='O'?'lose':'draw', `My longest win streak in Tic Tac Toe vs the computer ${S.best} 🔥 Can you beat it?`);
+  return true;
+}
+function playXO(i){
+  if(xoOver || aiTimer || xo[i]) return;
+  xo[i]='X';
+  if(checkXO()) return;
+  xoStatus('The computer is thinking...');
+  aiTimer=setTimeout(()=>{
+    aiTimer=null;
+    xo[aiMove()]='O';
+    if(!checkXO()) xoStatus('Your turn!');
+  },400);
+}
+function aiMove(){
+  for(const p of ['O','X'])
+    for(const l of lines){
+      const v=l.map(i=>xo[i]);
+      if(v.filter(x=>x===p).length===2 && v.includes('')) return l[v.indexOf('')];
+    }
+  if(!xo[4]) return 4;
+  const free=[]; xo.forEach((v,i)=>{ if(!v) free.push(i); });
+  const corners=free.filter(i=>[0,2,6,8].includes(i));
+  const pool=corners.length?corners:free;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+showStats(); resetXO();
+welcome(S.best,`Your longest win streak ${S.best}`,'The computer is waiting... can you beat it? 😏');
+</script>
+</body>
+</html>

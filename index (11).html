@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Games World | Free Online Games, No Download</title>
+<link rel="alternate" hreflang="ar" href="../index.html">
+<link rel="alternate" hreflang="en" href="index.html">
+<meta name="description" content="26 free online games with no download: Tic Tac Toe, Snake, 2048, Sudoku, Minesweeper, Memory Match, Backgammon and more. Works on phones and computers.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header>
+  <a href="index.html" class="logo">🎮 Games World</a>
+  <nav><a href="index.html">All games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+<main>
+  <p class="intro">Welcome to Games World! Here you’ll find 26 light, fun games you can play right in your browser, with no download and no sign-up: puzzles like Sudoku and Car Escape, action like Snake and Bubble Shooter, and board games like Backgammon and Dominoes.</p>
+  <div class="grid top-grid">
+    <a class="game-card" href="stats.html"><div class="icon">🏅</div><h2>My Badges</h2><p>Your records and badges</p></a>
+  </div>
+  <div id="recent" class="recent" style="display:none"></div>
+  <div class="ad-slot"></div>
+  <div class="finder">
+    <input id="q" type="search" placeholder="🔎 Search for a game..." autocomplete="off" aria-label="Search for a game">
+    <div class="opts chips" id="chips"><button class="opt sel" data-c="all" onclick="showCat('all')">🎮 All</button><button class="opt" data-c="action" onclick="showCat('action')">⚡ Action & Speed</button><button class="opt" data-c="puzzle" onclick="showCat('puzzle')">🧩 Puzzles & Logic</button><button class="opt" data-c="brain" onclick="showCat('brain')">🧠 Memory & Focus</button><button class="opt" data-c="board" onclick="showCat('board')">🎲 Board & Card Games</button></div>
+  </div>
+  <section class="cat" id="action" data-c="action">
+    <h2 class="cat-h">⚡ Action & Speed <small>Games for quick hands and sharp eyes · 5 games</small></h2>
+    <div class="grid cat-grid">
+      <a class="game-card" href="snake.html"><div class="icon">🐍</div><h2>Snake</h2><p>Eat the apples and grow the snake</p></a>
+      <a class="game-card" href="breakout.html"><div class="icon">🧱</div><h2>Brick Breaker</h2><p>Break all the bricks with the ball</p></a>
+      <a class="game-card" href="bubble.html"><div class="icon">🫧</div><h2>Bubble Shooter</h2><p>Aim and pop the colors</p></a>
+      <a class="game-card" href="mole.html"><div class="icon">🐹</div><h2>Whack-a-Mole</h2><p>Whack the mole before it hides</p></a>
+      <a class="game-card" href="reaction.html"><div class="icon">⚡</div><h2>Reaction Time</h2><p>Test how fast you are</p></a>
+    </div>
+  </section>
+  <section class="cat" id="puzzle" data-c="puzzle">
+    <h2 class="cat-h">🧩 Puzzles & Logic <small>Use your brain and solve the puzzle · 9 games</small></h2>
+    <div class="grid cat-grid">
+      <a class="game-card" href="2048.html"><div class="icon">🔢</div><h2>2048</h2><p>Merge the numbers until you reach 2048</p></a>
+      <a class="game-card" href="sudoku.html"><div class="icon">🧩</div><h2>Sudoku</h2><p>Fill the grid with numbers 1 to 9</p></a>
+      <a class="game-card" href="minesweeper.html"><div class="icon">💣</div><h2>Minesweeper</h2><p>Clear the squares without hitting a mine</p></a>
+      <a class="game-card" href="sort.html"><div class="icon">🧪</div><h2>Color Sort</h2><p>One color per tube</p></a>
+      <a class="game-card" href="blocks.html"><div class="icon">🟦</div><h2>Block Puzzle</h2><p>Place shapes and clear lines</p></a>
+      <a class="game-card" href="parking.html"><div class="icon">🚗</div><h2>Car Escape</h2><p>30 blocked-car puzzles</p></a>
+      <a class="game-card" href="tiles.html"><div class="icon">🀄</div><h2>Tile Connect</h2><p>Connect matching tiles with two turns</p></a>
+      <a class="game-card" href="maze.html"><div class="icon">🌀</div><h2>Maze</h2><p>Guide Zico to the banana</p></a>
+      <a class="game-card" href="guess.html"><div class="icon">🎯</div><h2>Guess the Number</h2><p>Find the secret number in the fewest tries</p></a>
+    </div>
+  </section>
+  <section class="cat" id="brain" data-c="brain">
+    <h2 class="cat-h">🧠 Memory & Focus <small>Train your memory and focus · 4 games</small></h2>
+    <div class="grid cat-grid">
+      <a class="game-card" href="memory.html"><div class="icon">🧠</div><h2>Memory Match</h2><p>Match the identical cards</p></a>
+      <a class="game-card" href="simon.html"><div class="icon">🟢</div><h2>Color Memory</h2><p>Remember the color sequence</p></a>
+      <a class="game-card" href="math.html"><div class="icon">🧮</div><h2>Quick Math</h2><p>Solve as many as you can in 60 seconds</p></a>
+      <a class="game-card" href="stroop.html"><div class="icon">🎨</div><h2>Color or Word</h2><p>Pick the ink color, not the word</p></a>
+    </div>
+  </section>
+  <section class="cat" id="board" data-c="board">
+    <h2 class="cat-h">🎲 Board & Card Games <small>Classic table games against the computer · 8 games</small></h2>
+    <div class="grid cat-grid">
+      <a class="game-card" href="lastcard.html"><div class="icon">🃏</div><h2>Last Card</h2><p>Get rid of your cards first</p></a>
+      <a class="game-card" href="backgammon.html"><div class="icon">🎲</div><h2>Backgammon</h2><p>Classic rules against the computer</p></a>
+      <a class="game-card" href="dominoes.html"><div class="icon">🁡</div><h2>Dominoes</h2><p>Play the computer to 101</p></a>
+      <a class="game-card" href="solitaire.html"><div class="icon">🃏</div><h2>Solitaire</h2><p>Sort the cards from Ace to King</p></a>
+      <a class="game-card" href="ladder.html"><div class="icon">🐍</div><h2>Snakes & Ladders</h2><p>Climb ladders and dodge snakes</p></a>
+      <a class="game-card" href="connect4.html"><div class="icon">🔴🟡</div><h2>Four in a Row</h2><p>Line up 4 before the computer</p></a>
+      <a class="game-card" href="xo.html"><div class="icon">❌⭕</div><h2>Tic Tac Toe</h2><p>Challenge the computer and try to win</p></a>
+      <a class="game-card" href="rps.html"><div class="icon">✊✋✌️</div><h2>Rock Paper Scissors</h2><p>Play against the computer</p></a>
+    </div>
+  </section>
+  <p class="stats" id="noRes" style="display:none">No game with that name 😅 Try another word</p>
+</main>
+<footer>
+  <a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a>
+  <p>© 2026 Games World</p>
+</footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+function showCat(c){
+  document.querySelectorAll('#chips .opt').forEach(b=>b.classList.toggle('sel',b.dataset.c===c));
+  document.querySelectorAll('section.cat').forEach(s=>s.style.display=(c==='all'||s.dataset.c===c)?'':'none');
+  $('q').value=''; filter();
+  try{ history.replaceState(null,'',c==='all'?location.pathname:'#'+c); }catch(e){}
+}
+function filter(){
+  const q=$('q').value.trim().toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه'); let any=false;
+  document.querySelectorAll('section.cat').forEach(s=>{
+    let n=0; s.querySelectorAll('.game-card').forEach(a=>{ const t=a.textContent.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه'); const ok=!q||t.includes(q); a.style.display=ok?'':'none'; if(ok) n++; });
+    if(q){ s.style.display=n?'':'none'; } if(n) any=true;
+  });
+  if(q) document.querySelectorAll('#chips .opt').forEach(b=>b.classList.toggle('sel',b.dataset.c==='all'));
+  $('noRes').style.display=any?'none':'block';
+}
+$('q').addEventListener('input',filter);
+const fromHash=()=>{ const h=location.hash.slice(1); if(h && document.querySelector('section.cat#'+CSS.escape(h))) showCat(h); };
+fromHash(); addEventListener('hashchange',fromHash);
+
+(function(){ const r=store.get('recent',[]).map(k=>GAMES.find(g=>g[0]===k)).filter(Boolean).slice(0,6); if(!r.length) return;
+  $('recent').innerHTML='<h3>🕹️ Recently played</h3><div class="rlist">'+r.map(([f,ic,n])=>`<a href="${f}.html"><span>${ic}</span>${n}</a>`).join('')+'</div>'; $('recent').style.display='block'; })();
+</script>
+</body>
+</html>

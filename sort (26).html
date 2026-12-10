@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Sort | Games World</title>
+<link rel="alternate" hreflang="ar" href="../sort.html">
+<link rel="alternate" hreflang="en" href="sort.html">
+<meta name="description" content="Color Sort online: sort the colored balls so each tube holds a single color. 3 levels, and every round is guaranteed to be solvable.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧪 Color Sort</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="tubes" id="tubes"></div>
+  <button class="btn alt" onclick="undo()" id="undoBtn">↩️ Undo</button>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each tube holds 4 colored balls. Your goal is for every tube to hold <b>just one color</b>.</li>
+      <li>Tap a tube to select it, then tap the tube you want to move to.</li>
+      <li>You can only move the top ball, onto an empty tube or a ball of the same color.</li>
+      <li>If several balls of the same color are on top, they move together if there’s room.</li>
+      <li>The ↩️ Undo button reverses your last move. Every round has a solution.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Color Sort: a calm game that works your brain</h2>
+    <p>Sorting games have become some of the most popular mobile games in recent years, because they’re calm and relaxing yet need thought. The idea is simple: mixed-up colors in tubes, and you sort them until each color has its own tube.</p>
+    <h3>Tricks to finish in fewer moves</h3>
+    <p><b>1.</b> An empty tube is your most valuable asset. Don’t fill it with a random ball; use it only to unlock something important.<br><b>2.</b> Start with the color whose balls are mostly on top; it’s the easiest to complete.<br><b>3.</b> Before moving, ask: will this reveal a useful color underneath?<br><b>4.</b> If you get stuck, use Undo instead of starting over.<br><b>5.</b> On hard, plan 3 moves ahead.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Sorting trains planning and patience and calms the nerves, perfect for a short break.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const LV={easy:[4,'Easy'],medium:[6,'Medium'],hard:[8,'Hard']};
+const COLORS=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316','#ec4899','#14b8a6'];
+const CAP=4;
+let lv='easy', tubes=[], sel=-1, moves=0, hist=[], done=false;
+let S=store.get('sortStats',{wins:0,best:{}});
+const msg=t=>$('msg').textContent=t;
+function showStats(){
+  const b=k=>S.best[k]==null?'-':S.best[k];
+  $('stats').innerHTML=`Won <b>${S.wins}</b> times | Fewest moves ⬅️ Easy: <b>${b('easy')}</b> | Medium: <b>${b('medium')}</b> | Hard: <b>${b('hard')}</b>`;
+}
+function renderLv(){
+  $('lvls').innerHTML=Object.entries(LV).map(([k,[,n]])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${n}</button>`).join('');
+}
+function setLv(k){ if(!LV[k]) return; lv=k; renderLv(); newGame(); }
+
+function scramble(n){
+  const t=[]; for(let c=0;c<n;c++) t.push(Array(CAP).fill(c)); t.push([],[]);
+  let last=null;
+  for(let k=0;k<n*120;k++){
+    const a=Math.floor(RND()*t.length), b=Math.floor(RND()*t.length);
+    if(a===b || !t[a].length || t[b].length>=CAP || (last&&last[0]===b&&last[1]===a)) continue;
+    const ball=t[a][t[a].length-1];
+    const below=t[a].length>1?t[a][t[a].length-2]:null;
+    if(below!==null && below!==ball) continue;   
+    t[b].push(t[a].pop()); last=[a,b];
+  }
+  return t;
+}
+function solved(t){ return t.every(x=>x.length===0 || (x.length===CAP && x.every(c=>c===x[0]))); }
+function newGame(){
+  const n=LV[lv][0];
+  do{ tubes=scramble(n); }while(solved(tubes) || tubes.filter(x=>x.length===CAP&&x.every(c=>c===x[0])).length>1);
+  sel=-1; moves=0; hist=[]; done=false; hideShare(); say('');
+  msg('Sort the colors: one color per tube'); draw();
+}
+function draw(){
+  $('tubes').innerHTML='';
+  tubes.forEach((t,i)=>{
+    const d=document.createElement('button'); d.type='button';
+    d.className='tube'+(i===sel?' sel':'')+(t.length===CAP&&t.every(c=>c===t[0])?' full':'');
+    d.setAttribute('aria-label','tubes '+(i+1));
+    for(let j=0;j<CAP;j++){
+      const b=document.createElement('span'); b.className='ball';
+      if(j<t.length) b.style.background=COLORS[t[j]]; else b.classList.add('empty');
+      d.appendChild(b);
+    }
+    d.onclick=()=>tap(i);
+    $('tubes').appendChild(d);
+  });
+  $('undoBtn').disabled=!hist.length||done;
+}
+function tap(i){
+  if(done) return;
+  if(sel===-1){ if(tubes[i].length){ sel=i; sfx('click'); } draw(); return; }
+  if(sel===i){ sel=-1; draw(); return; }
+  const a=tubes[sel], b=tubes[i], c=a[a.length-1];
+  if(b.length>=CAP || (b.length && b[b.length-1]!==c)){ sfx('bad'); buzz('lose'); sel=b.length?i:-1; draw(); return; }
+  hist.push(tubes.map(x=>x.slice())); if(hist.length>30) hist.shift();
+  while(a.length && a[a.length-1]===c && b.length<CAP) b.push(a.pop());
+  sel=-1; moves++; sfx('ok'); msg(`Moves: ${moves}`); draw();
+  if(solved(tubes)) win();
+}
+function undo(){ if(!hist.length||done) return; tubes=hist.pop(); sel=-1; moves++; msg(`Moves: ${moves}`); draw(); }
+function win(){
+  done=true; S.wins++;
+  const r=judge(moves,S.best[lv]??null,false,'moves');
+  if(r.rec) S.best[lv]=moves;
+  store.set('sortStats',S); showStats(); draw();
+  msg(`🎉 All sorted in ${moves} moves`); say(r.msg);
+  gameOver('win',`I sorted the colors (${LV[lv][1]}) in ${moves} moves only 🧪 Can you do it in fewer?`);
+}
+showStats(); renderLv(); newGame();
+welcome(S.best.easy,`Your fewest moves on easy ${S.best.easy}`,'The colors are mixed up and waiting for you 🧪');
+
+</script>
+</body>
+</html>
