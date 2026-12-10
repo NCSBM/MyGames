@@ -305,7 +305,7 @@ const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'a
 
 /* ===== أول زيارة: اختار شخصيتك ===== */
 /* بتفتح لوحدها في الرئيسية وصفحة الأوض بس، وفي باقي الصفحات فيه زرار "اختار شخصيتك" في الهيدر */
-if(!PLAYER && !ROOM && ['index','rooms'].includes(PAGE)) openPicker();
+if(!PLAYER && !ROOM && ['index','rooms','hangout'].includes(PAGE)) openPicker();
 
 /* ===== لو اللاعب سكت 30 ثانية، زيكو يناديه ===== */
 let idleT=null;

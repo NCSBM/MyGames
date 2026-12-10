@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سيرفر الصحاب: قنوات صوت ودردشة | عالم الألعاب</title>
+<meta name="description" content="اعمل سيرفر خاص بيك وبصحابك فيه قنوات صوت ودردشة كتابة، ادخلوا القناة واتكلموا وانتو بتلعبوا. مجاني ومن غير تسجيل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<header></header>
+<main style="max-width:1100px">
+  <h1>🎧 سيرفر الصحاب</h1>
+  <div class="taunt" id="taunt"></div>
+
+  <section id="home">
+    <div class="room-box">
+      <input id="srvName" maxlength="24" placeholder="اسم السيرفر (مثلاً: شلة الجامعة)" autocomplete="off">
+      <button class="btn" onclick="createServer()">➕ اعمل سيرفر جديد</button>
+      <div class="or">أو ادخل سيرفر صاحبك</div>
+      <input id="codeIn" class="num" maxlength="6" placeholder="الكود" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;direction:ltr">
+      <button class="btn alt" onclick="joinServer()">ادخل السيرفر</button>
+      <div class="pick-err" id="err"></div>
+      <div id="mine"></div>
+    </div>
+    <section class="howto">
+      <h2>إزاي بيشتغل؟</h2>
+      <ul>
+        <li>اعمل سيرفر وابعت اللينك لصحابك بس. محدش يقدر يدخل من غير اللينك أو الكود.</li>
+        <li>في السيرفر فيه قنوات صوت. دوس على أي قناة عشان تدخلها وتتكلم مع اللي جواها، وكل قناة ليها عدد أقصى.</li>
+        <li>تقدر تكتم المايك 🎤 أو تقفل الصوت كله 🎧 من الشريط اللي تحت، وتخرج من القناة بالزرار الأحمر.</li>
+        <li>فيه كمان دردشة كتابة لكل اللي في السيرفر.</li>
+        <li>لو حد مضايقك دوس على اسمه واختار <b>اكتمه عندي</b>. وصاحب السيرفر 👑 يقدر يطرد أو يحظر أي حد.</li>
+        <li>الصوت بيروح من جهاز لجهاز على طول ومش بيتسجل. متتكلمش مع حد متعرفوش، ومتديش بياناتك الشخصية لحد.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section id="srv" style="display:none">
+    <div class="hg">
+      <div class="hg-side">
+        <div class="hg-head"><b id="srvTitle"></b>
+          <span><button class="hg-x" onclick="shareServer()" title="ابعت اللينك">📤 عزومة</button><button class="hg-x" onclick="leaveServer()" title="اخرج من السيرفر">🚪</button></span></div>
+        <div class="hg-chs" id="chs"></div>
+        <div class="hg-bar">
+          <span class="hg-av" id="meAv"></span>
+          <span class="nm"><b id="meName"></b><small id="meSt"></small></span>
+          <button class="hg-btn" id="micB" onclick="toggleMic()" title="المايك">🎤</button>
+          <button class="hg-btn" id="deafB" onclick="toggleDeaf()" title="الصوت">🎧</button>
+          <button class="hg-btn red" id="hangB" onclick="leaveChannel()" title="اخرج من القناة" style="display:none">📞</button>
+        </div>
+      </div>
+      <div class="hg-chat">
+        <h3>💬 الدردشة <small style="color:var(--muted);font-weight:400">· كود السيرفر <b id="codeShow" style="direction:ltr;display:inline-block"></b></small></h3>
+        <div class="hg-msgs" id="msgs"></div>
+        <form class="hg-send" onsubmit="sendMsg();return false"><input id="msgIn" maxlength="200" placeholder="اكتب رسالة..." autocomplete="off"><button class="btn sm">ابعت</button></form>
+      </div>
+    </div>
+    <p id="ownerBox" style="display:none;text-align:center;margin-top:10px"><button class="btn alt sm" onclick="deleteServer()" style="background:#7f1d1d">🗑️ امسح السيرفر</button></p>
+  </section>
+  <div class="toast" id="toast"></div>
+</main>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script type="module" src="hangout.js"></script>
+</body>
+</html>

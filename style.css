@@ -509,3 +509,46 @@ canvas{background:#020617;border-radius:12px;border:2px solid #334155;width:100%
 .kcpu{display:flex;justify-content:center}.kcpu .kc{width:26px;height:38px;margin-inline-start:-12px}
 .klbl{color:#d1fae5;font-size:13px;text-align:center}
 @media(max-width:420px){.kc{width:36px;height:52px;font-size:14px}.kc.jk{font-size:18px}}
+
+/* ===== سيرفر الصحاب (قنوات صوت) ===== */
+.hg{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:12px;align-items:start}
+@media(max-width:720px){.hg{grid-template-columns:1fr}}
+.hg-side{background:#111827;border:1px solid #1f2937;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.hg-head{padding:12px 14px;border-bottom:1px solid #1f2937;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hg-head b{font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hg-chs{padding:8px 6px;max-height:60vh;overflow:auto}
+.hg-ch{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;color:#cbd5e1;font-weight:700}
+.hg-ch:hover{background:#1f2937}.hg-ch.on{background:#1e293b;color:#fff}
+.hg-ch .ic{color:#22c55e}.hg-ch .nm{flex:1}
+.hg-cap{direction:ltr;font-size:.78rem;background:#0b1220;border:1px solid #334155;border-radius:20px;padding:1px 8px;color:#94a3b8;font-variant-numeric:tabular-nums}
+.hg-cap.full{color:#f87171;border-color:#7f1d1d}
+.hg-mem{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 8px;margin-inline-start:22px;border-radius:8px;color:#cbd5e1;font-size:.95rem}
+.hg-mem:hover{background:#1f2937}
+.hg-av{width:30px;height:30px;border-radius:50%;flex:none;overflow:hidden;box-shadow:0 0 0 2px transparent;transition:box-shadow .12s}
+.hg-av svg{width:100%;height:100%;display:block}
+.hg-av.talk{box-shadow:0 0 0 2px #22c55e,0 0 8px #22c55e}
+.hg-mem .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hg-mem .st{opacity:.85;font-size:.85rem}
+.hg-mem .own{font-size:.75rem}
+.hg-x{background:none;border:0;color:#94a3b8;cursor:pointer;font-size:.85rem;padding:2px 4px;border-radius:6px}
+.hg-x:hover{background:#334155;color:#fff}
+.hg-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#0b1220;border-top:1px solid #1f2937}
+.hg-bar .nm{flex:1;line-height:1.15;overflow:hidden}
+.hg-bar .nm small{display:block;color:#22c55e;font-size:.75rem}
+.hg-btn{width:38px;height:38px;border-radius:10px;border:0;background:#1f2937;color:#fff;font-size:18px;cursor:pointer}
+.hg-btn:hover{background:#334155}.hg-btn.off{background:#7f1d1d}.hg-btn.red{background:#b91c1c}
+.hg-chat{background:#111827;border:1px solid #1f2937;border-radius:14px;display:flex;flex-direction:column;height:min(62vh,560px)}
+.hg-chat h3{margin:0;padding:12px 14px;border-bottom:1px solid #1f2937;font-size:1rem}
+.hg-msgs{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.hg-msg{display:flex;gap:8px;align-items:flex-start}
+.hg-msg .bd{background:#1f2937;border-radius:10px;padding:6px 10px;max-width:85%;word-wrap:break-word;overflow-wrap:anywhere}
+.hg-msg .bd b{color:var(--accent);font-size:.85rem;display:block}
+.hg-msg.mine .bd{background:#1e3a8a}
+.hg-msg.sys{justify-content:center;color:#94a3b8;font-size:.85rem}
+.hg-send{display:flex;gap:6px;padding:8px;border-top:1px solid #1f2937}
+.hg-send input{flex:1;min-width:0;background:#0b1220;border:1px solid #334155;border-radius:10px;color:#fff;padding:10px;font:inherit}
+.hg-menu{position:fixed;z-index:50;background:#1f2937;border:1px solid #334155;border-radius:10px;padding:6px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.hg-menu button{display:block;width:100%;text-align:start;background:none;border:0;color:#e2e8f0;padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit}
+.hg-menu button:hover{background:#334155}
+.hg-menu input{width:100%}
+.hg{text-align:start}.hg-chat h3{text-align:start}
