@@ -578,7 +578,7 @@ canvas{background:#020617;border-radius:12px;border:2px solid #334155;width:100%
 @keyframes gpop{0%{transform:scale(1.25);opacity:.4}100%{transform:scale(1);opacity:1}}
 /* ===== دوّر على الكلمة ===== */
 .ws{display:grid;gap:2px;width:min(440px,100%);margin:10px auto;background:#0f172a;padding:6px;border-radius:12px;touch-action:none;user-select:none;direction:rtl}
-.ws .c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(5.4vw,22px);border-radius:6px;background:#1e293b;color:#e2e8f0}
+.ws .c{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(4.6vw,22px);border-radius:6px;background:#1e293b;color:#e2e8f0}
 .ws .c.on{background:#f59e0b;color:#111}.ws .c.f{background:#16a34a;color:#fff}
 .wsl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
 .wsl span{background:#1e293b;border-radius:20px;padding:4px 12px;font-weight:700}

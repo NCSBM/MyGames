@@ -79,7 +79,7 @@ function build(){ const [N,K,rev]=LV[lv]; n=N; const keys=Object.keys(THEMES); t
     if(W.length>=K){ for(let i=0;i<N*N;i++) if(!G[i]) G[i]=ALPHA[Math.floor(Math.random()*ALPHA.length)]; grid=G; words=W; return; } } }
 function newGame(){ build(); found=new Set(); over=false; a=-1; cur=[]; t0=Date.now(); clearInterval(timer); timer=setInterval(showStats,1000); hideShare(); say('');
   msg(`لاقي ${words.length} كلمات من موضوع "${theme}" 🔎`); draw(); showStats(); }
-function draw(){ const el=$('board'); el.style.gridTemplateColumns=`repeat(${n},1fr)`; const fs=new Set(); words.forEach((w,k)=>{ if(found.has(k)) w.cells.forEach(i=>fs.add(i)); }); const on=new Set(cur);
+function draw(){ const el=$('board'); el.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`; el.style.fontSize=n>10?"0.8em":""; const fs=new Set(); words.forEach((w,k)=>{ if(found.has(k)) w.cells.forEach(i=>fs.add(i)); }); const on=new Set(cur);
   el.innerHTML=grid.map((ch,i)=>`<div class="c${on.has(i)?' on':fs.has(i)?' f':''}" data-i="${i}">${ch}</div>`).join('');
   $('list').innerHTML=words.map((w,k)=>`<span class="${found.has(k)?'f':''}">${w.w}</span>`).join(''); }
 function line(i,j){ const r1=Math.floor(i/n),c1=i%n,r2=Math.floor(j/n),c2=j%n, dr=Math.sign(r2-r1), dc=Math.sign(c2-c1), L=Math.max(Math.abs(r2-r1),Math.abs(c2-c1));
