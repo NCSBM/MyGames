@@ -13,7 +13,8 @@ const GAMES_AR=[
   ['ladder','🐍','سلم وتعبان'],['wordlink','🧩','كلمات من حروف'],['typing','⌨️','سرعة الكتابة'],
   ['breakout','🧱','كسر الطوب'],['bubble','🫧','الفقاعات'],['tiles','🀄','توصيل البلاطات'],['parking','🚗','طلّع العربية'],['backgammon','🎲','الطاولة'],['maze','🌀','المتاهة'],['simon','🟢','افتكر الألوان'],['lastcard','🃏','آخر كارت'],
   ['chess','♟️','شطرنج'],['dama','⚪','الضامة'],['fly','🐵','زيكو الطاير'],['dots','🔴','المربعات'],['koomi','🃏','كومي'],
-  ['mancala','🫘','المنقلة'],['reversi','⚫','ريفيرسي'],['hockey','🏒','هوكي الطاولة'],['stack','🏗️','البرج'],['gems','💎','الجواهر'],['wordsearch','🔎','دوّر على الكلمة']
+  ['mancala','🫘','المنقلة'],['reversi','⚫','ريفيرسي'],['hockey','🏒','هوكي الطاولة'],['stack','🏗️','البرج'],['gems','💎','الجواهر'],['wordsearch','🔎','دوّر على الكلمة'],
+  ['ludo','🎲','ليدو'],['basra','🂡','باصرة'],['shayeb','👴','الشايب'],['seega','🪨','السيجة']
 ];
 const GAMES=EN?GAMES_AR.filter(g=>EN_NAMES[g[0]]).map(g=>[g[0],g[1],EN_NAMES[g[0]]]):GAMES_AR;
 const PAGE=(location.pathname.split('/').pop()||'index').replace(/\.html$/,'')||'index';
@@ -332,7 +333,7 @@ document.querySelectorAll('.howto').forEach(sec=>{
 
 /* ===== الأقسام، وقايمة "ألعاب تانية"، وآخر ألعاب لعبتها ===== */
 const GAME_CATS=EN?{action:'⚡ Action',puzzle:'🧩 Puzzles',brain:'🧠 Brain & Memory',words:'🔤 Words & Trivia',board:'🎲 Board & Cards'}:{action:'⚡ أكشن وسرعة',puzzle:'🧩 ألغاز وتفكير',brain:'🧠 ذاكرة وتركيز',words:'🔤 كلمات ومعلومات',board:'🎲 ألعاب الترابيزة'};
-const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'action','reaction':'action','2048':'puzzle','sudoku':'puzzle','minesweeper':'puzzle','sort':'puzzle','blocks':'puzzle','parking':'puzzle','tiles':'puzzle','maze':'puzzle','guess':'puzzle','memory':'brain','simon':'brain','math':'brain','stroop':'brain','quiz':'words','words':'words','wordlink':'words','typing':'words','daily':'words','fawazeer':'words','backgammon':'board','lastcard':'board','dominoes':'board','solitaire':'board','ladder':'board','connect4':'board','xo':'board','rps':'board','chess':'board','dama':'board','koomi':'board','dots':'board','fly':'action','mancala':'board','reversi':'board','hockey':'action','stack':'action','gems':'puzzle','wordsearch':'words'};
+const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'action','reaction':'action','2048':'puzzle','sudoku':'puzzle','minesweeper':'puzzle','sort':'puzzle','blocks':'puzzle','parking':'puzzle','tiles':'puzzle','maze':'puzzle','guess':'puzzle','memory':'brain','simon':'brain','math':'brain','stroop':'brain','quiz':'words','words':'words','wordlink':'words','typing':'words','daily':'words','fawazeer':'words','backgammon':'board','lastcard':'board','dominoes':'board','solitaire':'board','ladder':'board','connect4':'board','xo':'board','rps':'board','chess':'board','dama':'board','koomi':'board','dots':'board','fly':'action','mancala':'board','reversi':'board','hockey':'action','stack':'action','gems':'puzzle','wordsearch':'words','ludo':'board','basra':'board','shayeb':'board','seega':'board'};
 (function(){
   if(GAMES.some(g=>g[0]===PAGE) && !ROOM && !EMBED && !EN){   /* زرار ثابت: كمّل اللعبة دي جوه سيرفر الصحاب والصوت جنبك */
     const f=document.createElement('a'); f.className='voice-fab'; f.href='hangout.html?play='+PAGE; f.title='العب وانت بتكلم صحابك في الصوت';

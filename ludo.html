@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ليدو أونلاين ضد الكمبيوتر | عالم الألعاب</title>
+<meta name="description" content="العب ليدو أونلاين ببلاش على الموبايل والكمبيوتر ضد 1 أو 2 أو 3 كمبيوتر: ارمي الزهر وطلّع قطعك وكُل قطع الخصم ودخّل الأربعة النص.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎲 ليدو</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="np" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="ldbar"><span class="turnp" id="turnp"></span><button class="dice" id="dice" onclick="roll()" aria-label="ارمي الزهر">🎲</button></div>
+  <div class="ludo" id="board"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت <b>الأحمر</b>، والكمبيوتر بيلعب بباقي الألوان. اختار تلعب ضد 1 أو 2 أو 3.</li>
+      <li>دوس على الزهر 🎲 في دورك. لازم تجيب <b>6</b> عشان تطلّع قطعة من البيت لمربع البداية.</li>
+      <li>دوس على القطعة اللي عايز تحركها (القطع اللي ينفع تتحرك بتنوّر). لو فيه حركة واحدة بس بتتحرك لوحدها.</li>
+      <li>لو وقفت على مربع فيه قطعة خصم، بترجعها لبيتها. المربعات اللي عليها ⭐ ومربعات البداية أمان، محدش يتاكل فيها.</li>
+      <li>الـ 6 أو إنك تاكل قطعة أو تدخّل قطعة النهاية بيدّوك رمية زيادة، بس تلات 6 ورا بعض بيضيّعوا الدور.</li>
+      <li>لازم تجيب الرقم بالظبط عشان تدخل النص. أول واحد يدخّل قطعه الأربعة يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الليدو: لعبة العيلة في كل بيت</h2>
+    <p>الليدو من أشهر ألعاب الترابيزة في البيوت المصرية والعربية، وأصلها لعبة هندية قديمة اسمها "باتشيسي" كانت بتتلعب على قماش متطرز. اللعبة بسيطة: زهر وأربع قطع وسباق لحد النص، بس فيها حظ وتخطيط في نفس الوقت، وده اللي مخليها لعبة العيلة في السهرات.</p>
+    <h3>حيل عشان تكسب</h3>
+    <p><b>1.</b> متسيبش قطعة لوحدها قدام قطعة خصم على بعد 6 مربعات أو أقل، لأنها ممكن تتاكل.<br><b>2.</b> استغل مربعات النجمة ⭐ عشان تستخبى فيها.<br><b>3.</b> طلّع أكتر من قطعة من البيت بدري، عشان يبقى عندك اختيارات مع كل رمية.<br><b>4.</b> لو تقدر تاكل، كُل! القطعة اللي بترجع للبيت بتضيّع على الخصم وقت كبير.</p>
+    <h3>ليه الليدو لعبة حلوة؟</h3>
+    <p>بتعلّم الأطفال العد والصبر، وبتخلي الكبار يفكروا في المخاطرة والأمان في كل حركة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+/* ===== ليدو: انت الأحمر ضد 1 لـ 3 كمبيوتر ===== */
+const PATH=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
+const HOMEC=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
+const YARD=[[[1,1],[1,4],[4,1],[4,4]],[[1,10],[1,13],[4,10],[4,13]],[[10,10],[10,13],[13,10],[13,13]],[[10,1],[10,4],[13,1],[13,4]]];
+const START=[0,13,26,39], SAFE=new Set([0,8,13,21,26,34,39,47]);
+const NAMES=['انت 🔴','الأخضر 🟢','الأصفر 🟡','الأزرق 🔵'], DF=['⚀','⚁','⚂','⚃','⚄','⚅'];
+let np=+store.get('ludoN',4), P, turn, die=0, rolled=false, sixes=0, over=false, busy=false;
+let S=store.get('ludoStats',{w:0,l:0});
+const msg=t=>$('msg').textContent=t;
+const seats=()=>np===2?[0,2]:np===3?[0,1,2]:[0,1,2,3];
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b>`; }
+function renderNp(){ $('np').innerHTML=[2,3,4].map(n=>`<button class="opt${n===np?' sel':''}" onclick="setNp(${n})">ضد ${n-1} كمبيوتر</button>`).join(''); }
+window.setNp=n=>{ np=n; store.set('ludoN',n); renderNp(); newGame(); };
+/* مكان القطعة: -1 في البيت، 0..50 على الطريق، 51..55 عمود النهاية، 56 وصلت */
+const trackIdx=(p,k)=>(START[p]+k)%52;
+function cellOf(p,i){ const k=P[p][i]; if(k<0) return YARD[p][i]; if(k<=50) return PATH[trackIdx(p,k)]; if(k<56) return HOMEC[p][k-51]; return [7,7]; }
+function canMove(p,i,d){ const k=P[p][i]; if(k>=56) return false; if(k<0) return d===6; return k+d<=56; }
+function moves(p,d){ return [0,1,2,3].filter(i=>canMove(p,i,d)); }
+function draw(){
+  const g=[]; for(let r=0;r<15;r++){ g.push([]); for(let c=0;c<15;c++) g[r].push(''); }
+  for(let r=0;r<15;r++) for(let c=0;c<15;c++){
+    let cls='c';
+    if(r<6&&c<6) cls+=' b0'; else if(r<6&&c>8) cls+=' b1'; else if(r>8&&c>8) cls+=' b2'; else if(r>8&&c<6) cls+=' b3';
+    else if(r>=6&&r<=8&&c>=6&&c<=8) cls+=' ctr';
+    g[r][c]=cls; }
+  PATH.forEach(([r,c],i)=>{ g[r][c]='c t'+(SAFE.has(i)&&!START.includes(i)?' star':''); });
+  START.forEach((s,p)=>{ const [r,c]=PATH[s]; g[r][c]='c s'+p; });
+  HOMEC.forEach((l,p)=>l.forEach(([r,c])=>g[r][c]='c h'+p));
+  const yardSet=new Set(); YARD.forEach(l=>l.forEach(([r,c])=>yardSet.add(r+','+c)));
+  const mv=(!over&&turn===0&&rolled&&!busy)?new Set(moves(0,die)):new Set();
+  const at={}; seats().forEach(p=>P[p].forEach((k,i)=>{ if(k>=56) return; const [r,c]=cellOf(p,i), key=r+','+c; (at[key]=at[key]||[]).push([p,i]); }));
+  let h=''; for(let r=0;r<15;r++) for(let c=0;c<15;c++){
+    const key=r+','+c, list=at[key]||[];
+    h+=`<div class="${g[r][c]}">${yardSet.has(key)?'<span class="yard"></span>':''}`+list.map(([p,i],n)=>`<span class="tk p${p}${p===0&&mv.has(i)?' mv':''}${n===1?' n2':n>=2?' n3':''}" ${p===0&&mv.has(i)?`onclick="ldPick(${i})"`:''}>${list.length>1&&n===list.length-1?list.length:''}</span>`).join('')+'</div>'; }
+  $('board').innerHTML=h;
+  const home=seats().map(p=>`${['🔴','🟢','🟡','🔵'][p]} ${P[p].filter(k=>k>=56).length}/4`).join(' · ');
+  $('turnp').innerHTML=over?'':`الدور: <b>${NAMES[turn]}</b> <small>(${home})</small>`;
+  $('dice').textContent=die?DF[die-1]:'🎲'; $('dice').disabled=over||turn!==0||rolled||busy;
+}
+function newGame(){ P=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]]; turn=0; die=0; rolled=false; sixes=0; over=false; busy=false; hideShare(); msg('دورك! ارمي الزهر 🎲'); draw(); }
+window.newGame=newGame;
+window.roll=()=>{ if(over||turn!==0||rolled||busy) return; doRoll(); };
+function doRoll(){
+  die=1+Math.floor(Math.random()*6); rolled=true; sfx('click'); const el=$('dice'); el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll');
+  if(die===6) sixes++; else sixes=0;
+  if(sixes===3){ msg(`${NAMES[turn]}: تلات 6 ورا بعض! الدور راح 😅`); sixes=0; draw(); return setTimeout(next,900); }
+  const m=moves(turn,die); draw();
+  if(!m.length){ msg(`${NAMES[turn]} جاب ${die}... مفيش حركة`); return setTimeout(next,900); }
+  if(turn===0){ if(m.length===1||new Set(m.map(i=>P[0][i])).size===1){ setTimeout(()=>ldPick(m[0]),350); } else msg(`جبت ${die}! دوس على القطعة اللي عايز تحركها`); }
+  else setTimeout(()=>doMove(turn,cpuPick(turn,die,m)),600);
+}
+window.ldPick=i=>{ if(over||turn!==0||!rolled||busy||!canMove(0,i,die)) return; doMove(0,i); };
+function doMove(p,i){
+  busy=true; const was=P[p][i]; P[p][i]=was<0?0:was+die; let bonus=die===6, txt='';
+  const k=P[p][i];
+  if(k<=50){ const t=trackIdx(p,k); if(!SAFE.has(t)) seats().forEach(q=>{ if(q===p) return; P[q].forEach((kq,j)=>{ if(kq>=0&&kq<=50&&trackIdx(q,kq)===t){ P[q][j]=-1; bonus=true; txt=` وكل قطعة ${NAMES[q]}! 💥`; } }); }); }
+  if(k===56){ bonus=true; txt=' ودخّل قطعة النص 🏠'; }
+  sfx(txt.includes('💥')?(p===0?'win':'bad'):'ok');
+  if(p===0&&txt.includes('💥')) say(pick(['كلتها! 😈 رجّعتها البيت','بااام! 💥 اتاكلت']));
+  if(p!==0&&txt.includes('انت')) say(pick(['أكلوك يا {n}! 😱 ردّها','هو ده جزاء اللي يقف لوحده 😂']));
+  msg(`${NAMES[p]} جاب ${die}${txt}`);
+  rolled=false; draw();
+  if(P[p].every(x=>x>=56)) return finish(p);
+  setTimeout(()=>{ busy=false; if(bonus){ if(p===0){ msg((txt||'جبت 6!')+' العب تاني 🎲'); draw(); } else { draw(); setTimeout(doRoll,500); } } else next(); },p===0?250:550);
+}
+function next(){ busy=false; rolled=false; sixes=0; const s=seats(); turn=s[(s.indexOf(turn)+1)%s.length]; die=0; draw();
+  if(turn===0) msg('دورك! ارمي الزهر 🎲'); else setTimeout(doRoll,600); }
+function cpuPick(p,d,m){
+  let best=m[0], bs=-1e9;
+  for(const i of m){ const k=P[p][i], nk=k<0?0:k+d; let s=nk;
+    if(k<0) s+=40; if(nk===56) s+=60; if(nk>50&&k<=50) s+=25;
+    if(nk<=50){ const t=trackIdx(p,nk);
+      if(!SAFE.has(t)) seats().forEach(q=>{ if(q!==p) P[q].forEach(kq=>{ if(kq>=0&&kq<=50&&trackIdx(q,kq)===t) s+=80; }); });
+      if(SAFE.has(t)) s+=15;
+      /* خطر: خصم ورايا على بعد 1..6 */
+      if(!SAFE.has(t)) seats().forEach(q=>{ if(q!==p) P[q].forEach(kq=>{ if(kq>=0&&kq<=50){ const tq=trackIdx(q,kq), dist=(t-tq+52)%52; if(dist>=1&&dist<=6) s-=30; } }); }); }
+    if(k>=0&&k<=50&&!SAFE.has(trackIdx(p,k))) s+=5;
+    s+=Math.random()*3;
+    if(s>bs){ bs=s; best=i; } }
+  return best;
+}
+function finish(p){ over=true; busy=false; draw();
+  if(p===0){ S.w++; msg('🏆 كسبت! دخّلت قطعك الأربعة الأول'); say(pick(MSG.win)); gameOver('win',`كسبت الليدو ضد ${np-1} كمبيوتر 🎲 تقدر تعملها؟`); }
+  else { S.l++; msg(`😅 ${NAMES[p]} كسب`); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في الليدو 🎲 تقدر تكسبه انت؟`); }
+  store.set('ludoStats',S); showStats(); }
+renderNp(); showStats(); newGame();
+welcome(S.w,`كسبت ${S.w} مرة`,'الليدو لعبة العيلة! ارمي الزهر وجيب 6 عشان تبدأ 🎲');
+
+</script>
+</body>
+</html>

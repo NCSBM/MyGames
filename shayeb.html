@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الشايب أونلاين: لعبة كوتشينة | عالم الألعاب</title>
+<meta name="description" content="العب الشايب أونلاين ببلاش: لعبة الكوتشينة المصرية الخفيفة ضد 3 كمبيوتر. ارمي الأزواج واسحب ورقة، واوعى الشايب يفضل معاك في الآخر.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>👴 الشايب</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div id="opps"></div>
+  <div class="elbl" id="pickLbl"></div>
+  <div class="erow" id="pickRow"></div>
+  <div class="elbl">🫵 ورقك</div>
+  <div class="erow" id="hand"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت و3 كمبيوتر. الكوتشينة من غير 3 شياب (K)، يعني فاضل <b>شايب واحد بس</b> هو اللي محدش عايزه 👴.</li>
+      <li>الورق بيتوزع كله، وكل واحد بيرمي أي ورقتين شبه بعض (نفس الرقم) على طول.</li>
+      <li>في دورك بتسحب ورقة مقلوبة من اللاعب اللي عليه الدور بعدك. لو طلعت شبه ورقة معاك، الاتنين بيترموا.</li>
+      <li>اللي يخلص ورقه يخرج من اللعب وهو كسبان. و<b>آخر واحد يفضل معاه الشايب يخسر</b> 😂</li>
+      <li>خلي بالك: لو الشايب معاك، الكمبيوتر ممكن يسحبه منك... ولو مش معاك، ادعي إنه ميجيلكش!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الشايب: لعبة الحظ والتمثيل</h2>
+    <p>الشايب لعبة كوتشينة مصرية خفيفة بيحبها الكبار والصغيرين، وهي نسخة من لعبة عالمية قديمة اسمها "العانس" (Old Maid). مفيهاش حساب كتير، كلها حظ وتمثيل: اللي معاه الشايب بيحاول يخبي ده من وشه، والباقيين بيحاولوا ميسحبوهوش.</p>
+    <h3>حيل عشان تكسب</h3>
+    <p><b>1.</b> في اللعب الحقيقي، لو الشايب معاك حطه في مكان سهل يتسحب منه ومتبينش إنك متوتر 😏.<br><b>2.</b> كل ما ورقك يقل، فرصتك تخرج بدري تزيد.<br><b>3.</b> عدّ الورق اللي اترمى عشان تعرف الشايب احتمال يكون فين.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>لعبة سهلة للعيلة والأطفال، بتعلّم التوفيق بين الأرقام وتحمّل الخسارة بروح رياضية.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+/* ===== الشايب: انت و3 كمبيوتر، وآخر واحد معاه الشايب يخسر ===== */
+const SU=['♠','♥','♦','♣'], RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const PN=['انت','🤖 سمير','🤖 نادية','🤖 حمادة'];
+let H, turn, over=true, busy=false, outOrder=[];
+let S=store.get('shayebStats',{w:0,l:0});
+const msg=t=>$('msg').textContent=t;
+const cardH=(c,cls='',on='')=>`<span class="ec${c.s===1||c.s===2?' red':''}${c.r===13?' k':''} ${cls}" ${on}><span>${RK[c.r]}</span><span class="cs">${c.r===13?'👴':SU[c.s]}</span></span>`;
+function showStats(){ $('stats').innerHTML=`نجيت <b>${S.w}</b> مرة | اتشيبت <b>${S.l}</b> مرة`; }
+function dropPairs(h){ const by={}; h.forEach(c=>(by[c.r]=by[c.r]||[]).push(c)); const out=[]; for(const r in by){ const l=by[r]; if(l.length%2) out.push(l[l.length-1]); } return out; }
+const active=()=>[0,1,2,3].filter(i=>H[i].length);
+function nextActive(i){ for(let k=1;k<=4;k++){ const j=(i+k)%4; if(H[j].length) return j; } return -1; }
+function newGame(){
+  const d=[]; for(let s=0;s<4;s++) for(let r=1;r<=13;r++) if(r!==13||s===0) d.push({r,s}); shuffle(d);
+  H=[[],[],[],[]]; d.forEach((c,i)=>H[i%4].push(c)); H=H.map(h=>shuffle(dropPairs(h)));
+  outOrder=[]; over=false; busy=false; turn=0; hideShare(); checkOut(); msg('رمينا الأزواج 🃏 دورك تسحب ورقة'); draw(); maybeCpu();
+}
+window.newGame=newGame;
+function sortH(h){ return h.slice().sort((a,b)=>a.r-b.r||a.s-b.s); }
+function draw(){
+  $('opps').innerHTML=[1,2,3].map(i=>`<div class="elbl">${PN[i]} ${H[i].length?`(${H[i].length} ورقات)`:'✅ خرج'}${turn===i&&!over?' ⏳':''}</div><div class="erow" style="min-height:0">${H[i].map(()=>'<span class="ec back small"></span>').join('')}</div>`).join('');
+  const from=nextActive(0), mine=turn===0&&!over&&!busy&&from>0;
+  $('pickLbl').textContent=mine?`👇 اسحب ورقة من ${PN[from]}`:'';
+  $('pickRow').innerHTML=mine?H[from].map((_,k)=>`<span class="ec back play" onclick="drawFrom(${k})"></span>`).join(''):'';
+  $('hand').innerHTML=H[0].length?sortH(H[0]).map(c=>cardH(c)).join(''):'<span class="elbl">خلصت ورقك 🎉</span>';
+}
+window.drawFrom=k=>{ if(over||busy||turn!==0) return; take(0,k); };
+function take(p,k){
+  busy=true; const from=nextActive(p); if(from<0) return;
+  const c=H[from].splice(k,1)[0], twin=H[p].findIndex(x=>x.r===c.r);
+  let t;
+  if(twin>=0){ H[p].splice(twin,1); t=p===0?`سحبت ${RK[c.r]} وجه زوجها 👌 اترموا`:`${PN[p]} سحب ورقة وعمل زوج`; sfx('ok'); }
+  else { H[p].push(c); shuffle(H[p]);
+    if(p===0) t=c.r===13?'يا خبر! سحبت الشايب 👴😱':`سحبت ${RK[c.r]}... ملهاش زوج`;
+    else t=`${PN[p]} سحب ورقة من ${from===0?'عندك':PN[from]}`; sfx(p===0&&c.r===13?'bad':'click');
+    if(p===0&&c.r===13) say(pick(['الشايب جالك يا {n} 😂 خبّيه كويس','يا ساتر! 👴 لازم يتسحب منك بسرعة']));
+    if(from===0&&c.r===13) say(pick(['الحمد لله! الشايب راح من عندك 😅','خلصت من الشايب! 🎉 اوعى يرجع'])); }
+  msg(t); checkOut(); draw();
+  setTimeout(()=>{ busy=false; if(endCheck()) return; turn=nextActive(turn); draw(); maybeCpu(); },p===0?500:800);
+}
+function checkOut(){ [0,1,2,3].forEach(i=>{ if(!H[i].length&&!outOrder.includes(i)){ outOrder.push(i); if(i===0) { msg('خلصت ورقك! 🎉 نجيت من الشايب'); } } }); }
+function endCheck(){
+  const a=active(); if(a.length>1) return false;
+  over=true; const loser=a[0]; draw();
+  if(loser===0){ S.l++; msg('👴 اتشيبت! الشايب فضل معاك'); say(pick(MSG.lose)); gameOver('lose','الشايب فضل معايا في الآخر 👴😂 تقدر تنجى انت؟'); }
+  else { S.w++; msg(`🎉 نجيت! ${PN[loser]} هو اللي اتشيب 👴`); say(pick(MSG.win)); gameOver('win',`نجيت من الشايب و${PN[loser].replace('🤖 ','')} هو اللي اتشيب 😂 جرب حظك`); }
+  store.set('shayebStats',S); showStats(); return true;
+}
+function maybeCpu(){ if(over) return; if(!H[turn].length){ turn=nextActive(turn); draw(); return maybeCpu(); } if(turn===0) return;
+  busy=true; draw(); setTimeout(()=>{ const from=nextActive(turn); take(turn,Math.floor(Math.random()*H[from].length)); },700); }
+showStats(); newGame();
+welcome(S.w,`نجيت ${S.w} مرة`,'الشايب! اوعى يفضل معاك في الآخر 👴😂');
+
+</script>
+</body>
+</html>

@@ -5,8 +5,8 @@ import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence }
 import { getDatabase, ref, set, update, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
 /* الألعاب المتاحة في الأوض: first = اللي يخلص الأول، score = النقط الأول وبعدين الوقت */
-const ROOM_GAMES={cards:'party',fast:'party',draw:'party',ladder:'party',spy:'party',who:'party',truth:'party',judge:'party',letters:'letters',quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
-const EXTRA_GAMES={cards:['🃏','آخر كارت'],fast:['⚡','أسرع إجابة'],draw:['🎨','ارسم وخمّن'],ladder:['🐍','سلم وتعبان'],letters:['🔠','اسم حيوان جماد'],spy:['🕵️','الجاسوس'],who:['👉','مين فينا'],truth:['🎭','صراحة ولا جرأة'],judge:['🎰','كازينو الألعاب']};
+const ROOM_GAMES={ludo:'party',basra:'party',cards:'party',fast:'party',draw:'party',ladder:'party',spy:'party',who:'party',truth:'party',judge:'party',letters:'letters',quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
+const EXTRA_GAMES={ludo:['🎲','ليدو'],basra:['🂡','باصرة'],cards:['🃏','آخر كارت'],fast:['⚡','أسرع إجابة'],draw:['🎨','ارسم وخمّن'],ladder:['🐍','سلم وتعبان'],letters:['🔠','اسم حيوان جماد'],spy:['🕵️','الجاسوس'],who:['👉','مين فينا'],truth:['🎭','صراحة ولا جرأة'],judge:['🎰','كازينو الألعاب']};
 const MIN_P={spy:3,who:3,judge:3};
 const G0=(g=>Object.prototype.hasOwnProperty.call(ROOM_GAMES,g)?g:'quiz')(new URLSearchParams(location.search).get('g'));
 const isParty=g=>ROOM_GAMES[g]==='party';
@@ -390,7 +390,7 @@ function someoneStopped(name){
 const FAST_SEC=15, DRAW_SEC=80, PAWNS=['🔵','🔴','🟢','🟡','🟣','🟠','⚫','⚪'], INK=['#f8fafc','#ef4444','#22c55e','#3b82f6','#facc15','#a855f7'];
 let pTick=null, drawState=null, strokeLog={r:0,list:[]}, finRound=0, rolling=false;
 const secLeft=s=>Math.max(0,Math.ceil((num(meta.startAt)+s*1000-now())/1000));
-const isTurnGame=g=>g==='fast'||g==='draw'||g==='ladder'||g==='cards';
+const isTurnGame=g=>g==='fast'||g==='draw'||g==='ladder'||g==='cards'||isEg(g);
 function fastQ(){
   const all=(typeof QUESTIONS!=='undefined')?QUESTIONS:[], lv=[1,2,3].includes(meta.lvl)?meta.lvl:2;
   let pool=all.filter(q=>q[1]===lv); if(!pool.length) pool=all;
@@ -415,6 +415,8 @@ function turnDone(){
   if(meta.game==='draw'){ const d=drawerOf(), gs=ids.filter(id=>id!==d); return gs.every(id=>voteOf(id)==='ok') || secLeft(DRAW_SEC)===0; }
   if(meta.game==='ladder') return ids.some(id=>ladOf(id).pos===100);
   if(meta.game==='cards') return lcState().winner>=0;
+  if(meta.game==='ludo') return egState().winner>=0;
+  if(meta.game==='basra') return egState().done;
   return false;
 }
 function tryFinish(){
@@ -426,11 +428,13 @@ function partyTick(){
   const el=$('pTimer');
   if(el){ const s=secLeft(meta.game==='fast'?FAST_SEC:DRAW_SEC); el.textContent='⏱️ '+s; el.classList.toggle('hot',s<=5); }
   if(meta.game==='cards') lcCheckGone();
+  if(isEg(meta.game)) egCheckGone();
   if(meta.game==='judge') jTick();
   tryFinish();
 }
 function turnPoints(upd){
   const g=meta.game, ids=order();
+  if(isEg(g)){ egPoints(upd); return; }
   if(g==='cards'){ const s=lcState(), st=seats(), rank=st.map((id,i)=>[id,s.hands[i].length]).filter(([id])=>players[id]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]); upd['meta/rank']=rank;
     const w=st[s.winner]; if(w&&players[w]) upd[`players/${w}/pts`]=num(players[w].pts)+3; return; }
   if(g==='ladder'){
@@ -444,6 +448,7 @@ function turnPoints(upd){
 }
 function turnResults(box){
   const g=meta.game, ids=order(); let h='', good=false;
+  if(isEg(g)){ egResults(box); return; }
   if(g==='cards'){ const s=lcState(), st=seats(), w=st[s.winner];
     h+=`<div class="pcard">🏆 <b>${lcName(w)}</b> خلّص كروته الأول!</div>`+st.map((id,i)=>[id,s.hands[i]]).sort((a,b)=>a[1].length-b[1].length).map(([id,hd],i)=>`<div class="lp">${i===0?'🥇':'🃏'} ${players[id]?avatar(players[id].c):'👻'}<span>${lcName(id)}${id===me?' (انت)':''}</span><b>${hd.length?hd.length+' كروت':'خلّص ✅'}</b></div>`).join('');
     box.innerHTML=h; if(shownRes!==meta.round){ shownRes=meta.round; good=w===me; say(good?'برافو يا {n}! 🎉 خلّصت كروتك الأول':pick(['الجولة الجاية بتاعتك يا {n} 💪','قربت يا {n}! 😏'])); sfx(good?'win':'lose'); } return; }
@@ -497,6 +502,7 @@ function renderTurnGames(box){
   }
   if(g==='draw'){ renderDraw(box); return; }
   if(g==='cards'){ renderCards(box); return; }
+  if(isEg(g)){ renderEg(box); return; }
   if(g==='ladder'){
     const t=ladTurn(), pcs=ids.map((id,i)=>({pos:ladOf(id).pos,html:`<b class="pc">${PAWNS[i%8]}</b>`}));
     const last=t.total?ids[(t.total-1)%ids.length]:null, lastL=last?ladOf(last):null;
@@ -584,6 +590,7 @@ function lcState(){
 }
 function onLog(snap){ const v=snap.val(); if(!v||typeof v.r!=='number'||typeof v.a!=='string') return;
   if(lcLog.r!==v.r) lcLog={r:v.r,list:[]}; lcLog.list.push(v);
+  if(meta&&meta.state==='playing'&&isEg(meta.game)&&v.r===meta.round){ egPending=false; egSound(); renderParty(); maybeFinalize(); return; }
   if(meta&&meta.state==='playing'&&meta.game==='cards'&&v.r===meta.round){ const s=lcState(); if(s.last&&s.last.t==='p'&&LC.val(s.last.c).match(/^(D|W4)$/)) sfx('bad'); else sfx('click'); renderParty(); maybeFinalize(); } }
 function lcSend(a){ if(!code||!meta||meta.game!=='cards'||meta.state!=='playing') return;
   const s=lcState(), me_=seats().indexOf(me); if(s.turn!==me_||s.winner>=0) return;
@@ -612,6 +619,72 @@ function renderCards(box){
   if(my&&s.drawn) o+='<button class="btn alt" onclick="lcPass()">⏭️ عدّي</button>';
   if(mi<0) o+='<p class="stats">دخلت بعد ما الجولة بدأت، هتلعب الجولة الجاية 👀</p>';
   box.innerHTML=o+'</div>';
+}
+
+/* ===== ليدو وباصرة أونلاين: نفس فكرة آخر كارت (البذرة + سجل الحركات بيتعاد عند كل واحد) ===== */
+const isEg=g=>g==='ludo'||g==='basra';
+const EGN={ludo:4,basra:4};
+let egCache=null, egPending=false, egSkipSent='', egHeard='';
+const egEng=()=>meta.game==='ludo'?LUDO:BASRA;
+const egSeats=()=>seats().slice(0,EGN[meta.game]||4);
+function egParse(a){ const [t,v]=String(a||'').split('|'); return meta.game==='ludo'?{t,i:+v}:{t,c:+v}; }
+function egState(){
+  const st=egSeats(), n=lcLog.r===meta.round?lcLog.list.length:0, key=meta.game+'|'+meta.round+'|'+n+'|'+st.length;
+  if(egCache&&egCache.key===key) return egCache.s;
+  const E=egEng(), s=E.start(num(meta.seed),Math.max(2,st.length));
+  if(n) for(const e of lcLog.list){ const a=egParse(e.a);
+    if(a.t==='x'){ if(e.from===meta.host) E.act(s,s.turn,a); continue; }
+    const p=st.indexOf(e.from); if(p>=0) E.act(s,p,a); }
+  egCache={key,s}; return s;
+}
+function egSend(a){ if(!code||!meta||!isEg(meta.game)||meta.state!=='playing'||egPending) return;
+  const s=egState(), p=egSeats().indexOf(me), x=egParse(a); if(p<0||s.turn!==p||s.winner>=0||s.done) return;
+  if(meta.game==='ludo'&&(x.t==='r'?s.rolled:!(s.rolled&&LUDO.can(s,p,x.i)))) return;
+  if(meta.game==='basra'&&!s.hands[p].includes(x.c)) return;
+  egPending=true; setTimeout(()=>{ egPending=false; },2500);
+  push(ref(db,`rooms/${code}/log`),{from:me,r:meta.round,a}); }
+window.egRoll=()=>egSend('r'); window.egMove=i=>egSend('m|'+(i|0)); window.egPlay=c=>egSend('p|'+(c|0));
+function egCheckGone(){ if(!isHost()||!isEg(meta.game)) return; const s=egState(), id=egSeats()[s.turn], k=meta.round+'|'+lcLog.list.length;
+  if(s.winner<0&&!s.done&&id&&!players[id]&&egSkipSent!==k){ egSkipSent=k; push(ref(db,`rooms/${code}/log`),{from:me,r:meta.round,a:'x'}); } }
+function egSound(){ const s=egState(), L=s.last; if(!L) return; const k=meta.round+'|'+lcLog.list.length; if(egHeard===k) return; egHeard=k;
+  const mine=egSeats().indexOf(me);
+  if(meta.game==='ludo'){ if(L.t==='m'&&L.cap>=0){ sfx(L.cap===mine?'bad':L.p===mine?'win':'ok'); if(L.cap===mine) say(pick(['أكلوك يا {n}! 😱 ردّها','اتاكلت يا {n} 😂 ارجع البيت'])); } else sfx('click'); }
+  else { if(L.bas){ sfx(L.p===mine?'win':'bad'); if(L.p===mine) say('باصرة يا {n}! 🔥'); } else sfx(L.cap.length?'ok':'click'); } }
+const egName=id=>players[id]?nameOf(id):'(خرج)';
+function egRank(){ const s=egState(), st=egSeats();
+  if(meta.game==='ludo') return st.map((id,p)=>[id,p]).sort((a,b)=>(b[1]===s.winner)-(a[1]===s.winner)||LUDO.home(s,b[1])-LUDO.home(s,a[1])||LUDO.progress(s,b[1])-LUDO.progress(s,a[1]));
+  return st.map((id,p)=>[id,p]).sort((a,b)=>(s.pts?s.pts[b[1]]-s.pts[a[1]]:0)||s.got[b[1]]-s.got[a[1]]); }
+function egPoints(upd){ const s=egState(), st=egSeats(), rank=egRank().map(x=>x[0]).filter(id=>players[id]);
+  upd['meta/rank']=rank.concat(order().filter(id=>!rank.includes(id)));
+  const w=s.winner>=0?st[s.winner]:null; if(w&&players[w]) upd[`players/${w}/pts`]=num(players[w].pts)+3; }
+function egResults(box){ const s=egState(), st=egSeats(), w=s.winner>=0?st[s.winner]:null; let h='';
+  if(meta.game==='ludo'){ h+=`<div class="pcard">🏆 <b>${egName(w)}</b> دخّل قطعه الأربعة الأول!</div>`;
+    h+=egRank().map(([id,p],i)=>`<div class="lp">${i===0?'🥇':LUDO.DOT[s.col[p]]} ${players[id]?avatar(players[id].c):'👻'}<span>${egName(id)}${id===me?' (انت)':''}</span><b>🏠 ${LUDO.home(s,p)}/4</b></div>`).join(''); }
+  else { h+=w?`<div class="pcard">🏆 <b>${egName(w)}</b> كسب الباصرة!</div>`:'<div class="pcard">🤝 تعادل! محدش كسب</div>';
+    h+=egRank().map(([id,p],i)=>`<div class="lp">${i===0&&w?'🥇':'🂡'} ${players[id]?avatar(players[id].c):'👻'}<span>${egName(id)}${id===me?' (انت)':''}</span><b>${s.pts[p]} نقطة · ${s.got[p]} ورقة · ${s.bas[p]} باصرة</b></div>`).join('')+'<p class="stats">الباصرة = 10 نقط، وأكتر واحد معاه ورق = 30</p>'; }
+  box.innerHTML=h; if(shownRes!==meta.round){ shownRes=meta.round; const good=w===me; say(good?'برافو يا {n}! 🎉 الجولة بتاعتك':pick(['الجولة الجاية بتاعتك يا {n} 💪','قربت يا {n}! 😏'])); sfx(good?'win':'lose'); } }
+function egPlayers(s,cur){ const st=egSeats();
+  return '<div class="lc-opps">'+st.map((id,p)=>`<div class="lc-opp${s.turn===p&&s.winner<0&&!s.done?' turn':''}"><span class="av">${players[id]?avatar(players[id].c):'👻'}</span><b>${egName(id)}${id===me?' (انت)':''}</b><span class="cnt">${cur(p)}</span></div>`).join('')+'</div>'; }
+function renderEg(box){
+  const s=egState(), st=egSeats(), mi=st.indexOf(me), my=mi>=0&&s.turn===mi&&s.winner<0&&!s.done, L=s.last, who=L?egName(st[L.p]):'';
+  let o='', m=my?'دورك! 🎯':`الدور على: <b>${egName(st[s.turn])}</b>`;
+  if(meta.game==='ludo'){
+    o+=egPlayers(s,p=>`${LUDO.DOT[s.col[p]]} 🏠 ${LUDO.home(s,p)}/4`);
+    if(L&&L.t==='r'&&L.three) m=`${who}: تلات 6 ورا بعض، الدور راح 😅 • `+m;
+    else if(L&&L.t==='r'&&L.none) m=`${who} جاب ${L.d} ومفيش حركة • `+m;
+    else if(L&&L.t==='m') m=`${who} جاب ${L.d}${L.cap>=0?` وأكل ${egName(st[L.cap])} 💥`:''}${L.home?' ودخّل قطعة 🏠':''} • `+m;
+    else if(L&&L.t==='x') m=`${who} خرج، الدور عدّى • `+m;
+    if(my&&s.rolled) m=`جبت ${s.die}! دوس على القطعة اللي عايز تحركها 👇`;
+    o+=`<div class="ldbar"><span class="turnp">${mi>=0?'لونك: '+LUDO.DOT[s.col[mi]]:'👀 بتتفرج'}</span><button class="dice" onclick="egRoll()" ${my&&!s.rolled?'':'disabled'} aria-label="ارمي الزهر">${s.die?LUDO.DF[s.die-1]:'🎲'}</button></div>`;
+    o+=`<div class="status">${m}</div>`+LUDO.html(s,mi,'egMove');
+  } else {
+    o+=egPlayers(s,p=>`🃏 ${s.hands[p].length} · 📦 ${s.got[p]}${s.bas[p]?' · 🔥'+s.bas[p]:''}`);
+    if(L) m=`${who} رمى ${BASRA.html(L.c,'small')} ${L.bas?'وعمل باصرة! 🔥':L.cap.length?`وأكل ${L.cap.length} ورقة 😋`:''} • `+m;
+    o+=`<div class="status">${m}</div><div class="etable"><div class="elbl" style="color:#bbf7d0">الأرض · فاضل ${s.deck.length} في الكوتشينة</div><div class="erow">${s.table.length?s.table.map(c=>BASRA.html(c)).join(''):'<span class="elbl" style="color:#bbf7d0">الأرض فاضية</span>'}</div></div>`;
+    if(mi>=0) o+=`<div class="elbl">🫵 ورقك</div><div class="erow">${s.hands[mi].map(c=>BASRA.html(c,my?'play':'',my?`onclick="egPlay(${c})"`:'')).join('')}</div>`;
+  }
+  if(mi<0) o+=`<p class="stats">${seats().includes(me)?'اللعبة دي لـ 4 لاعبين بس، انت بتتفرج المرة دي 👀':'دخلت بعد ما الجولة بدأت، هتلعب الجولة الجاية 👀'}</p>`;
+  box.innerHTML=o;
 }
 
 const LEVELS={1:'🟢 سهل',2:'🟡 متوسط',3:'🔴 صعب'};

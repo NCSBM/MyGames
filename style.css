@@ -708,3 +708,48 @@ body.voice-lock .vlock-note{display:block}
 .jadj button.mn{color:#f87171}
 .jsc .jadj{max-width:150px}
 .jtimebtns .opt{padding:4px 10px}
+
+.ludo{display:grid;grid-template-columns:repeat(15,1fr);width:min(92vw,540px);aspect-ratio:1;margin:10px auto;border:3px solid #334155;border-radius:10px;overflow:hidden;background:#0b1220;direction:ltr}
+.ludo .c{position:relative;border:1px solid #1e293b;display:flex;align-items:center;justify-content:center}
+.ludo .t{background:#e2e8f0}.ludo .t.star::after{content:'★';color:#94a3b8;font-size:min(3vw,14px)}
+.ludo .b0{background:#ef4444}.ludo .b1{background:#22c55e}.ludo .b2{background:#eab308}.ludo .b3{background:#3b82f6}
+.ludo .h0{background:#fca5a5}.ludo .h1{background:#86efac}.ludo .h2{background:#fde047}.ludo .h3{background:#93c5fd}
+.ludo .s0{background:#f87171}.ludo .s1{background:#4ade80}.ludo .s2{background:#facc15}.ludo .s3{background:#60a5fa}
+.ludo .ctr{background:conic-gradient(#22c55e 0 25%,#eab308 0 50%,#3b82f6 0 75%,#ef4444 0)}
+.ludo .yard{background:#f8fafc;border-radius:50%;width:80%;height:80%}
+.tk{position:absolute;width:72%;height:72%;border-radius:50%;border:2px solid #0f172a;box-shadow:0 2px 3px #0008;z-index:2;display:flex;align-items:center;justify-content:center;font-size:min(2.4vw,11px);font-weight:800;color:#0f172a}
+.tk.p0{background:#dc2626}.tk.p1{background:#16a34a}.tk.p2{background:#ca8a04}.tk.p3{background:#2563eb}
+.tk.mv{cursor:pointer;animation:tkp .6s infinite alternate;outline:3px solid #fff}
+@keyframes tkp{to{transform:scale(1.18)}}
+.tk.n2{transform:translate(-18%,-18%)}.tk.n3{transform:translate(18%,18%)}
+.ldbar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.dice{width:64px;height:64px;border-radius:14px;background:#f8fafc;color:#0f172a;font-size:40px;display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;box-shadow:0 4px 0 #94a3b8}
+.dice:disabled{opacity:.55;cursor:default}
+.dice.roll{animation:dr .35s}
+@keyframes dr{50%{transform:rotate(180deg) scale(.8)}}
+.turnp{font-weight:800;padding:4px 12px;border-radius:999px}
+/* كروت الباصرة والشايب */
+.ec{display:inline-flex;flex-direction:column;justify-content:space-between;width:min(15vw,64px);aspect-ratio:5/7;border-radius:7px;background:#fff;color:#0f172a;box-shadow:0 2px 4px rgba(0,0,0,.45);font-weight:800;padding:3px 5px;box-sizing:border-box;user-select:none;position:relative;font-size:min(4vw,17px);line-height:1;transition:transform .15s}
+.ec.red{color:#dc2626}
+.ec .cs{align-self:flex-end;font-size:1.5em}
+.ec.back{background:repeating-linear-gradient(45deg,#7c2d12 0 6px,#9a3412 6px 12px);border:2px solid #fff}
+.ec.play{cursor:pointer}.ec.play:hover{transform:translateY(-6px)}
+.ec.hit{outline:3px solid #facc15;transform:scale(1.08)}
+.ec.k{background:linear-gradient(#fff,#fef3c7)}
+.erow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0;min-height:calc(min(15vw,64px)*1.4)}
+.etable{background:radial-gradient(#166534,#14532d);border-radius:16px;padding:12px;margin:8px auto;max-width:560px;min-height:120px}
+.escore{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:6px 0}
+.escore span{background:var(--card);border-radius:999px;padding:4px 12px;font-size:.9rem}
+.escore b{color:var(--accent)}
+.elbl{color:var(--muted);font-size:.85rem;text-align:center}
+.ec.small{width:min(9vw,40px);font-size:min(3vw,12px)}
+
+.sg{display:grid;grid-template-columns:repeat(5,1fr);width:min(92vw,400px);aspect-ratio:1;margin:10px auto;background:#a16207;border:6px solid #713f12;border-radius:10px;gap:3px;padding:3px;direction:ltr}
+.sg .q{background:#fde68a;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.sg .q.ctr{background:#fcd34d}.sg .q.ctr::after{content:'✦';position:absolute;color:#92400e;opacity:.35;font-size:1.4em}
+.sg .q.tg{outline:3px solid #22c55e;outline-offset:-3px}
+.sg .q.last{box-shadow:inset 0 0 0 3px #f97316}
+.sg .pc2{width:74%;height:74%;border-radius:50%;z-index:1;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.4)}
+.sg .pc2.w{background:#f8fafc;border:2px solid #94a3b8}.sg .pc2.b{background:#1f2937;border:2px solid #000}
+.sg .pc2.sel{outline:3px solid #22c55e}
+.ludo,.sg{box-sizing:border-box;max-width:100%}
