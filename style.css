@@ -946,3 +946,24 @@ body.voice-lock .vlock-note{display:block}
 /* g:lines */
 .bl9{gap:2px;background:#334155;padding:3px;border-radius:8px}.bl9 .c{background:#cbd5e1;border-radius:4px}.bl9 .c.s{outline:none}.bl9 .c b{width:74%;height:74%;border-radius:50%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.25)}.bl9 .c.s b{animation:blj .5s infinite alternate}@keyframes blj{to{transform:translateY(-4px)}}
 .blnx{display:flex;gap:6px;justify-content:center;align-items:center;margin:4px}.blnx b{width:20px;height:20px;border-radius:50%;display:inline-block}
+
+/* g:truefalse */
+.tmb{height:8px;background:#334155;border-radius:4px;overflow:hidden;width:min(90vw,380px);margin:6px auto}.tmb i{display:block;height:100%;background:#22c55e;width:100%;transition:width .1s linear}
+.cdo .yes{background:#16a34a}.cdo .no_{background:#dc2626}
+
+/* g:bigger */
+.cdo .big2{min-width:140px;font-size:24px;direction:ltr;padding:18px 10px}
+
+/* g:stopwatch */
+.swc{font-size:min(16vw,64px);font-weight:900;text-align:center;font-variant-numeric:tabular-nums;direction:ltr;margin:10px 0}.swb{display:block;margin:10px auto;width:160px;height:160px;border-radius:50%;font-size:22px;font-weight:900;border:0;color:#fff;background:#2563eb;cursor:pointer;box-shadow:0 6px 0 #1e3a8a}.swb:active{transform:translateY(4px);box-shadow:0 2px 0 #1e3a8a}
+
+/* g:emojiodd */
+.bgd .t.em{background:#f1f5f9;font-size:min(8vw,34px);font-weight:400}
+.tmb{height:8px;background:#334155;border-radius:4px;overflow:hidden;width:min(90vw,380px);margin:6px auto}.tmb i{display:block;height:100%;background:#22c55e;width:100%;transition:width .1s linear}
+
+/* g:seennew */
+.snq{font-size:min(24vw,96px);text-align:center;margin:10px 0;min-height:1.2em}
+
+/* g:rotation */
+.rtw{display:flex;justify-content:center;gap:18px;margin:10px 0}.rtw canvas{background:#0f172a;border-radius:12px;width:140px;height:140px}
+.tmb{height:8px;background:#334155;border-radius:4px;overflow:hidden;width:min(90vw,380px);margin:6px auto}.tmb i{display:block;height:100%;background:#22c55e;width:100%;transition:width .1s linear}

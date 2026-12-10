@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة صح ولا غلط في الحساب أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="truefalse.html">
+<link rel="alternate" hreflang="en" href="en/truefalse.html">
+<meta name="description" content="العب صح ولا غلط أونلاين ببلاش: معادلات حسابية بتظهر بسرعة، قول صح ولا غلط في 60 ثانية.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>✔️ صح ولا غلط</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="tmb"><i id="tbar"></i></div>
+  <div class="bigq" id="q"></div>
+  <div class="cdo" id="opts"></div>
+  <button class="btn" id="go" onclick="newGame()">ابدأ</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>هتظهر معادلة زي 7 × 6 = 42.</li>
+      <li>دوس ✅ لو صح أو ❌ لو غلط (أو الأسهم ⬅️➡️).</li>
+      <li>عندك 60 ثانية. الإجابة الصح بنقطة والغلط بتخصم 3 ثواني.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>صح ولا غلط: حساب بسرعة البرق</h2>
+    <p>التمرين ده بيقوي الحساب الذهني السريع، وهو أسهل من إنك تحسب الناتج بنفسك.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> بص على آخر رقم: 7×6 لازم تنتهي بـ 2.<br><b>2.</b> زوجي × أي رقم = زوجي.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتسرّع الحساب الذهني.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+let tLeft=0, tTot=0, tInt=null;
+function startTimer(sec,onEnd){ clearInterval(tInt); tLeft=tTot=sec; $('tbar').style.width='100%'; tInt=setInterval(()=>{ tLeft-=.1; $('tbar').style.width=Math.max(0,tLeft/tTot*100)+'%'; if(tLeft<=0){ clearInterval(tInt); onEnd(); } },100); }
+
+const K='tfBest'; let score,truth,on=false;
+function q(){ const op=pick(['+','−','×','+','×']); let a,b,r; if(op==='+'){ a=2+Math.floor(Math.random()*40); b=2+Math.floor(Math.random()*40); r=a+b; } else if(op==='−'){ a=20+Math.floor(Math.random()*60); b=2+Math.floor(Math.random()*a); r=a-b; } else { a=2+Math.floor(Math.random()*11); b=2+Math.floor(Math.random()*11); r=a*b; }
+  truth=Math.random()<.5; let shown=r; if(!truth){ const d=pick([1,2,10,-1,-2,-10,a,b]); shown=r+d; if(shown===r) shown++; if(shown<0) shown=r+1; }
+  $('q').textContent=`${a} ${op} ${b} = ${shown}`; }
+function end(){ on=false; $('opts').innerHTML=''; $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); msg(LG(`خلص الوقت! ${score} صح`,`Time’s up! ${score} correct`)); finish(K,score,'إجابة صح','correct',`جبت ${score} في صح ولا غلط ✔️ تقدر تعدّيني؟`,`I scored ${score} in True or False ✔️ Can you beat me?`); }
+window.newGame=()=>{ score=0; on=true; hideShare(); $('go').style.display='none'; showBest(K); msg(LG('صح ولا غلط؟','True or false?'));
+  $('opts').innerHTML=`<button class="btn yes" onclick="ans(true)">✅ ${LG('صح','True')}</button><button class="btn no_" onclick="ans(false)">❌ ${LG('غلط','False')}</button>`; q(); startTimer(60,end); };
+window.ans=v=>{ if(!on) return; if(v===truth){ score++; sfx('ok'); msg(LG(`صح! ${score}`,`Right! ${score}`)); } else { tLeft-=3; sfx('bad'); msg(LG('غلط! -3 ثواني','Wrong! -3 seconds')); } q(); };
+addEventListener('keydown',e=>{ if(!on) return; if(e.key==='ArrowRight') ans(EN?true:false); if(e.key==='ArrowLeft') ans(EN?false:true); });
+showBest(K); msg(LG('دوس ابدأ','Press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('صح ولا غلط يا {n}؟ ✔️','True or false, {n}? ✔️'));
+
+</script>
+</body>
+</html>

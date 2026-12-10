@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stop the Clock at Exactly 5 Seconds | Games World</title>
+<link rel="alternate" hreflang="ar" href="../stopwatch.html">
+<link rel="alternate" hreflang="en" href="stopwatch.html">
+<meta name="description" content="Play Stop the Clock online for free: the timer hides after a moment, stop it at exactly 5 seconds using your sense of time.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⏱️ Stop the Clock</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="swc" id="clk">0.000</div>
+  <button class="swb" id="sw" onclick="press()">Start</button>
+  <div class="status" id="hist"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Press the button to start the clock.</li>
+      <li>After a second and a half the numbers vanish, keep counting in your head.</li>
+      <li>Press again when you feel it has reached 5.000 seconds.</li>
+      <li>The smaller the gap, the better. 5 tries, scored by the average.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Stop the Clock: your sense of time</h2>
+    <p>Our sense of time is not precise, and stress and excitement change it.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Count at a steady rhythm: “one thousand, two thousand”.<br><b>2.</b> Breathe calmly.</p>
+    <h3>Why play</h3>
+    <p>It builds focus and a sense of rhythm.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='stopwatchBest'; let t0=0, run=false, tries=[], raf=0;
+function tick(){ if(!run) return; const e=(performance.now()-t0)/1000; $('clk').textContent=e<1.5?e.toFixed(3):'?.???'; raf=requestAnimationFrame(tick); }
+window.press=()=>{ if(!run){ if(tries.length>=5){ tries=[]; hideShare(); } run=true; t0=performance.now(); $('sw').textContent=LG('وقّف!','Stop!'); sfx('click'); tick(); msg(LG('وقّف عند 5.000','Stop at 5.000')); return; }
+  run=false; cancelAnimationFrame(raf); const e=(performance.now()-t0)/1000, d=Math.round(Math.abs(e-5)*1000); tries.push(d); $('clk').textContent=e.toFixed(3); sfx(d<100?'win':d<300?'ok':'bad');
+  msg(d<50?LG(`🔥 خطير! فرق ${d} ملي ثانية`,`🔥 Amazing! Off by ${d} ms`):LG(`فرق ${d} ملي ثانية`,`Off by ${d} ms`)); $('hist').textContent=tries.map((v,i)=>`${i+1}: ${v}ms`).join(' · ');
+  if(tries.length>=5){ const avg=Math.round(tries.reduce((a,b)=>a+b,0)/5); $('sw').textContent=LG('العب تاني','Again'); msg(LG(`المتوسط: ${avg} ملي ثانية`,`Average: ${avg} ms`)); finish(K,avg,'ملي ثانية','ms',`وقفت الساعة بفرق متوسط ${avg} ملي ثانية بس ⏱️ تقدر تعمل أقل؟`,`I stopped the clock with an average gap of ${avg} ms ⏱️ Can you do better?`,true); }
+  else $('sw').textContent=LG(`محاولة ${tries.length+1}`,`Try ${tries.length+1}`); };
+addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); press(); } });
+showBest(K,true); msg(LG('دوس ابدأ وعد 5 ثواني في دماغك','Press start and count 5 seconds in your head'));
+welcome(bestOf(K,0),LG(`أحسن متوسط ليك ${bestOf(K,'-')} ms`,`Your best average is ${bestOf(K,'-')} ms`),LG('إحساسك بالوقت مظبوط يا {n}؟ ⏱️','Is your timing sharp, {n}? ⏱️'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة شفته قبل كده؟ اختبار الذاكرة أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="seennew.html">
+<link rel="alternate" hreflang="en" href="en/seennew.html">
+<meta name="description" content="العب شفته قبل كده أونلاين ببلاش: إيموجي بيظهر واحد ورا التاني، قول شفته قبل كده ولا جديد. عندك 3 أرواح.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>👁️ شفته قبل كده؟</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div style="text-align:center"><span id="lv"></span> · النقط: <b id="sc">0</b></div>
+  <div class="snq" id="q"></div>
+  <div class="cdo" id="opts"></div>
+  <button class="btn" id="go" onclick="newGame()">ابدأ</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>هيظهر إيموجي واحد في كل مرة.</li>
+      <li>لو ظهر قبل كده في نفس اللعبة دوس "شفته"، لو أول مرة دوس "جديد".</li>
+      <li>كل إجابة صح بنقطة. معاك 3 أرواح ❤️.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>شفته قبل كده: ذاكرة التعرّف</h2>
+    <p>الاختبار ده بيقيس "ذاكرة التعرف"، وهي قدرتك تعرف حاجة شفتها قبل كده.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> اربط كل إيموجي بقصة صغيرة.<br><b>2.</b> متستعجلش: مفيش وقت.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي الذاكرة البصرية.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='seennewBest', POOL=[...'🍎🍌🍇🍓🍉🍒🥝🍍🥥🥕🌽🍄🌶️🥐🍕🍔🍟🌭🍿🧁🍩🍪🎂🍫🍬🍭🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦆🦉🐴🦄🐝🦋🐌🐞🐢🐍🐙🦀🐠🐬🐳🦈🐊🦓🦒🐘🦏🐪🚗🚕🚌🚑🚒🚜🚲✈️🚀⛵🏠🏰⛺🌋🗻⚽🏀🎾🎳🎯🎸🎺🎻🥁🎨📚✏️📌🔑🔒💡🔔⏰📷🎁🎈'].filter(c=>c.trim()&&c!=='️');
+let seen,cur,lives,score,on=false;
+function next(){ const old=[...seen]; const showOld=old.length>2&&Math.random()<.45; let e; if(showOld) e=pick(old); else { const fresh=POOL.filter(p=>!seen.has(p)); e=fresh.length?pick(fresh):pick(old); } cur={e,old:seen.has(e)}; $('q').textContent=e; }
+function upd(){ $('lv').textContent='❤️'.repeat(Math.max(0,lives)); $('sc').textContent=score; }
+window.newGame=()=>{ seen=new Set(); lives=3; score=0; on=true; hideShare(); $('go').style.display='none'; showBest(K); msg(LG('شفته ولا جديد؟','Seen or new?'));
+  $('opts').innerHTML=`<button class="btn" onclick="ans(true)">👁️ ${LG('شفته','Seen')}</button><button class="btn alt" onclick="ans(false)">✨ ${LG('جديد','New')}</button>`; upd(); next(); };
+window.ans=v=>{ if(!on) return; if(v===cur.old){ score++; sfx('ok'); msg(LG('صح ✅','Right ✅')); } else { lives--; sfx('bad'); msg(cur.old?LG('لا، ده ظهر قبل كده!','No, that one appeared before!'):LG('لا، ده أول مرة يظهر!','No, that was its first time!')); }
+  seen.add(cur.e); upd(); if(lives<=0){ on=false; $('opts').innerHTML=''; $('q').textContent=''; $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); msg(LG(`خلصت! ${score} نقطة`,`Game over! ${score} points`)); finish(K,score,'نقطة','points',`جبت ${score} في شفته قبل كده 👁️ ذاكرتك أقوى؟`,`I scored ${score} in Seen It Before 👁️ Is your memory better?`); return; } next(); };
+showBest(K); msg(LG('دوس ابدأ','Press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('ذاكرتك قوية يا {n}؟ 👁️','Strong memory, {n}? 👁️'));
+
+</script>
+</body>
+</html>
