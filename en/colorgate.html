@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Gate Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../colorgate.html">
+<link rel="alternate" hreflang="en" href="colorgate.html">
+<meta name="description" content="Play Color Gate online for free: bounce the ball up and pass through spinning rings only through the part that matches its colour.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🌈 Color Gate</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap to bounce the ball up; release and it falls.</li>
+      <li>Pass through the spinning rings only where the colour matches the ball.</li>
+      <li>⭐ gives a point, and 🎨 changes the ball’s colour.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Color Gate: timing and colour</h2>
+    <p>A colourful timing game: the ring spins, you wait for the right colour.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Make small hops while you wait.<br><b>2.</b> No rush, your colour will come.</p>
+    <h3>Why play</h3>
+    <p>It builds timing and patience.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='colorgateBest', COL=['#f43f5e','#facc15','#22d3ee','#a855f7']; let b,rings,score,st='ready',t,cam;
+function mkRing(y){ return {y,r:76,rot:Math.random()*7,sp:(1.2+Math.random()*.8)*(Math.random()<.5?1:-1),star:true,sw:true}; }
+function reset(){ b={y:440,vy:0,c:Math.floor(Math.random()*4)}; rings=[mkRing(220),mkRing(-130),mkRing(-480)]; score=0; t=0; cam=0; st='ready'; hideShare(); msg(LG('دوس عشان تنط 👆','Tap to hop 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); msg(LG(`خبطت! ${score} — دوس عشان تعيد`,`Hit! ${score} — tap to retry`)); finish(K,score,'نجمة','stars',`جمعت ${score} نجمة في بوابة الألوان 🌈 تقدر تعدّيني؟`,`I got ${score} stars in Color Gate 🌈 Can you beat me?`); }
+function hop(){ if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; t=0; msg(''); } b.vy=-420; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); hop(); }); addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); hop(); } });
+function segAt(r,ang){ let a=((ang-r.rot)%(Math.PI*2)+Math.PI*2)%(Math.PI*2); return Math.floor(a/(Math.PI/2)); }
+function step(dt){ t+=dt; for(const r of rings) r.rot+=r.sp*dt; if(st!=='play') return; b.vy+=1100*dt; b.y+=b.vy*dt; if(b.y-cam<200) cam=b.y-200; if(b.y-cam>H+20) return end();
+  for(const r of rings){ /* الكورة بتقطع الحلقة فوق أو تحت */ for(const [yy,ang] of [[r.y+r.r,Math.PI/2],[r.y-r.r,-Math.PI/2]]){ if(Math.abs(b.y-yy)<8+3){ if(segAt(r,ang)!==b.c) return end(); } }
+    if(r.star&&Math.abs(b.y-r.y)<14){ r.star=false; score++; sfx('ok'); } if(r.sw&&Math.abs(b.y-(r.y-r.r-60))<14){ r.sw=false; let c; do { c=Math.floor(Math.random()*4); } while(c===b.c); b.c=c; sfx('win'); } }
+  if(rings[0].y-cam>H+100) rings.shift(); const top=rings[rings.length-1]; if(top.y-cam>-200) rings.push(mkRing(top.y-350)); }
+function render(){ x.fillStyle='#111827'; x.fillRect(0,0,W,H); x.save(); x.translate(0,-cam);
+  for(const r of rings){ x.lineWidth=14; for(let i=0;i<4;i++){ x.strokeStyle=COL[i]; x.beginPath(); x.arc(W/2,r.y,r.r,r.rot+i*Math.PI/2,r.rot+(i+1)*Math.PI/2); x.stroke(); } if(r.star) emo('⭐',W/2,r.y,24); if(r.sw) emo('🎨',W/2,r.y-r.r-60,22); }
+  x.fillStyle=COL[b.c]; x.beginPath(); x.arc(W/2,b.y,10,0,7); x.fill(); x.restore(); txt(score,40,34,28);
+  if(st==='ready') txt(LG('دوس عشان تنط','Tap to hop'),W/2,520,20); if(st==='over') txt(LG('خبطت!','Hit!'),W/2,260,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('استنى اللون الصح يا {n} 🌈','Wait for your colour, {n} 🌈'));
+
+</script>
+</body>
+</html>

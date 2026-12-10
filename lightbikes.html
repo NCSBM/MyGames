@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة دراجات النور أونلاين ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="lightbikes.html">
+<link rel="alternate" hreflang="en" href="en/lightbikes.html">
+<meta name="description" content="العب دراجات النور أونلاين ببلاش ضد الكمبيوتر: دراجتك بتسيب حيطة نور وراها، حاصر الكمبيوتر وخليه يخبط قبلك.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏍️ دراجات النور</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دراجتك 🔵 ماشية لوحدها وبتسيب خط نور وراها.</li>
+      <li>غيّر الاتجاه بالأسهم أو بالسحب على الشاشة.</li>
+      <li>اللي يخبط في حيطة أو خط نور يخسر.</li>
+      <li>اجمع 3 جولات عشان تكسب الماتش.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>دراجات النور: لعبة المساحة</h2>
+    <p>ألعاب دراجات النور بتعتمد على قطع الطريق على الخصم وحماية مساحتك.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> متدخلش في ممرات ضيقة.<br><b>2.</b> اقطع الطريق قدام الخصم.<br><b>3.</b> خلي مساحتك أكبر من مساحته.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي رد الفعل والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='bikesStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const C=36, R=54, CS=10; let grid,P,A,st,tAcc,rw,score,sw;
+function round(){ grid=new Uint8Array(C*R); P={x:9,y:44,dx:0,dy:-1,nx:0,ny:-1}; A={x:26,y:10,dx:0,dy:1}; grid[P.y*C+P.x]=1; grid[A.y*C+A.x]=2; tAcc=0; st='ready'; msg(LG(`جولة ${score[0]+score[1]+1} · ${score[0]}-${score[1]} · دوس عشان تبدأ`,`Round ${score[0]+score[1]+1} · ${score[0]}-${score[1]} · tap to start`)); }
+function newGame(){ score=[0,0]; hideShare(); stats(); round(); }
+window.newGame=newGame;
+function turnTo(dx,dy){ if(dx===-P.dx&&dy===-P.dy) return; P.nx=dx; P.ny=dy; }
+addEventListener('keydown',e=>{ const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]; if(m){ e.preventDefault(); if(st==='ready') st='play'; turnTo(...m); } });
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); sw=pt(e); if(st==='ready'){ st='play'; return; } if(st==='done'){ if(score[0]>=3||score[1]>=3) newGame(); else round(); } });
+cv.addEventListener('pointermove',e=>{ if(!sw) return; const p=pt(e), dx=p.x-sw.x, dy=p.y-sw.y; if(Math.hypot(dx,dy)<20) return; if(Math.abs(dx)>Math.abs(dy)) turnTo(Math.sign(dx),0); else turnTo(0,Math.sign(dy)); sw=p; });
+addEventListener('pointerup',()=>sw=null);
+const free=(x0,y0)=>x0>=0&&x0<C&&y0>=0&&y0<R&&!grid[y0*C+x0];
+function reach(x0,y0,lim){ const seen=new Set([y0*C+x0]), q=[[x0,y0]]; while(q.length&&seen.size<lim){ const [a,b]=q.shift(); for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const k=(b+dy)*C+a+dx; if(free(a+dx,b+dy)&&!seen.has(k)){ seen.add(k); q.push([a+dx,b+dy]); } } } return seen.size; }
+function ai(){ const opts=[[A.dx,A.dy],[A.dy,-A.dx],[-A.dy,A.dx]]; let best=opts[0], bs=-1e9; for(const [dx,dy] of opts){ const nx=A.x+dx, ny=A.y+dy; if(!free(nx,ny)) continue; grid[ny*C+nx]=2; let s=reach(nx,ny,400)+Math.random()*3; const dP=Math.abs(nx-P.x)+Math.abs(ny-P.y); s-=dP*.15; if(dx===A.dx&&dy===A.dy) s+=2; grid[ny*C+nx]=0; if(s>bs){ bs=s; best=[dx,dy]; } } A.dx=best[0]; A.dy=best[1]; }
+function tick(){ P.dx=P.nx; P.dy=P.ny; ai(); const px=P.x+P.dx, py=P.y+P.dy, ax=A.x+A.dx, ay=A.y+A.dy; const pd=!free(px,py)||(px===ax&&py===ay), ad=!free(ax,ay)||(px===ax&&py===ay);
+  if(pd||ad){ st='done'; if(pd&&ad){ sfx('bad'); msg(LG('💥 الاتنين خبطوا! الجولة متعادة','💥 Both crashed! Round replayed — tap')); return; } if(ad){ score[0]++; sfx('win'); } else { score[1]++; sfx('bad'); }
+    if(score[0]>=3){ msg(LG(`🏆 كسبت الماتش ${score[0]}-${score[1]}!`,`🏆 You won the match ${score[0]}-${score[1]}!`)); return result('win','كسبت الكمبيوتر في دراجات النور 🏍️','I beat the computer at Light Bikes 🏍️'); }
+    if(score[1]>=3){ msg(LG(`😅 الكمبيوتر كسب ${score[1]}-${score[0]}`,`😅 The computer won ${score[1]}-${score[0]}`)); return result('lose','الكمبيوتر غلبني في دراجات النور 🏍️ تقدر تكسبه؟','The computer beat me at Light Bikes 🏍️ Can you win?'); }
+    msg((ad?LG('✅ الكمبيوتر خبط!','✅ The computer crashed!'):LG('❌ خبطت!','❌ You crashed!'))+LG(` ${score[0]}-${score[1]} · دوس للجولة الجاية`,` ${score[0]}-${score[1]} · tap for next round`)); return; }
+  P.x=px; P.y=py; A.x=ax; A.y=ay; grid[py*C+px]=1; grid[ay*C+ax]=2; }
+function step(dt){ if(st!=='play') return; tAcc+=dt; while(tAcc>.075&&st==='play'){ tAcc-=.075; tick(); } }
+function render(){ x.fillStyle='#020617'; x.fillRect(0,0,W,H); x.strokeStyle='rgba(56,189,248,.07)'; for(let i=0;i<=C;i++){ x.beginPath(); x.moveTo(i*CS,0); x.lineTo(i*CS,R*CS); x.stroke(); } for(let j=0;j<=R;j++){ x.beginPath(); x.moveTo(0,j*CS); x.lineTo(C*CS,j*CS); x.stroke(); }
+  for(let k=0;k<C*R;k++) if(grid[k]){ x.fillStyle=grid[k]===1?'#38bdf8':'#f97316'; x.fillRect((k%C)*CS+1,Math.floor(k/C)*CS+1,CS-2,CS-2); }
+  x.fillStyle='#fff'; x.fillRect(P.x*CS,P.y*CS,CS,CS); x.fillRect(A.x*CS,A.y*CS,CS,CS); txt(`${score[0]} - ${score[1]}`,W/2,20,18); }
+newGame(); runLoop(step,render);
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('سيب نورك يا {n} 🏍️','Leave your light, {n} 🏍️'));
+
+</script>
+</body>
+</html>

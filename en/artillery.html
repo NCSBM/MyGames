@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artillery Tank Game Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../artillery.html">
+<link rel="alternate" hreflang="en" href="artillery.html">
+<meta name="description" content="Play Artillery online for free against the computer: set the angle and power, mind the wind, and hit the enemy tank before it hits you.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💣 Artillery</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="400" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="opts" style="justify-content:center;gap:6px;display:flex;flex-wrap:wrap;margin:6px 0">
+   <button class="btn alt" onclick="adj('a',5)">↺ Angle +</button><button class="btn alt" onclick="adj('a',-5)">↻ Angle −</button>
+   <button class="btn alt" onclick="adj('p',5)">💪 Power +</button><button class="btn alt" onclick="adj('p',-5)">Power −</button>
+   <button class="btn" onclick="fire()">🔥 Fire</button></div>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are the green tank on the left; the computer is red on the right.</li>
+      <li>Adjust angle and power with the buttons (or drag on the screen), then Fire 🔥.</li>
+      <li>Shells feel gravity and wind 💨 and dig into the ground.</li>
+      <li>Each tank has 3 hearts. First to run out loses.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Artillery: projectile physics</h2>
+    <p>Artillery games are among the oldest computer games, built on projectile physics.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> If the shell falls short, add a little power.<br><b>2.</b> A strong headwind needs more power.<br><b>3.</b> 45 degrees goes furthest.</p>
+    <h3>Why play</h3>
+    <p>It teaches physics hands-on.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='artilleryStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+let G,T,turn,shell,wind,ang,pow,hp,over,busy,boom,drag;
+function terrain(){ G=[]; const a=Math.random()*2, b=Math.random()*2; for(let i=0;i<=W;i++) G.push(270+Math.sin(i/50+a)*35+Math.sin(i/23+b)*14); for(const cx of [40,320]) for(let i=cx-18;i<=cx+18;i++) G[i]=G[cx]; }
+function newGame(){ terrain(); T=[{x:40,c:'#22c55e'},{x:320,c:'#ef4444'}]; ang=45; pow=60; hp=[3,3]; turn=0; shell=null; boom=null; over=false; busy=false; nwind(); hideShare(); stats(); msg(LG('دورك: ظبط واضرب 🔥','Your turn: aim and fire 🔥')); }
+window.newGame=newGame;
+function nwind(){ wind=Math.round((Math.random()*2-1)*30); }
+const ty=i=>G[Math.round(T[i].x)]-8;
+window.adj=(k,d)=>{ if(busy||over||turn) return; if(k==='a') ang=Math.max(5,Math.min(85,ang+d)); else pow=Math.max(20,Math.min(100,pow+d)); sfx('click'); };
+cv.addEventListener('pointerdown',e=>{ if(busy||over||turn) return; drag=pt(e); });
+cv.addEventListener('pointermove',e=>{ if(!drag) return; const p=pt(e); const dx=T[0].x-p.x, dy=ty(0)-p.y; if(Math.hypot(dx,dy)<10) return; ang=Math.max(5,Math.min(85,Math.round(Math.atan2(-dy,-dx)*180/Math.PI))); pow=Math.max(20,Math.min(100,Math.round(Math.hypot(dx,dy)/1.4))); });
+addEventListener('pointerup',()=>{ drag=null; });
+function launch(i,a,p){ const rad=a*Math.PI/180, d=i===0?1:-1; shell={x:T[i].x+d*Math.cos(rad)*16,y:ty(i)-Math.sin(rad)*16,vx:d*Math.cos(rad)*p*4.2,vy:-Math.sin(rad)*p*4.2,from:i}; busy=true; sfx('click'); }
+window.fire=()=>{ if(busy||over||turn) return; launch(0,ang,pow); };
+function cpuShot(){ /* بيجرب زوايا وقوة ويختار الأقرب مع شوية غلط */ let best=null, bd=1e9; for(let a=20;a<=75;a+=5) for(let p=30;p<=100;p+=2){ const r=sim(1,a,p); const d=Math.abs(r-T[0].x); if(d<bd){ bd=d; best=[a,p]; } } const err=Math.max(0,8-(3-hp[0])*2); launch(1,best[0],best[1]+(Math.random()-.5)*err); }
+function sim(i,a,p){ const rad=a*Math.PI/180, d=i===0?1:-1; let X=T[i].x+d*Math.cos(rad)*16, Y=ty(i)-Math.sin(rad)*16, vx=d*Math.cos(rad)*p*4.2, vy=-Math.sin(rad)*p*4.2; for(let s=0;s<800;s++){ vy+=300*.01; vx+=wind*.6*.01; X+=vx*.01; Y+=vy*.01; if(X<0||X>W) return X; if(Y>=G[Math.round(X)]) return X; } return X; }
+function explode(X,Y){ boom={x:X,y:Y,l:.5}; for(let i=Math.max(0,Math.round(X-22));i<=Math.min(W,Math.round(X+22));i++){ const d=Math.sqrt(Math.max(0,22*22-(i-X)*(i-X))); if(G[i]<Y+d) G[i]=Math.min(H-10,Math.max(G[i],Y+d)); }
+  let hit=-1; for(let i=0;i<2;i++) if(Math.hypot(T[i].x-X,ty(i)-Y)<28){ hp[i]--; hit=i; } sfx(hit>=0?'bad':'click'); return hit; }
+function step(dt){ if(boom){ boom.l-=dt; if(boom.l<=0) boom=null; } if(!shell) return; for(let s=0;s<3;s++){ const d=dt/3; shell.vy+=300*d; shell.vx+=wind*.6*d; shell.x+=shell.vx*d; shell.y+=shell.vy*d;
+  if(shell.x<0||shell.x>W||shell.y>H){ shell=null; return next(-1); } if(shell.y>=G[Math.round(shell.x)]||T.some((t,i)=>Math.hypot(t.x-shell.x,ty(i)-shell.y)<12)){ const h=explode(shell.x,shell.y); shell=null; return next(h); } } }
+function next(h){ if(hp[1]<=0){ over=true; busy=false; msg(LG('🏆 دمرت دبابة الكمبيوتر!','🏆 You destroyed the computer’s tank!')); return result('win','دمّرت دبابة الكمبيوتر في المدفعية 💣','I destroyed the computer’s tank in Artillery 💣'); }
+  if(hp[0]<=0){ over=true; busy=false; msg(LG('😅 دبابتك اتدمرت','😅 Your tank was destroyed')); return result('lose','الكمبيوتر دمّر دبابتي في المدفعية 💣 تقدر تكسبه؟','The computer destroyed my tank in Artillery 💣 Can you win?'); }
+  turn=1-turn; nwind(); if(turn===1){ msg(h===1?LG('💥 إصابة! الكمبيوتر بيصوّب...','💥 Hit! The computer is aiming...'):LG('الكمبيوتر بيصوّب...','The computer is aiming...')); setTimeout(cpuShot,900); } else { busy=false; msg(h===0?LG('💥 اتضربت! دورك','💥 You were hit! Your turn'):LG('دورك: ظبط واضرب 🔥','Your turn: aim and fire 🔥')); } }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#7dd3fc'); g.addColorStop(1,'#e0f2fe'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.fillStyle='#65a30d'; x.beginPath(); x.moveTo(0,H); G.forEach((y,i)=>x.lineTo(i,y)); x.lineTo(W,H); x.fill();
+  T.forEach((t,i)=>{ const y=ty(i); x.fillStyle=t.c; x.fillRect(t.x-14,y-6,28,12); x.beginPath(); x.arc(t.x,y-6,8,Math.PI,0); x.fill(); const a=(i===0?ang:45)*Math.PI/180, d=i===0?1:-1; x.strokeStyle=t.c; x.lineWidth=4; x.beginPath(); x.moveTo(t.x,y-8); x.lineTo(t.x+d*Math.cos(a)*18,y-8-Math.sin(a)*18); x.stroke(); txt('❤️'.repeat(Math.max(0,hp[i])),t.x,y-30,11); });
+  if(shell){ x.fillStyle='#111'; x.beginPath(); x.arc(shell.x,shell.y,4,0,7); x.fill(); }
+  if(boom){ x.fillStyle=`rgba(249,115,22,${boom.l*2})`; x.beginPath(); x.arc(boom.x,boom.y,26*(1.2-boom.l),0,7); x.fill(); }
+  txt(`💨 ${wind>0?'→':wind<0?'←':''} ${Math.abs(wind)}`,W/2,22,16); txt(LG(`زاوية ${ang}° · قوة ${pow}`,`Angle ${ang}° · Power ${pow}`),W/2,46,15); }
+newGame(); runLoop(step,render);
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('صوّب يا {n} 💣','Take aim, {n} 💣'));
+
+</script>
+</body>
+</html>

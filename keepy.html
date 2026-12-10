@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة تنطيط الكورة أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="keepy.html">
+<link rel="alternate" hreflang="en" href="en/keepy.html">
+<meta name="description" content="العب تنطيط الكورة أونلاين ببلاش: دوس على الكورة عشان تنطّها لفوق ومتخليهاش تقع على الأرض.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚽ تنطيط الكورة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس على الكورة عشان تنطّها لفوق.</li>
+      <li>لو دوست على جنب الكورة هتروح للناحية التانية.</li>
+      <li>كل نطة بنقطة. لو وقعت على الأرض تخسر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>تنطيط الكورة: مهارة الكباتن</h2>
+    <p>تنطيط الكورة من أول المهارات اللي لاعيبة الكورة بيتعلموها.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> دوس تحت الكورة من النص عشان تطلع مستقيم.<br><b>2.</b> متستناش لحد ما تقرب من الأرض.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التوقيت والتركيز.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='keepyBest'; let b,score,st='ready',t,parts;
+function reset(){ b={x:W/2,y:300,vx:0,vy:0,a:0}; score=0; t=0; parts=[]; st='ready'; hideShare(); msg(LG('دوس على الكورة 👆','Tap the ball 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); msg(LG(`وقعت! ${score} — دوس عشان تعيد`,`It dropped! ${score} — tap to retry`)); finish(K,score,'نطة','kicks',`نطّطت الكورة ${score} مرة ⚽ تقدر تعدّيني؟`,`I did ${score} keepy uppies ⚽ Can you beat me?`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.6) reset(); return; } const p=pt(e); if(Math.hypot(p.x-b.x,p.y-b.y)>46) return; if(st==='ready'){ st='play'; t=0; msg(''); }
+  b.vy=-620-Math.min(200,score*6); b.vx=(b.x-p.x)*9; score++; sfx('click'); for(let i=0;i<8;i++) parts.push({x:p.x,y:p.y,vx:(Math.random()-.5)*200,vy:Math.random()*-150,l:.4}); });
+function step(dt){ t+=dt; parts.forEach(q=>{ q.x+=q.vx*dt; q.y+=q.vy*dt; q.l-=dt; }); parts=parts.filter(q=>q.l>0); if(st!=='play') return;
+  b.vy+=900*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; b.a+=b.vx*dt*.03; if(b.x<26){ b.x=26; b.vx=Math.abs(b.vx)*.7; } if(b.x>W-26){ b.x=W-26; b.vx=-Math.abs(b.vx)*.7; } if(b.y<26){ b.y=26; b.vy=Math.abs(b.vy)*.3; } if(b.y>H-60) end(); }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#38bdf8'); g.addColorStop(1,'#bae6fd'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#16a34a'; x.fillRect(0,H-60,W,60); x.fillStyle='#22c55e'; for(let i=0;i<W;i+=40) x.fillRect(i,H-60,20,60);
+  x.save(); x.translate(b.x,b.y); x.rotate(b.a); emo('⚽',0,0,52); x.restore(); parts.forEach(q=>{ x.fillStyle='#fff'; x.fillRect(q.x,q.y,3,3); });
+  txt(score,W/2,60,48); if(st==='ready') txt(LG('دوس على الكورة','Tap the ball'),W/2,200,24); if(st==='over') txt(LG('وقعت!','Dropped!'),W/2,200,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('نطّط يا {n} ⚽','Keep it up, {n} ⚽'));
+
+</script>
+</body>
+</html>
