@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Odd Color: Spot the Different Shade Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../oddcolor.html">
+<link rel="alternate" hreflang="en" href="oddcolor.html">
+<meta name="description" content="Play Odd Color online for free: every square is the same color except one. Find it fast before time runs out.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎨 Odd Color</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bgd" id="board" style="gap:4px"></div>
+  <button class="btn" id="go" onclick="newGame()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>All squares share one color except one that is slightly different.</li>
+      <li>Tap it fast. The difference shrinks and the grid grows as you go.</li>
+      <li>You have 60 seconds, and a wrong tap costs 3 seconds.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Odd Color: an eye test</h2>
+    <p>The human eye can tell millions of colors apart, but tiny differences need focus.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Look at the whole grid, not square by square.<br><b>2.</b> Turn up your screen brightness.<br><b>3.</b> The odd square often pops out in your peripheral vision.</p>
+    <h3>Why play</h3>
+    <p>It sharpens visual precision and focus.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='oddcolorBest'; let score, tl, odd, tick=null, on=false;
+window.newGame=()=>{ score=0; tl=60; on=true; hideShare(); $('go').style.display='none'; showBest(K); clearInterval(tick); tick=setInterval(()=>{ tl--; status(); if(tl<=0) end(); },1000); next(); };
+function status(){ msg(LG(`النقط: ${score} | ⏱️ ${Math.max(0,tl)}`,`Score: ${score} | ⏱️ ${Math.max(0,tl)}`)); }
+function next(){ const n=Math.min(8,2+Math.floor(score/3)), h=Math.floor(Math.random()*360), s=55+Math.random()*30, l=45+Math.random()*15, d=Math.max(3,26-score*1.1);
+  odd=Math.floor(Math.random()*n*n); const b=$('board'); b.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  b.innerHTML=[...Array(n*n).keys()].map(k=>`<div class="t" style="background:hsl(${h},${s}%,${k===odd?l+d:l}%)" onclick="tap(${k})"></div>`).join(''); status(); }
+window.tap=k=>{ if(!on) return; if(k===odd){ score++; sfx('ok'); next(); } else { tl-=3; sfx('bad'); status(); if(tl<=0) end(); } };
+function end(){ if(!on) return; on=false; clearInterval(tick); $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); msg(LG(`الوقت خلص! ${score} نقطة`,`Time! ${score} points`)); finish(K,score,'نقطة','points',`لقيت ${score} لون مختلف في دقيقة 🎨 عينك أحسن؟`,`I found ${score} odd colors in a minute 🎨 Sharper eyes?`); }
+$('board').style.gridTemplateColumns='repeat(2,1fr)'; showBest(K); msg(LG('دوس ابدأ','Press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('عينك حادة يا {n}؟ 🎨','Sharp eyes, {n}? 🎨'));
+
+</script>
+</body>
+</html>

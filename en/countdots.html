@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dot Count: Quick Counting Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../countdots.html">
+<link rel="alternate" hreflang="en" href="countdots.html">
+<meta name="description" content="Play Dot Count online for free: dots flash for a moment, then tell how many you saw. A speed-of-perception workout.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔵 Dot Count</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="cdb" id="box"></div>
+  <div class="cdo" id="opts"></div>
+  <button class="btn" id="go" onclick="newGame()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Dots appear for just half a second.</li>
+      <li>Pick how many there were.</li>
+      <li>Each correct answer is a point, over 10 rounds. Dots grow and time shrinks as you go.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Dot Count: quick perception</h2>
+    <p>Knowing how many items there are without counting is called subitizing, and this exercise trains it.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Don’t count one by one, see groups.<br><b>2.</b> Treat nearby dots as shapes (triangle, square).<br><b>3.</b> Focus on the middle of the box.</p>
+    <h3>Why play</h3>
+    <p>It builds fast perception and estimation.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='countdotsBest'; let rnd, score, ans, busy;
+window.newGame=()=>{ rnd=0; score=0; hideShare(); $('go').style.display='none'; showBest(K); next(); };
+function next(){ if(rnd>=10){ $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); $('opts').innerHTML=''; msg(LG(`خلصت! ${score} من 10`,`Done! ${score} of 10`)); finish(K,score,'من 10','of 10',`عدّيت النقط صح ${score} من 10 🔵`,`I got ${score}/10 in Dot Count 🔵`); return; }
+  rnd++; const lo=3+Math.floor(rnd/2), hi=lo+4; ans=lo+Math.floor(Math.random()*(hi-lo+1)); const pts=[];
+  while(pts.length<ans){ const p=[8+Math.random()*84,8+Math.random()*84]; if(pts.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>11)) pts.push(p); }
+  $('box').innerHTML=pts.map(p=>`<i style="left:${p[0]}%;top:${p[1]}%"></i>`).join(''); $('opts').innerHTML=''; msg(LG(`جولة ${rnd} من 10`,`Round ${rnd} of 10`)); busy=true;
+  setTimeout(()=>{ $('box').innerHTML=''; busy=false; const o=new Set([ans]); while(o.size<4){ const v=ans+Math.floor(Math.random()*7)-3; if(v>0) o.add(v); }
+    $('opts').innerHTML=[...o].sort((a,b)=>a-b).map(v=>`<button class="btn alt" onclick="pickN(${v})">${v}</button>`).join(''); },Math.max(350,800-rnd*40)); }
+window.pickN=v=>{ if(busy) return; busy=true; if(v===ans){ score++; sfx('ok'); msg(LG('صح! ✅','Correct! ✅')); } else { sfx('bad'); msg(LG(`غلط، كانوا ${ans}`,`Wrong, it was ${ans}`)); } setTimeout(next,700); };
+showBest(K); msg(LG('دوس ابدأ','Press start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)} من 10`,`Your best is ${bestOf(K,0)}/10`),LG('عينك سريعة يا {n}؟ 🔵','Quick eyes, {n}? 🔵'));
+
+</script>
+</body>
+</html>
