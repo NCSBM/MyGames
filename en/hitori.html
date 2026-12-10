@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shade Numbers Puzzle Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../hitori.html">
+<link rel="alternate" hreflang="en" href="hitori.html">
+<meta name="description" content="Play Shade Numbers online for free: shade cells so no number repeats in any row or column, without shaded cells touching.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⬛ Shade Numbers</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pzg" id="board"></div>
+  <button class="btn" onclick="newGame()">New puzzle</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap a cell: normal ← shaded ⬛ ← marked ✅ (sure it stays) ← normal.</li>
+      <li>No number may repeat in any row or column (among unshaded cells).</li>
+      <li>Shaded cells may not touch side by side (diagonal is fine).</li>
+      <li>All unshaded cells must stay connected.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Shade Numbers: a clever Japanese puzzle</h2>
+    <p>A Japanese puzzle (Hitori) with simple rules that needs real logic.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> In 3 _ 3 the middle can’t be shaded, since one of the 3s must be.<br><b>2.</b> Once you shade a cell, its neighbours must be ✅.</p>
+    <h3>Why play</h3>
+    <p>It builds deduction and logical thinking.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function showSolved(K){ $('stats').innerHTML=LG('ألغاز اتحلت','Puzzles solved')+` <b>${bestOf(K,0)}</b>`; }
+function solvedIt(K,shAr,shEn){ store.set(K,bestOf(K,0)+1); showSolved(K); say(pick(MSG.win)); sfx('win'); gameOver('win',LG(shAr,shEn)); }
+
+function sizes(list,cur,lab){ $('sz').innerHTML=list.map(s=>`<button class="opt${s===cur?' sel':''}" onclick="setSize(${s})">${lab(s)}</button>`).join(''); }
+/* مربع لاتيني عشوائي + حلّال بيعدّ الحلول (لحد 2) */
+function latin(n){ const r=[...Array(n).keys()]; const rows=shuffle(r.slice()), cols=shuffle(r.slice()), sym=shuffle(r.slice());
+  return [...Array(n*n).keys()].map(k=>sym[(rows[Math.floor(k/n)]+cols[k%n])%n]+1); }
+function countSol(n,givens,okFn,limit){ const g=givens.slice(); let cnt=0;
+  (function rec(k){ if(cnt>=limit) return; if(k===n*n){ cnt++; return; } if(g[k]){ if(okFn(g,k)) rec(k+1); return; }
+    const r=Math.floor(k/n), c=k%n;
+    for(let v=1;v<=n;v++){ let bad=false; for(let i=0;i<n;i++){ if(g[r*n+i]===v||g[i*n+c]===v){ bad=true; break; } } if(bad) continue;
+      g[k]=v; if(okFn(g,k)) rec(k+1); g[k]=0; if(cnt>=limit) return; } })(0);
+  return cnt; }
+
+const K='hitoriSolved'; let n=5,num,st,over,hsol;
+window.setSize=s=>{ n=s; newGame(); };
+const nbs=k=>{ const r=Math.floor(k/n), c=k%n, o=[]; if(r) o.push(k-n); if(r<n-1) o.push(k+n); if(c) o.push(k-1); if(c<n-1) o.push(k+1); return o; };
+function connected(sh){ const start=[...Array(n*n).keys()].find(k=>!sh[k]); const seen=new Set([start]), q=[start]; while(q.length){ const k=q.pop(); for(const m of nbs(k)) if(!sh[m]&&!seen.has(m)){ seen.add(m); q.push(m); } } return seen.size===sh.filter(v=>!v).length; }
+function newGame(){ over=false; hideShare(); showSolved(K); sizes([5,6,7],n,s=>`${s}×${s}`);
+  num=latin(n); const sh=Array(n*n).fill(0); const target=Math.round(n*n*.3);
+  for(const k of shuffle([...Array(n*n).keys()])){ if(sh.filter(v=>v).length>=target) break; if(nbs(k).some(m=>sh[m])) continue; sh[k]=1; if(!connected(sh)) sh[k]=0; }
+  for(let k=0;k<n*n;k++) if(sh[k]){ const r=Math.floor(k/n), c=k%n, cand=[]; for(let i=0;i<n;i++){ if(!sh[r*n+i]&&i!==c) cand.push(num[r*n+i]); if(!sh[i*n+c]&&i!==r) cand.push(num[i*n+c]); } num[k]=pick(cand); }
+  hsol=sh; st=Array(n*n).fill(0); draw(); msg(LG('ظلّل الأرقام المتكررة ⬛','Shade the repeated numbers ⬛')); }
+window.newGame=newGame;
+function check(){ const sh=st.map(v=>v===1?1:0); for(let k=0;k<n*n;k++) if(sh[k]&&nbs(k).some(m=>sh[m])) return false;
+  for(let i=0;i<n;i++){ const a=new Set(), b=new Set(); for(let j=0;j<n;j++){ if(!sh[i*n+j]){ if(a.has(num[i*n+j])) return false; a.add(num[i*n+j]); } if(!sh[j*n+i]){ if(b.has(num[j*n+i])) return false; b.add(num[j*n+i]); } } }
+  return connected(sh); }
+function draw(){ const b=$('board'); b.style.gridTemplateColumns=`repeat(${n},1fr)`; b.classList.toggle('win',over);
+  const bad=new Set(); for(let k=0;k<n*n;k++) if(st[k]===1) for(const m of nbs(k)) if(st[m]===1){ bad.add(k); bad.add(m); }
+  b.innerHTML=num.map((v,k)=>`<div class="c${st[k]===1?' sh':''}${st[k]===2?' ok':''}${bad.has(k)?' bad':''}" onclick="tap(${k})">${v}</div>`).join(''); }
+window.tap=k=>{ if(over) return; st[k]=(st[k]+1)%3; sfx('click'); draw(); if(check()){ over=true; draw(); msg(LG('🎉 حليت اللغز!','🎉 Puzzle solved!')); solvedIt(K,`حليت لغز ظلّل الأرقام ${n}×${n} ⬛`,`I solved a ${n}×${n} Shade Numbers puzzle ⬛`); } };
+newGame();
+welcome(bestOf(K,0),LG(`حليت ${bestOf(K,0)} لغز`,`You solved ${bestOf(K,0)} puzzles`),LG('ظلّل صح يا {n} ⬛','Shade wisely, {n} ⬛'));
+
+</script>
+</body>
+</html>

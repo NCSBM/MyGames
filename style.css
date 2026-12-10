@@ -921,3 +921,28 @@ body.voice-lock .vlock-note{display:block}
 
 /* g:foxgeese */
 .fg .x{background:#fde68a}.fg .x.no{background:transparent;cursor:default}
+
+/* g:binary */
+.pzg{display:grid;margin:10px auto;width:min(92vw,400px);aspect-ratio:1;direction:ltr;gap:3px;box-sizing:border-box;max-width:100%}
+.pzg .c{background:#e2e8f0;color:#0f172a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(6vw,26px);cursor:pointer;user-select:none;position:relative}
+.pzg .c.g{cursor:default;background:#cbd5e1}.pzg .c.s{outline:3px solid #f59e0b;z-index:1}.pzg .c.bad{color:#dc2626}
+.pzg.win .c{box-shadow:0 0 0 2px #22c55e}
+.pzg .c.A{background:#ef4444}.pzg .c.B{background:#3b82f6}.pzg .c.A.g,.pzg .c.B.g{box-shadow:inset 0 0 0 4px rgba(0,0,0,.25)}
+
+/* g:magic */
+.pzg .sum{position:absolute;font-size:10px;color:#64748b}
+
+/* g:mathgrid */
+.mg{gap:0;background:#0f172a;padding:2px;border-radius:8px}.mg .c{border-radius:0;border:1px solid #94a3b8}.mg .c i{position:absolute;top:2px;left:3px;font-size:min(2.8vw,12px);font-style:normal;color:#7c3aed;font-weight:800}
+.mg .c.bt{border-top:3px solid #0f172a}.mg .c.bb{border-bottom:3px solid #0f172a}.mg .c.bl{border-left:3px solid #0f172a}.mg .c.br{border-right:3px solid #0f172a}
+
+/* g:hitori */
+.pzg .c.sh{background:#1e293b;color:#475569}.pzg .c.ok{box-shadow:inset 0 0 0 3px #22c55e}
+
+/* g:picswap */
+.psw{gap:2px}.psw .c{background-repeat:no-repeat;border-radius:3px}.psw .c.s{outline:3px solid #facc15}.psw .c.ok{}
+.psprev{display:block;margin:6px auto;width:90px;height:90px;border-radius:8px}
+
+/* g:lines */
+.bl9{gap:2px;background:#334155;padding:3px;border-radius:8px}.bl9 .c{background:#cbd5e1;border-radius:4px}.bl9 .c.s{outline:none}.bl9 .c b{width:74%;height:74%;border-radius:50%;box-shadow:inset -3px -4px 0 rgba(0,0,0,.25)}.bl9 .c.s b{animation:blj .5s infinite alternate}@keyframes blj{to{transform:translateY(-4px)}}
+.blnx{display:flex;gap:6px;justify-content:center;align-items:center;margin:4px}.blnx b{width:20px;height:20px;border-radius:50%;display:inline-block}

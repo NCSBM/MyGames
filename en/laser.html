@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laser Mirrors Puzzle Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../laser.html">
+<link rel="alternate" hreflang="en" href="laser.html">
+<meta name="description" content="Play Laser Mirrors online for free: rotate the mirrors to guide the laser beam to the target. Levels get harder.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔦 Laser Mirrors</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The laser 🔦 shoots from the left.</li>
+      <li>Tap any mirror to flip it (/ or \).</li>
+      <li>Guide the beam until it reaches the target 💎.</li>
+      <li>Each level adds more mirrors.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Laser Mirrors: physics puzzles</h2>
+    <p>A mirror reflects light at an angle, the idea behind every laser puzzle.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Start from the target and work backward.<br><b>2.</b> You don’t need every mirror.</p>
+    <h3>Why play</h3>
+    <p>It teaches reflection and backward thinking.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='laserLv', N=7, CS=48, X0=(W-N*CS)/2, Y0=110; let lv,M,src,tgt,won,t,seed;
+/* M[k]: 0 فاضي، 1 = '/'، 2 = '\\' */
+function trace(m){ let r=src, c=-1, dr=0, dc=1; const pts=[[X0,Y0+r*CS+CS/2]], cells=[]; let defl=0;
+  for(let i=0;i<200;i++){ r+=dr; c+=dc; if(r<0||r>=N||c<0||c>=N){ pts.push([X0+c*CS+CS/2-dc*CS/2,Y0+r*CS+CS/2-dr*CS/2]); return {pts,cells,defl,hit:false}; }
+    const k=r*N+c; cells.push(k); pts.push([X0+c*CS+CS/2,Y0+r*CS+CS/2]); if(k===tgt) return {pts,cells,defl,hit:true};
+    if(m[k]===1){ [dr,dc]=[-dc,-dr]; defl++; } else if(m[k]===2){ [dr,dc]=[dc,dr]; defl++; } }
+  return {pts,cells,defl,hit:false}; }
+function gen(){ const want=Math.min(3+Math.floor(lv/2),9), nm=Math.min(6+lv,20);
+  for(let tries=0;tries<2000;tries++){ M=Array(N*N).fill(0); src=Math.floor(Math.random()*N); tgt=-1; for(const k of shuffle([...Array(N*N).keys()]).slice(0,nm)) M[k]=1+Math.floor(Math.random()*2);
+    const tr=trace(M); if(tr.defl<want) continue; const empt=tr.cells.filter(k=>!M[k]); if(!empt.length) continue; const last=empt[empt.length-1];
+    /* لازم آخر خانة فاضية تكون بعد كل الانعكاسات المطلوبة */ let d=0; for(const k of tr.cells){ if(k===last) break; if(M[k]) d++; } if(d<want) continue;
+    tgt=last; const sol=M.slice(); for(let k=0;k<N*N;k++) if(M[k]) M[k]=1+Math.floor(Math.random()*2); if(trace(M).hit) continue; return; }
+  }
+function reset(){ lv=bestOf(K,0)+1; won=false; t=0; hideShare(); $('stats').innerHTML=LG('المرحلة','Level')+` <b>${lv}</b>`; gen(); msg(LG('لف المرايات ووصّل الليزر للـ 💎','Rotate mirrors to reach 💎')); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(won){ if(t>.5) reset(); return; } const p=pt(e); const c=Math.floor((p.x-X0)/CS), r=Math.floor((p.y-Y0)/CS); if(r<0||r>=N||c<0||c>=N) return; const k=r*N+c; if(!M[k]) return;
+  M[k]=M[k]===1?2:1; sfx('click'); if(trace(M).hit){ won=true; t=0; store.set(K,lv); sfx('win'); say(pick(MSG.win)); msg(LG(`🎉 عديت المرحلة ${lv}! دوس للي بعدها`,`🎉 Level ${lv} done! Tap for the next`)); gameOver('win',LG(`وصلت الليزر في المرحلة ${lv} من مرايات الليزر 🔦`,`I reached level ${lv} in Laser Mirrors 🔦`)); } });
+function step(dt){ t+=dt; }
+function render(){ x.fillStyle='#0b1020'; x.fillRect(0,0,W,H); x.strokeStyle='#1e293b'; x.lineWidth=1; for(let i=0;i<=N;i++){ x.beginPath(); x.moveTo(X0+i*CS,Y0); x.lineTo(X0+i*CS,Y0+N*CS); x.stroke(); x.beginPath(); x.moveTo(X0,Y0+i*CS); x.lineTo(X0+N*CS,Y0+i*CS); x.stroke(); }
+  emo('💎',X0+(tgt%N)*CS+CS/2,Y0+Math.floor(tgt/N)*CS+CS/2,30); emo('🔦',X0-12,Y0+src*CS+CS/2,22);
+  const tr=trace(M); x.strokeStyle=tr.hit?'#22c55e':'#ef4444'; x.lineWidth=4; x.shadowColor=x.strokeStyle; x.shadowBlur=12; x.beginPath(); tr.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])); x.stroke(); x.shadowBlur=0;
+  for(let k=0;k<N*N;k++) if(M[k]){ const cx=X0+(k%N)*CS+CS/2, cy=Y0+Math.floor(k/N)*CS+CS/2, d=CS*.38; x.strokeStyle='#e2e8f0'; x.lineWidth=6; x.beginPath(); if(M[k]===1){ x.moveTo(cx-d,cy+d); x.lineTo(cx+d,cy-d); } else { x.moveTo(cx-d,cy-d); x.lineTo(cx+d,cy+d); } x.stroke(); x.strokeStyle='#60a5fa'; x.lineWidth=2; x.stroke(); }
+  txt(LG(`المرحلة ${lv}`,`Level ${lv}`),W/2,60,26); if(won) txt(LG('🎉 برافو!','🎉 Well done!'),W/2,Y0+N*CS+50,28); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`وصلت للمرحلة ${bestOf(K,0)}`,`You reached level ${bestOf(K,0)}`),LG('وجّه الليزر يا {n} 🔦','Aim the laser, {n} 🔦'));
+
+</script>
+</body>
+</html>
