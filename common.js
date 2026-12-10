@@ -35,6 +35,8 @@ const ROOM=RQ.has('room')?{seed:+RQ.get('seed')||1,cat:RQ.get('cat')||'all',diff
 const RND=ROOM?seeded(ROOM.seed):Math.random;   /* نفس الأرقام العشوائية عند كل اللي في الأوضة */
 function roomFinish(score,label){ if(ROOM && window.parent!==window) parent.postMessage({type:'gw-finish',score:score,label:label},'/'); }
 if(ROOM) document.body.classList.add('in-room');
+const EMBED=!ROOM&&RQ.has('embed')&&window.parent!==window;   /* اللعبة مفتوحة جوه سيرفر الصحاب */
+if(EMBED) document.body.classList.add('in-embed');
 
 /* ===== زيكو: شخصية الموقع ===== */
 const MASCOT=LG('زيكو','Zico');
@@ -317,7 +319,7 @@ resetIdle();
 /* ===== إعلانات الألعاب (Google H5 Games Ads) =====
    مقفولة لحد ما تحط adsClient في config.js. الإعلان بيظهر بس بين الجولات
    (لما اللاعب يخلص جولة ويدوس "لعبة جديدة")، عمره ما بيقطع اللعب. */
-const ADS=(typeof SITE!=='undefined' && /^ca-pub-\d{10,20}$/.test(SITE.adsClient||'') && !ROOM);
+const ADS=(typeof SITE!=='undefined' && /^ca-pub-\d{10,20}$/.test(SITE.adsClient||'') && !ROOM && !EMBED);
 window.adsbygoogle=window.adsbygoogle||[];
 function adBreak(o){ if(ADS) window.adsbygoogle.push(o); else if(o && typeof o.adBreakDone==='function') o.adBreakDone({breakStatus:'notReady'}); }
 function adConfig(o){ if(ADS) window.adsbygoogle.push(o); }
@@ -343,7 +345,7 @@ document.addEventListener('click',e=>{
 },true);
 
 /* ===== تطبيق الموبايل (PWA) ===== */
-if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost') && !ROOM){
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost') && !ROOM && !EMBED){
   window.addEventListener('load',()=>navigator.serviceWorker.register(EN?'../sw.js':'sw.js').catch(()=>{}));
 }
 let installEvt=null;

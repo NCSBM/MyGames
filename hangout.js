@@ -62,7 +62,7 @@ window.joinServer=async(cIn)=>{
     if(v.ban&&v.ban[me]){ err('صاحب السيرفر ده حظرك 🚫'); return; }
     if(Object.keys(v.members||{}).length>=MAXM&&!(v.members||{})[me]){ err('السيرفر مليان 😅'); return; }
     const mr=ref(db,`servers/${c}/members/${me}`);
-    await set(mr,{name:PLAYER.name,c:PLAYER.c,ch:'',mic:true,deaf:false,at:serverTimestamp()});
+    await set(mr,{name:PLAYER.name,c:PLAYER.c,ch:'',mic:true,deaf:false,g:curGame||'',at:serverTimestamp()});
     onDisconnect(mr).remove();
     enter(c,c===PUB?'🌍 القنوات العامة':v.meta.name);
   }catch(e){ console.error(e); err('مقدرتش أدخل السيرفر... جرب تاني'); }
@@ -88,7 +88,7 @@ function enter(c,n){
 }
 const isOwner=()=>meta&&meta.owner===me;
 function cleanup(){
-  subs.forEach(u=>{ try{ u(); }catch(e){} }); subs=[]; stopVoice(); code=null; meta=null; members={}; myCh='';
+  subs.forEach(u=>{ try{ u(); }catch(e){} }); subs=[]; stopVoice(); curGame=''; $('gframe').src='about:blank'; $('gframe').style.display='none'; document.querySelector('.hg').classList.remove('playing','showch'); tab('chat'); code=null; meta=null; members={}; myCh='';
   $('srv').style.display='none'; $('home').style.display='block'; renderMine();
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
 }
@@ -106,10 +106,10 @@ function render(){
   let h='';
   for(const c of CH){ const l=by[c.id].sort((a,b)=>(a[1].at||0)-(b[1].at||0));
     h+=`<div class="hg-ch${myCh===c.id?' on':''}" onclick="joinChannel('${c.id}')"><span class="ic">${c.ic}</span><span class="nm">${c.n}</span><span class="hg-cap${l.length>=c.cap?' full':''}">${String(l.length).padStart(2,'0')}/${String(c.cap).padStart(2,'0')}</span></div>`;
-    for(const [id,m] of l) h+=`<div class="hg-mem" onclick="memMenu(event,'${id}')"><span class="hg-av" data-av="${id}">${avatar(m.c)}</span><span class="nm">${esc(clean(m.name))}${meta&&meta.owner===id?' <span class="own">👑</span>':''}</span><span class="st">${localMute.has(id)?'🔕':''}${m.deaf?'🙉':''}${!m.mic||m.deaf?'🔇':''}</span></div>`;
+    for(const [id,m] of l) h+=`<div class="hg-mem" onclick="memMenu(event,'${id}')"><span class="hg-av" data-av="${id}">${avatar(m.c)}</span><span class="nm">${esc(clean(m.name))}${meta&&meta.owner===id?' <span class="own">👑</span>':''}${m.g?`<span class="pl">🎮 بيلعب ${gameName(m.g)}</span>`:''}</span><span class="st">${localMute.has(id)?'🔕':''}${m.deaf?'🙉':''}${!m.mic||m.deaf?'🔇':''}</span></div>`;
   }
   const idle=Object.entries(members).filter(([,m])=>!m.ch);
-  if(idle.length) h+=`<div class="hg-ch" style="cursor:default;color:#94a3b8;font-size:.85rem">👀 في السيرفر بس (${idle.length})</div>`+idle.map(([id,m])=>`<div class="hg-mem" onclick="memMenu(event,'${id}')" style="opacity:.7"><span class="hg-av">${avatar(m.c)}</span><span class="nm">${esc(clean(m.name))}${meta&&meta.owner===id?' 👑':''}</span></div>`).join('');
+  if(idle.length) h+=`<div class="hg-ch" style="cursor:default;color:#94a3b8;font-size:.85rem">👀 في السيرفر بس (${idle.length})</div>`+idle.map(([id,m])=>`<div class="hg-mem" onclick="memMenu(event,'${id}')" style="opacity:.7"><span class="hg-av">${avatar(m.c)}</span><span class="nm">${esc(clean(m.name))}${meta&&meta.owner===id?' 👑':''}${m.g?`<span class="pl">🎮 بيلعب ${gameName(m.g)}</span>`:''}</span></div>`).join('');
   $('chs').innerHTML=h; barUI();
 }
 function barUI(){
@@ -138,6 +138,27 @@ window.setVol=(id,v)=>{ if(auds[id]) auds[id].volume=Math.max(0,Math.min(1,v/100
 window.kick=async(id,ban)=>{ if(!isOwner()) return; closeMenu(); const n=nameOf(id);
   try{ if(ban) await set(ref(db,`servers/${code}/ban/${id}`),true); await remove(ref(db,`servers/${code}/members/${id}`)); toast(ban?`🚫 ${n} اتحظر`:`🚪 ${n} اتطرد`); }catch(e){ console.error(e); } };
 
+/* ===== تبويب العب: اللعبة جوه السيرفر والصوت شغال ===== */
+let curTab='chat', curGame='', unread=0;
+window.tab=t=>{ curTab=t; $('tabChat').classList.toggle('on',t==='chat'); $('tabPlay').classList.toggle('on',t==='play');
+  $('paneChat').classList.toggle('on',t==='chat'); $('panePlay').classList.toggle('on',t==='play');
+  $('gameTools').style.display=t==='play'&&curGame?'flex':'none';
+  if(t==='chat'){ unread=0; $('unread').style.display='none'; const b=$('msgs'); b.scrollTop=b.scrollHeight; }
+  if(t==='play'&&!curGame) renderGames(); };
+function renderGames(){
+  const names={action:'⚡ أكشن وسرعة',puzzle:'🧩 ألغاز وتفكير',brain:'🧠 ذاكرة وتركيز',words:'🔤 كلمات ومعلومات',board:'🎲 ألعاب الترابيزة'};
+  let h=''; for(const [k,n] of Object.entries(names)){ const l=GAMES.filter(g=>GAME_CAT[g[0]]===k); if(!l.length) continue;
+    h+=`<h4>${n}</h4><div class="hg-gl">`+l.map(([id,ic,nm])=>`<button onclick="playGame('${id}')"><span>${ic}</span>${nm}</button>`).join('')+'</div>'; }
+  $('gameList').innerHTML=h; $('gameList').style.display='block'; $('gframe').style.display='none'; }
+window.playGame=id=>{ const g=GAMES.find(x=>x[0]===id); if(!g) return; curGame=id;
+  $('gframe').src=id+'.html?embed=1'; $('gframe').style.display='block'; $('gameList').style.display='none';
+  $('gameName').textContent=g[1]+' '+g[2]; $('gameTools').style.display='flex'; document.querySelector('.hg').classList.add('playing'); sfx('click');
+  if(code&&members[me]) update(ref(db,`servers/${code}/members/${me}`),{g:id}).catch(()=>{}); };
+window.pickAnother=()=>{ curGame=''; $('gframe').src='about:blank'; $('gameTools').style.display='none'; document.querySelector('.hg').classList.remove('playing','showch'); renderGames();
+  if(code&&members[me]) update(ref(db,`servers/${code}/members/${me}`),{g:''}).catch(()=>{}); };
+window.fullGame=()=>{ const f=$('gframe'); (f.requestFullscreen||f.webkitRequestFullscreen||(()=>{})).call(f); };
+const gameName=id=>{ const g=GAMES.find(x=>x[0]===id); return g?g[1]+' '+g[2]:''; };
+
 /* ===== الدردشة ===== */
 function sysMsg(t){ const d=document.createElement('div'); d.className='hg-msg sys'; d.textContent=t; addMsg(d); }
 function addMsg(d){ const box=$('msgs'); const near=box.scrollHeight-box.scrollTop-box.clientHeight<80; box.appendChild(d); while(box.children.length>120) box.firstChild.remove(); if(near) box.scrollTop=box.scrollHeight; }
@@ -145,7 +166,7 @@ function onChat(s){
   const m=s.val(); if(!m) return; chatKeys.push(s.ref);
   const d=document.createElement('div'); d.className='hg-msg'+(m.from===me?' mine':'');
   d.innerHTML=`<span class="hg-av">${avatar(m.c)}</span><div class="bd"><b>${esc(clean(m.n||''))}</b>${esc(clean(m.t||''))}</div>`;
-  if(!localMute.has(m.from)) addMsg(d);
+  if(!localMute.has(m.from)){ addMsg(d); if(loaded&&curTab!=='chat'&&m.from!==me){ unread++; $('unread').textContent=unread; $('unread').style.display=''; } }
   if(code===PUB&&m.ts&&Date.now()-m.ts>7200000){ remove(s.ref).catch(()=>{}); d.remove(); }
   if(isOwner()&&chatKeys.length>150){ const old=chatKeys.splice(0,chatKeys.length-100); old.forEach(r=>remove(r).catch(()=>{})); }
   if(loaded&&m.from!==me&&document.hidden) sfx('click');

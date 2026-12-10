@@ -37,7 +37,7 @@
         <li><b>القنوات العامة</b> مفتوحة لكل زوار الموقع، و<b>السيرفر الخاص</b> محدش يدخله غير اللي معاه اللينك أو الكود.</li>
         <li>في السيرفر فيه قنوات صوت. دوس على أي قناة عشان تدخلها وتتكلم مع اللي جواها، وكل قناة ليها عدد أقصى.</li>
         <li>تقدر تكتم المايك 🎤 أو تقفل الصوت كله 🎧 من الشريط اللي تحت، وتخرج من القناة بالزرار الأحمر.</li>
-        <li>فيه كمان دردشة كتابة لكل اللي في السيرفر.</li>
+        <li>فيه كمان دردشة كتابة لكل اللي في السيرفر، وتبويب <b>🎮 العب</b> بيفتحلك أي لعبة جنب القنوات، فتلعب وانت لسه بتتكلم مع صحابك.</li>
         <li>لو حد مضايقك دوس على اسمه واختار <b>اكتمه عندي</b>، فمش هتسمع صوته ولا هتشوف رسايله. وفي السيرفر الخاص، صاحبه 👑 يقدر يطرد أو يحظر أي حد.</li>
         <li>الصوت بيروح من جهاز لجهاز على طول ومش بيتسجل. متتكلمش مع حد متعرفوش، ومتديش بياناتك الشخصية لحد.</li>
       </ul>
@@ -48,7 +48,7 @@
     <div class="hg">
       <div class="hg-side">
         <div class="hg-head"><b id="srvTitle"></b>
-          <span><button class="hg-x" onclick="shareServer()" title="ابعت اللينك">📤 عزومة</button><button class="hg-x" onclick="leaveServer()" title="اخرج من السيرفر">🚪</button></span></div>
+          <span><button class="hg-x hg-chtog" onclick="document.querySelector('.hg').classList.toggle('showch')">🔊 القنوات</button><button class="hg-x" onclick="shareServer()" title="ابعت اللينك">📤 عزومة</button><button class="hg-x" onclick="leaveServer()" title="اخرج من السيرفر">🚪</button></span></div>
         <div class="hg-chs" id="chs"></div>
         <div class="hg-bar">
           <span class="hg-av" id="meAv"></span>
@@ -58,10 +58,25 @@
           <button class="hg-btn red" id="hangB" onclick="leaveChannel()" title="اخرج من القناة" style="display:none">📞</button>
         </div>
       </div>
-      <div class="hg-chat">
-        <h3>💬 الدردشة <small style="color:var(--muted);font-weight:400">· كود السيرفر <b id="codeShow" style="direction:ltr;display:inline-block"></b></small></h3>
-        <div class="hg-msgs" id="msgs"></div>
-        <form class="hg-send" onsubmit="sendMsg();return false"><input id="msgIn" maxlength="200" placeholder="اكتب رسالة..." autocomplete="off"><button class="btn sm">ابعت</button></form>
+      <div class="hg-main">
+        <div class="hg-tabs">
+          <button class="hg-tab on" id="tabChat" onclick="tab('chat')">💬 الدردشة<span class="bdg" id="unread" style="display:none"></span></button>
+          <button class="hg-tab" id="tabPlay" onclick="tab('play')">🎮 العب</button>
+          <span class="hg-tools" id="gameTools" style="display:none">
+            <b id="gameName" style="align-self:center;margin-inline-end:6px"></b>
+            <button class="hg-x" onclick="pickAnother()">🔄 غيّر اللعبة</button>
+            <button class="hg-x" onclick="fullGame()">⛶ ملء الشاشة</button>
+          </span>
+        </div>
+        <div class="hg-pane on" id="paneChat">
+          <div style="padding:6px 12px;color:var(--muted);font-size:.8rem">كود السيرفر <b id="codeShow" style="direction:ltr;display:inline-block"></b></div>
+          <div class="hg-msgs" id="msgs"></div>
+          <form class="hg-send" onsubmit="sendMsg();return false"><input id="msgIn" maxlength="200" placeholder="اكتب رسالة..." autocomplete="off"><button class="btn sm">ابعت</button></form>
+        </div>
+        <div class="hg-pane" id="panePlay">
+          <div class="hg-games" id="gameList"></div>
+          <iframe class="hg-frame" id="gframe" title="اللعبة" style="display:none" allow="fullscreen"></iframe>
+        </div>
       </div>
     </div>
     <p id="ownerBox" style="display:none;text-align:center;margin-top:10px"><button class="btn alt sm" onclick="deleteServer()" style="background:#7f1d1d">🗑️ امسح السيرفر</button></p>
