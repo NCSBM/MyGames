@@ -115,11 +115,11 @@ function jBuzzOf(id){ const v=players[id]&&players[id].vote; return v&&v.round==
 function jBuzzers(){ return jContestants().filter(jBuzzOf).sort((a,b)=>num(jBuzzOf(a).ts)-num(jBuzzOf(b).ts)); }
 function jTurn(){ const q=jQ(); if(!q||q.d||q.g) return null; const out=jOut(); return jBuzzers().find(id=>!out.includes(id))||null; }
 function jAnswer(id){ const b=jBuzzOf(id); return b&&b.v.startsWith('a:')?b.v.slice(2):''; }
-const J_RACE={memory:'🧠 الذاكرة',sudoku:'🔢 سودوكو',guess:'🎯 خمّن الرقم',minesweeper:'💣 كاسحة الألغام',words:'🔤 كلمة السر'};
+const J_RACE={schulte:'🔢 رتّب الأرقام',math:'➕ حساب سريع',odd:'🔍 لاقي المختلف',stroop:'🎨 لون الكلمة',memo:'🧠 ذاكرة سريعة',reflex:'⚡ أسرع إيد',type:'⌨️ اكتب بسرعة',guess:'🎯 خمّن الرقم',words:'🔤 كلمة السر'};
 function jRaceDone(){ return jBuzzers().filter(id=>jBuzzOf(id).v.startsWith('f:')); }
 function jRaceLost(id){ const b=jBuzzOf(id); return !!b&&b.v==='x'; }
 let jFrameKey='', jAwarded='';
-function jRaceUrl(q){ const lv=[1,2,3].includes(meta.lvl)?meta.lvl:2; return `${q.g}.html?room=1&seed=${q.gs||1}`+(q.g==='sudoku'?`&lvl=${[0,38,46,52][lv]}`:''); }
+function jRaceUrl(q){ return (q.g==='guess'||q.g==='words')?`${q.g}.html?room=1&seed=${q.gs||1}`:`race.html?room=1&seed=${q.gs||1}&m=${q.g}`; }
 function jAnnParse(){ const a=String(meta.ann||''), p=a.split('|'); return p.length>=4?{k:a,type:p[1],id:p[2],text:p.slice(3).join('|')}:null; }
 
 function renderJudge(box){
