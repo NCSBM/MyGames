@@ -672,7 +672,14 @@ body.hg-sidemode .hg-chs{max-height:none}
   .vside .vtitle button{display:block}
 }
 .vtog{position:fixed;bottom:16px;right:16px;z-index:40;border:0;cursor:pointer;font:inherit}
-body.voice-lock .game-card,body.voice-lock .grid a{opacity:.45;filter:grayscale(.6)}
+body.voice-lock a[href^="rooms.html"],body.voice-lock a[href^="hangout.html"]{opacity:.4;filter:grayscale(.7);cursor:not-allowed}
+.vplay{display:none;position:fixed;inset:0;z-index:80;background:#0b1220;flex-direction:column}
+.vplay.on{display:flex}
+@media(min-width:1000px){body.has-vside .vplay{left:270px}}
+.vplay-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #1f2937;background:#111827}
+.vplay-bar b{color:var(--accent)}
+.vplay-bar button{background:#1f2937;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 14px;font:inherit;cursor:pointer}
+.vplay iframe{flex:1;width:100%;border:0}
 .vlock-note{display:none;background:#14532d;color:#bbf7d0;border-radius:12px;padding:10px 14px;margin:10px auto;max-width:900px;text-align:center;font-weight:700}
 body.voice-lock .vlock-note{display:block}
 .howto-body.clamp{max-height:4.9em;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}

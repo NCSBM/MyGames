@@ -314,11 +314,19 @@ document.querySelectorAll('.howto').forEach(sec=>{
   if(window.matchMedia('(min-width:1000px)').matches) load();
   window.addEventListener('message',e=>{ if(e.origin!==location.origin||e.source!==fr.contentWindow||!e.data||e.data.type!=='gw-voice') return;
     document.body.classList.toggle('voice-lock',!!e.data.on); });
+  /* طول ما انت في روم: العب مع صحابك وسيرفر الصحاب والكازينو مقفولين، وباقي الألعاب بتفتح جوه الصفحة عشان الصوت ميقطعش */
+  const ov=document.createElement('div'); ov.className='vplay'; ov.innerHTML='<div class="vplay-bar"><b id="vpName"></b><button type="button" id="vpClose">✕ اقفل اللعبة</button></div><iframe id="vpFrame" title="اللعبة" allow="fullscreen"></iframe>';
+  document.body.appendChild(ov);
+  $('vpClose').onclick=()=>{ ov.classList.remove('on'); $('vpFrame').src='about:blank'; };
   document.addEventListener('click',e=>{
     if(!document.body.classList.contains('voice-lock')) return;
-    const a=e.target.closest('a[href]'); if(!a||a.target==='_blank'||(a.getAttribute('href')||'').startsWith('#')) return;
-    e.preventDefault(); e.stopPropagation(); sfx('bad');
-    say('انت في روم صوت يا {n} 🎧 اخرج من الروم الأول عشان تلعب (عشان الصوت ميقطعش)');
+    const a=e.target.closest('a[href]'); if(!a||a.target==='_blank') return;
+    const href=a.getAttribute('href')||''; if(href.startsWith('#')) return;
+    const page=href.split(/[?#]/)[0].replace(/\.html$/,'');
+    e.preventDefault(); e.stopPropagation();
+    if(['rooms','hangout','casino-local'].includes(page)||!/^[a-z0-9-]+$/.test(page)){ sfx('bad'); say('انت في روم صوت يا {n} 🎧 اخرج من الروم الأول عشان تفتح دي'); return; }
+    const g=GAMES.find(x=>x[0]===page); $('vpName').textContent=g?g[1]+' '+g[2]:(a.textContent||'').trim().slice(0,30);
+    $('vpFrame').src=page+'.html?embed=1'; ov.classList.add('on'); sfx('click');
   },true);
 })();
 
