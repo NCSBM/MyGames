@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز الصور (نونوجرام) أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="nonogram.html">
+<link rel="alternate" hreflang="en" href="en/nonogram.html">
+<meta name="description" content="العب لغز الصور أونلاين ببلاش: لوّن المربعات حسب الأرقام اللي على جنب الصفوف والعواميد عشان تطلع الصورة المستخبية.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🖼️ لغز الصور</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div id="board"></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn alt" id="mode" onclick="toggleMode()"></button><button class="btn" onclick="newGame()">لغز جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الأرقام اللي جنب كل صف (وفوق كل عمود) بتقولك أطوال مجموعات المربعات الملونة فيه بالترتيب. مثلًا "2 1" يعني مربعين ورا بعض، وبعدهم فراغ، وبعدهم مربع.</li>
+      <li>دوس على مربع عشان تلونه. غيّر الوضع لـ ❌ عشان تعلّم المربعات اللي متأكد إنها فاضية.</li>
+      <li>الرقم بيبقى رمادي لما الصف أو العمود يكمل صح. لما كله يطابق الأرقام تكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>لغز الصور: منطق ورسم</h2>
+    <p>لغز الصور (النونوجرام) اتعمل في اليابان في التمانينات، وبقى من أشهر الألغاز المنطقية في الجرايد والموبايلات.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> ابدأ بالصفوف اللي أرقامها كبيرة، زي 5 في صف طوله 5.<br><b>2.</b> لو مجموع الأرقام والفراغات قريب من طول الصف، النص غالبًا ملون.<br><b>3.</b> علّم الفاضي بـ ❌ عشان يساعدك.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التفكير المنطقي والتركيز.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+let n=+store.get('nonoN',5); if(![5,8,10].includes(n)) n=5; let sol, g, mode='f', over=true;
+let S=store.get('nonoStats',{wins:0});
+function stats(){ $('stats').innerHTML=LG(`مرات الحل <b>${S.wins}</b>`,`Solved <b>${S.wins}</b>`); }
+function szUI(){ $('sz').innerHTML=[5,8,10].map(k=>`<button class="opt${k===n?' sel':''}" onclick="setN(${k})">${k}×${k}</button>`).join(''); }
+window.setN=k=>{ n=k; store.set('nonoN',k); szUI(); newGame(); };
+const runs=a=>{ const r=[]; let c=0; a.forEach(v=>{ if(v) c++; else if(c){ r.push(c); c=0; } }); if(c) r.push(c); return r.length?r:[0]; };
+const rowOf=(m,i)=>m.slice(i*n,i*n+n), colOf=(m,j)=>m.filter((_,k)=>k%n===j);
+function newGame(){ do{ sol=Array.from({length:n*n},()=>Math.random()<.58?1:0); }while([...Array(n).keys()].some(i=>rowOf(sol,i).every(v=>!v)||colOf(sol,i).every(v=>!v)));
+  g=Array(n*n).fill(0); over=false; hideShare(); msg(LG('لوّن المربعات حسب الأرقام 🖼️','Fill squares to match the clues 🖼️')); draw(); }
+window.newGame=newGame;
+window.toggleMode=()=>{ mode=mode==='f'?'x':'f'; draw(); };
+const same=(a,b)=>a.join()===b.join();
+function draw(){ const s=Math.floor(Math.min(34,(Math.min(innerWidth,520)-40)/(n+Math.ceil(n/2)+1)));
+  const rc=[...Array(n).keys()].map(i=>runs(rowOf(sol,i))), cc=[...Array(n).keys()].map(j=>runs(colOf(sol,j)));
+  const cw=Math.ceil(n/2)*s*.62+8, ch=Math.ceil(n/2)*s*.48+8;
+  let h=`<div class="ng${over?' win':''}" style="--s:${s}px;grid-template-columns:${cw}px repeat(${n},${s}px);grid-template-rows:${ch}px repeat(${n},${s}px)"><div class="cl"></div>`;
+  cc.forEach((c,j)=>h+=`<div class="cl col${same(runs(colOf(g,j).map(v=>v===1?1:0)),c)?' ok':''}">${c.map(v=>`<span>${v}</span>`).join('')}</div>`);
+  for(let i=0;i<n;i++){ h+=`<div class="cl${same(runs(rowOf(g,i).map(v=>v===1?1:0)),rc[i])?' ok':''}">${rc[i].join(' ')}</div>`;
+    for(let j=0;j<n;j++){ const k=i*n+j, v=g[k]; h+=`<div class="q${v===1?' f':v===2?' x':''}${(j%5===4&&j<n-1)?' b5r':''}${(i%5===4&&i<n-1)?' b5b':''}" onclick="tap(${k})"></div>`; } }
+  $('board').innerHTML=h+'</div>'; $('mode').textContent=mode==='f'?LG('الوضع: ⬛ تلوين','Mode: ⬛ fill'):LG('الوضع: ❌ فاضي','Mode: ❌ mark'); }
+window.tap=k=>{ if(over) return; const t=mode==='f'?1:2; g[k]=g[k]===t?0:t; sfx('click');
+  const f=g.map(v=>v===1?1:0), ok=[...Array(n).keys()].every(i=>same(runs(rowOf(f,i)),runs(rowOf(sol,i)))&&same(runs(colOf(f,i)),runs(colOf(sol,i))));
+  if(ok){ over=true; S.wins++; store.set('nonoStats',S); stats(); draw(); msg(LG('🏆 حليت اللغز!','🏆 Puzzle solved!')); sfx('win'); say(pick(MSG.win)); gameOver('win',LG(`حليت لغز الصور ${n}×${n} 🖼️ تقدر تحله؟`,`I solved a ${n}×${n} Picture Logic puzzle 🖼️ Can you?`)); return; }
+  draw(); };
+szUI(); stats(); newGame(); addEventListener('resize',()=>draw());
+welcome(S.wins,LG(`حليت ${S.wins} لغز`,`You solved ${S.wins}`),LG('يلا نطلّع الصورة المستخبية يا {n} 🖼️','Let’s reveal the hidden picture, {n} 🖼️'));
+
+</script>
+</body>
+</html>

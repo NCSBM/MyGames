@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز ناطحات السحاب أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="skyscrapers.html">
+<link rel="alternate" hreflang="en" href="en/skyscrapers.html">
+<meta name="description" content="العب لغز ناطحات السحاب أونلاين ببلاش: حط مباني بأطوال مختلفة في الجدول، والأرقام اللي على الأطراف بتقولك كام مبنى باين من الناحية دي.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏙️ ناطحات السحاب</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sz" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="sk" id="board"></div>
+  <div class="fzp" id="pad"></div>
+  <button class="btn" onclick="newGame()">لغز جديد</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل خانة فيها مبنى طوله من 1 لحد حجم اللوحة، ومفيش طول بيتكرر في نفس الصف أو العمود.</li>
+      <li>الرقم اللي على الطرف بيقول كام مبنى تشوفه لو بصيت من المكان ده. المبنى الطويل بيداري اللي أقصر منه وراه.</li>
+      <li>دوس على خانة وبعدين اختار الطول.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ناطحات السحاب: لغز المنظور</h2>
+    <p>لغز ناطحات السحاب من ألغاز المنطق المشهورة في الجرايد. بيجمع بين فكرة السودوكو وفكرة المنظور.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> لو الرقم 1، يبقى أطول مبنى جنب الرقم على طول.<br><b>2.</b> لو الرقم يساوي حجم اللوحة، المباني مترتبة من الأقصر للأطول.<br><b>3.</b> رقمين متقابلين مجموعهم بيقولك أطول مبنى قريب من أنهي ناحية.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التفكير المكاني والمنطقي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+/* مربع لاتيني عشوائي + حلّال بيعدّ الحلول (لحد 2) */
+function latin(n){ const r=[...Array(n).keys()]; const rows=shuffle(r.slice()), cols=shuffle(r.slice()), sym=shuffle(r.slice());
+  return [...Array(n*n).keys()].map(k=>sym[(rows[Math.floor(k/n)]+cols[k%n])%n]+1); }
+function countSol(n,givens,okFn,limit){ const g=givens.slice(); let cnt=0;
+  (function rec(k){ if(cnt>=limit) return; if(k===n*n){ cnt++; return; } if(g[k]){ if(okFn(g,k)) rec(k+1); return; }
+    const r=Math.floor(k/n), c=k%n;
+    for(let v=1;v<=n;v++){ let bad=false; for(let i=0;i<n;i++){ if(g[r*n+i]===v||g[i*n+c]===v){ bad=true; break; } } if(bad) continue;
+      g[k]=v; if(okFn(g,k)) rec(k+1); g[k]=0; if(cnt>=limit) return; } })(0);
+  return cnt; }
+
+let n=+store.get('skyN',4); if(![4,5].includes(n)) n=4; let sol, giv, cur, CL, sel=-1, over;
+let S=store.get('skyStats',{wins:0});
+function stats(){ $('stats').innerHTML=LG(`مرات الحل <b>${S.wins}</b>`,`Solved <b>${S.wins}</b>`); }
+function szUI(){ $('sz').innerHTML=[4,5].map(k=>`<button class="opt${k===n?' sel':''}" onclick="setN(${k})">${k}×${k}</button>`).join(''); }
+window.setN=k=>{ n=k; store.set('skyN',k); szUI(); newGame(); };
+const vis=a=>{ let m=0, c=0; for(const v of a) if(v>m){ m=v; c++; } return c; };
+const line=(g,s,i)=>{ const a=[]; for(let j=0;j<n;j++) a.push(s===0?g[j*n+i]:s===1?g[i*n+(n-1-j)]:s===2?g[(n-1-j)*n+i]:g[i*n+j]); return a; };
+/* CL[s][i]: s=0 فوق، 1 يمين، 2 تحت، 3 شمال؛ 0 = مفيش رقم */
+function okF(g,k){ const r=Math.floor(k/n), c=k%n;
+  if(c===n-1){ const a=line(g,3,r); if(CL[3][r]&&vis(a)!==CL[3][r]) return false; if(CL[1][r]&&vis(line(g,1,r))!==CL[1][r]) return false; }
+  if(r===n-1){ if(CL[0][c]&&vis(line(g,0,c))!==CL[0][c]) return false; if(CL[2][c]&&vis(line(g,2,c))!==CL[2][c]) return false; } return true; }
+function newGame(){ sol=latin(n); const full=[0,1,2,3].map(s=>[...Array(n).keys()].map(i=>vis(line(sol,s,i)))); CL=full.map(a=>a.map(()=>0)); giv=Array(n*n).fill(0);
+  const cand=[]; for(let s=0;s<4;s++) for(let i=0;i<n;i++) cand.push([s,i]); shuffle(cand); let i=0;
+  for(;i<Math.round(cand.length*.6);i++){ const [s,q]=cand[i]; CL[s][q]=full[s][q]; }
+  let guard=0; while(countSol(n,giv,okF,2)!==1&&guard++<40){ if(i<cand.length){ const [s,q]=cand[i++]; CL[s][q]=full[s][q]; } else { const e=[...Array(n*n).keys()].filter(k=>!giv[k]); const k=pick(e); giv[k]=sol[k]; } }
+  cur=giv.slice(); sel=-1; over=false; hideShare(); stats(); draw(); msg(LG('دوس على خانة واختار طول المبنى 🏙️','Tap a square and pick a height 🏙️')); }
+window.newGame=newGame;
+function bad(k){ const v=cur[k]; if(!v) return false; const r=Math.floor(k/n), c=k%n; for(let i=0;i<n;i++){ if(i!==c&&cur[r*n+i]===v) return true; if(i!==r&&cur[i*n+c]===v) return true; } return false; }
+function clueOk(s,i){ const a=line(cur,s,i); return a.every(v=>v)&&vis(a)===CL[s][i]; }
+function draw(){ const b=$('board'), m=n+2; b.className='sk'+(over?' win':''); b.style.gridTemplateColumns=`repeat(${m},1fr)`; let h='';
+  for(let R=0;R<m;R++) for(let C=0;C<m;C++){ const r=R-1, c=C-1;
+    if(r>=0&&r<n&&c>=0&&c<n){ const k=r*n+c; h+=`<div class="c${giv[k]?' g':''}${k===sel?' s':''}${bad(k)?' bad':''}" onclick="selC(${k})">${cur[k]||''}</div>`; continue; }
+    let s=-1, i=-1; if(R===0&&c>=0&&c<n){ s=0; i=c; } else if(R===m-1&&c>=0&&c<n){ s=2; i=c; } else if(C===0&&r>=0&&r<n){ s=3; i=r; } else if(C===m-1&&r>=0&&r<n){ s=1; i=r; }
+    h+=s>=0&&CL[s][i]?`<div class="e${clueOk(s,i)?' ok':''}">${CL[s][i]}</div>`:'<div></div>'; }
+  b.innerHTML=h; $('pad').innerHTML=[...Array(n).keys()].map(i=>`<button onclick="put(${i+1})">${i+1}</button>`).join('')+`<button onclick="put(0)">⌫</button>`; }
+window.selC=k=>{ if(over||giv[k]) return; sel=k; draw(); };
+window.put=v=>{ if(over||sel<0) return; cur[sel]=v; sfx('click'); draw();
+  const done=cur.every(x=>x)&&cur.every((x,k)=>!bad(k))&&[0,1,2,3].every(s=>[...Array(n).keys()].every(i=>!CL[s][i]||clueOk(s,i)));
+  if(done){ over=true; S.wins++; store.set('skyStats',S); stats(); draw(); msg(LG('🏆 حليت اللغز!','🏆 Puzzle solved!')); sfx('win'); say(pick(MSG.win)); gameOver('win',LG(`حليت لغز ناطحات السحاب ${n}×${n} 🏙️`,`I solved a ${n}×${n} Skyscrapers puzzle 🏙️`)); } };
+addEventListener('keydown',e=>{ if(/^[0-9]$/.test(e.key)&&+e.key<=n) put(+e.key); if(e.key==='Backspace') put(0); });
+szUI(); newGame();
+welcome(S.wins,LG(`حليت ${S.wins} لغز`,`You solved ${S.wins}`),LG('ابني المدينة صح يا {n} 🏙️','Build the city right, {n} 🏙️'));
+
+</script>
+</body>
+</html>
