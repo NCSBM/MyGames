@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز الجرادل وقياس المية أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="waterjugs.html">
+<link rel="alternate" hreflang="en" href="en/waterjugs.html">
+<meta name="description" content="العب لغز الجرادل أونلاين ببلاش: املا وفضّي وصب بين الجرادل عشان تقيس كمية المية المطلوبة بالظبط.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪣 الجرادل</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bigq" id="goal" style="letter-spacing:0;font-size:24px"></div>
+  <div class="jgs" id="jugs"></div>
+  <div style="text-align:center"><button class="btn alt" onclick="restart()">↺ من الأول</button> <button class="btn" onclick="nextLv()" id="nx" style="display:none">المرحلة الجاية ⬅️</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>عندك جرادل بأحجام مختلفة ومفيش عليها علامات.</li>
+      <li>دوس "املا" تملا الجردل من الحنفية، و"فضّي" تفضيه.</li>
+      <li>دوس على جردل وبعدين جردل تاني عشان تصب من الأول للتاني لحد ما الأول يفضى أو التاني يتملى.</li>
+      <li>وصّل أي جردل للكمية المطلوبة بالظبط.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الجرادل: لغز رياضي قديم</h2>
+    <p>لغز الجرادل من أشهر الألغاز الرياضية، وظهر في أفلام كتير.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الفرق بين حجمين ممكن يكون هو الحل.<br><b>2.</b> املا الكبير وصب في الصغير وفضّي الصغير وكرّر.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي التفكير الرياضي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='jugsLv'; let caps,v,goal,sel,moves,opt,over,lv;
+function bfs(cp){ const start=cp.map(()=>0).join(','), dist=new Map([[start,0]]), q=[start]; const amt=new Map(); while(q.length){ const s=q.shift(), a=s.split(',').map(Number), d=dist.get(s); a.forEach(x0=>{ if(!amt.has(x0)) amt.set(x0,d); });
+  const nx=[]; for(let i=0;i<a.length;i++){ const f=a.slice(); f[i]=cp[i]; nx.push(f); const e=a.slice(); e[i]=0; nx.push(e); for(let j=0;j<a.length;j++){ if(i===j) continue; const p=a.slice(), m=Math.min(p[i],cp[j]-p[j]); p[i]-=m; p[j]+=m; nx.push(p); } }
+  for(const n of nx){ const k=n.join(','); if(!dist.has(k)){ dist.set(k,d+1); q.push(k); } } } return amt; }
+function setup(){ lv=bestOf(K,0)+1; for(;;){ const n=lv<4?2:3; caps=[]; while(caps.length<n){ const c=2+Math.floor(Math.random()*(lv<4?9:12)); if(!caps.includes(c)) caps.push(c); } caps.sort((a,b)=>b-a); const amt=bfs(caps); const want=Math.min(3+lv,9); const cand=[...amt].filter(([a,d])=>a>0&&!caps.includes(a)&&d>=Math.min(want,4)&&d<=want+3); if(!cand.length) continue; [goal,opt]=pick(cand); break; } restart(); }
+window.restart=()=>{ v=caps.map(()=>0); sel=-1; moves=0; over=false; $('nx').style.display='none'; hideShare(); $('stats').innerHTML=LG('المرحلة','Level')+` <b>${lv}</b>`; draw(); msg(LG(`أقل حل: ${opt} خطوات`,`Best solution: ${opt} steps`)); };
+window.nextLv=()=>setup();
+function draw(){ $('goal').textContent=LG(`المطلوب: ${goal} لتر 🎯`,`Target: ${goal} litres 🎯`); const mx=Math.max(...caps);
+  $('jugs').innerHTML=caps.map((c,i)=>`<div class="jg${i===sel?' sel':''}"><div class="b" style="height:${40+c/mx*160}px" onclick="tapJ(${i})"><i style="height:${v[i]/c*100}%"></i><b>${v[i]}</b></div><small>${c} ${LG('لتر','L')}</small><div class="bt"><button onclick="fill(${i})">${LG('املا','Fill')}</button><button onclick="empty(${i})">${LG('فضّي','Empty')}</button></div></div>`).join(''); }
+function after(){ moves++; sel=-1; draw(); if(v.includes(goal)){ over=true; store.set(K,lv); $('stats').innerHTML=LG('المرحلة','Level')+` <b>${lv}</b>`; $('nx').style.display='inline-block'; msg(moves<=opt?LG(`🌟 حل مثالي في ${moves} خطوات!`,`🌟 Perfect in ${moves} steps!`):LG(`🎉 قسته في ${moves} خطوات (الأقل ${opt})`,`🎉 Measured in ${moves} steps (best ${opt})`)); sfx('win'); say(pick(MSG.win)); gameOver('win',LG(`عديت المرحلة ${lv} في لغز الجرادل 🪣`,`I cleared level ${lv} of Water Jugs 🪣`)); } else sfx('click'); }
+window.fill=i=>{ if(over||v[i]===caps[i]) return; v[i]=caps[i]; after(); };
+window.empty=i=>{ if(over||!v[i]) return; v[i]=0; after(); };
+window.tapJ=i=>{ if(over) return; if(sel<0){ if(v[i]){ sel=i; draw(); } return; } if(sel===i){ sel=-1; draw(); return; } const m=Math.min(v[sel],caps[i]-v[i]); if(!m){ sel=-1; draw(); return; } v[sel]-=m; v[i]+=m; after(); };
+setup();
+welcome(bestOf(K,0),LG(`وصلت للمرحلة ${bestOf(K,0)}`,`You reached level ${bestOf(K,0)}`),LG('قيس صح يا {n} 🪣','Measure it right, {n} 🪣'));
+
+</script>
+</body>
+</html>

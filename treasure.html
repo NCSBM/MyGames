@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة دوّر على الكنز أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="treasure.html">
+<link rel="alternate" hreflang="en" href="en/treasure.html">
+<meta name="description" content="العب دوّر على الكنز أونلاين ببلاش: احفر في الجزيرة، وكل حفرة بتقولك انت بعيد عن الكنز قد إيه. لاقيه بأقل عدد حفر في 5 جولات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💰 دوّر على الكنز</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pzg trs" id="board"></div>
+  <button class="btn" onclick="newGame()">من الأول</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الكنز مستخبي في خانة من خانات الجزيرة.</li>
+      <li>دوس على خانة عشان تحفر، والرقم اللي يطلع = عدد الخطوات (فوق/تحت/يمين/شمال) لحد الكنز.</li>
+      <li>اللون كمان بيقولك: 🔥 قريب جدًا، ❄️ بعيد.</li>
+      <li>5 جولات، وأقل مجموع حفر = أحسن نتيجة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>دوّر على الكنز: استنتاج ذكي</h2>
+    <p>لعبة استنتاج: كل رقم بيقلل الأماكن الممكنة للكنز.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> ابدأ من الأركان: الرقم بيقولك الكنز فين بالظبط أكتر.<br><b>2.</b> الأماكن اللي مسافتها مناسبة لكل الأرقام هي المرشحة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي الاستنتاج المنطقي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='treasureBest', N=8; let tr,dug,rnd,digs,total,over,busy;
+function newGame(){ rnd=1; total=0; over=false; hideShare(); showBest(K,true); round(); }
+window.newGame=newGame;
+function round(){ tr=Math.floor(Math.random()*N*N); dug={}; digs=0; busy=false; draw(); msg(LG(`جولة ${rnd} من 5: احفر 🏝️`,`Round ${rnd} of 5: dig 🏝️`)); }
+const dist=k=>Math.abs(Math.floor(k/N)-Math.floor(tr/N))+Math.abs(k%N-tr%N);
+function col(d){ const t=Math.min(1,d/10); return `hsl(${Math.round(t*220)},80%,${55-t*10}%)`; }
+function draw(){ const b=$('board'); b.style.gridTemplateColumns=`repeat(${N},1fr)`; b.innerHTML=[...Array(N*N).keys()].map(k=>k in dug?`<div class="c dug" style="background:${dug[k]===0?'#facc15':col(dug[k])}">${dug[k]===0?'💰':dug[k]}</div>`:`<div class="c" onclick="dig(${k})"></div>`).join(''); }
+window.dig=k=>{ if(over||busy||k in dug) return; digs++; dug[k]=dist(k); draw(); if(dug[k]===0){ total+=digs; sfx('win'); busy=true; msg(LG(`💰 لقيته في ${digs} حفرة! المجموع ${total}`,`💰 Found in ${digs} digs! Total ${total}`));
+    if(rnd>=5){ over=true; return finish(K,total,'حفرة','digs',`لقيت 5 كنوز في ${total} حفرة بس 💰 تقدر تعمل أقل؟`,`I found 5 treasures in just ${total} digs 💰 Can you do fewer?`,true); } rnd++; setTimeout(round,1300); }
+  else { sfx(dug[k]<=2?'ok':'click'); msg(dug[k]<=2?LG(`🔥 قريب أوي! ${dug[k]} خطوة`,`🔥 Very close! ${dug[k]} steps`):LG(`${dug[k]} خطوة من الكنز`,`${dug[k]} steps from the treasure`)); } };
+newGame();
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,'-')} حفرة`,`Your best is ${bestOf(K,'-')} digs`),LG('دوّر على الكنز يا {n} 💰','Find the treasure, {n} 💰'));
+
+</script>
+</body>
+</html>

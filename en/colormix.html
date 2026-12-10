@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Colour Mix Light Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../colormix.html">
+<link rel="alternate" hreflang="en" href="colormix.html">
+<meta name="description" content="Play Colour Mix online for free: add and remove drops of red, green and blue light to make the target colour.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧪 Colour Mix</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="cmx"><div id="tg">Target</div><div id="me">Yours</div></div>
+  <div class="cmr" id="rows"></div>
+  <div style="text-align:center;margin-top:10px"><button class="btn" onclick="newGame()">Restart</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The target colour is on one side, yours is next to it.</li>
+      <li>Use + and − to add or remove drops of red, green and blue (0 to 4).</li>
+      <li>This is light mixing, like screens: red + green = yellow!</li>
+      <li>8 colours; the fastest time wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Colour Mix: colours of light</h2>
+    <p>Your phone screen makes every colour from just three: red, green and blue.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Red + green = yellow.<br><b>2.</b> Red + blue = purple.<br><b>3.</b> Green + blue = cyan, and all three = white.</p>
+    <h3>Why play</h3>
+    <p>It teaches colour basics.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='mixBest', CH=[['#ef4444','●'],['#22c55e','●'],['#3b82f6','●']]; let tg,me,rnd,t0,over,busy;
+const rgb=a=>`rgb(${a.map(v=>Math.round(v*63.75)).join(',')})`;
+function newGame(){ rnd=0; over=false; hideShare(); showBest(K,true); t0=performance.now(); next(); }
+window.newGame=newGame;
+function next(){ busy=false; rnd++; if(rnd>8){ over=true; const s=Math.round((performance.now()-t0)/100)/10; return finish(K,s,'ثانية','s',`مزجت 8 ألوان في ${s} ثانية 🧪 تقدر أسرع؟`,`I mixed 8 colours in ${s}s 🧪 Can you be faster?`,true); }
+  do tg=[0,1,2].map(()=>Math.floor(Math.random()*5)); while(tg.every(v=>!v)); me=[0,0,0]; draw(); msg(LG(`لون ${rnd} من 8`,`Colour ${rnd} of 8`)); }
+function draw(){ $('tg').style.background=rgb(tg); $('me').style.background=rgb(me);
+  $('rows').innerHTML=CH.map(([c],i)=>`<div class="r"><button onclick="adj(${i},-1)">−</button><b style="background:${c}"></b><span>${'●'.repeat(me[i])||'0'}</span><button onclick="adj(${i},1)">+</button></div>`).join(''); }
+window.adj=(i,d)=>{ if(over||busy) return; const v=me[i]+d; if(v<0||v>4) return; me[i]=v; sfx('click'); draw(); if(me.every((v,j)=>v===tg[j])){ busy=true; sfx('ok'); msg(LG('✅ مظبوط!','✅ Spot on!')); setTimeout(next,600); } };
+runLoop(()=>{},()=>{ if(!over) $('stats').innerHTML=LG(`الوقت <b>${((performance.now()-t0)/1000).toFixed(1)}</b> ث`,`Time <b>${((performance.now()-t0)/1000).toFixed(1)}</b>s`); });
+newGame();
+welcome(bestOf(K,0),LG(`أسرع وقت ${bestOf(K,'-')} ث`,`Best time ${bestOf(K,'-')}s`),LG('امزج صح يا {n} 🧪','Mix it right, {n} 🧪'));
+
+</script>
+</body>
+</html>

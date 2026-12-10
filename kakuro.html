@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز الكاكورو (الجمع المتقاطع) أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="kakuro.html">
+<link rel="alternate" hreflang="en" href="en/kakuro.html">
+<meta name="description" content="العب الكاكورو أونلاين ببلاش: املا الخانات بأرقام من 1 لـ 9 بحيث كل مجموعة تدّي المجموع المكتوب من غير تكرار.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>➕ الكاكورو</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pzg kk" id="board"></div>
+  <div class="fzp" id="pad"></div>
+  <button class="btn" onclick="newGame()">لغز جديد</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الخانات الغامقة فيها مجاميع: الرقم اللي فوق يمين = مجموع الخانات اللي على يمينه، واللي تحت شمال = مجموع الخانات اللي تحته.</li>
+      <li>املا الخانات البيضا بأرقام من 1 لـ 9.</li>
+      <li>ممنوع الرقم يتكرر جوه نفس المجموعة.</li>
+      <li>اختار خانة وبعدين الرقم.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الكاكورو: الكلمات المتقاطعة بالأرقام</h2>
+    <p>الكاكورو زي الكلمات المتقاطعة بس بالأرقام، ومشهور جدًا في اليابان.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> مجموع 3 في خانتين = 1+2 بس.<br><b>2.</b> مجموع 17 في خانتين = 8+9 بس.<br><b>3.</b> دوّر على تقاطع مجموعتين.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي الجمع والمنطق.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function showSolved(K){ $('stats').innerHTML=LG('ألغاز اتحلت','Puzzles solved')+` <b>${bestOf(K,0)}</b>`; }
+function solvedIt(K,shAr,shEn){ store.set(K,bestOf(K,0)+1); showSolved(K); say(pick(MSG.win)); sfx('win'); gameOver('win',LG(shAr,shEn)); }
+
+const K='kakuroSolved', N=6; let wh,sol,cur,runs,sel,over;
+function mkRuns(){ runs=[]; for(let r=0;r<N;r++){ let c=0; while(c<N){ if(!wh[r*N+c]){ c++; continue; } const cells=[]; while(c<N&&wh[r*N+c]){ cells.push(r*N+c); c++; } runs.push({cells,dir:'r',clue:cells[0]-1}); } }
+  for(let c=0;c<N;c++){ let r=0; while(r<N){ if(!wh[r*N+c]){ r++; continue; } const cells=[]; while(r<N&&wh[r*N+c]){ cells.push(r*N+c); r++; } runs.push({cells,dir:'d',clue:cells[0]-N}); } } }
+function fill(){ sol=Array(N*N).fill(0); const order=[...Array(N*N).keys()].filter(k=>wh[k]); const rOf=k=>runs.filter(r=>r.cells.includes(k)); let it=0;
+  return (function rec(i){ if(++it>20000) return false; if(i===order.length) return true; const k=order[i]; for(const v of shuffle([1,2,3,4,5,6,7,8,9])){ if(rOf(k).some(r=>r.cells.some(q=>sol[q]===v))) continue; sol[k]=v; if(rec(i+1)) return true; sol[k]=0; } return false; })(0); }
+function newGame(){ over=false; sel=-1; hideShare(); showSolved(K);
+  for(;;){ wh=Array(N*N).fill(0); for(let r=1;r<N;r++) for(let c=1;c<N;c++) wh[r*N+c]=Math.random()<.78?1:0;
+    mkRuns(); let ok=runs.every(r=>r.cells.length>=2&&r.cells.length<=9); for(let k=0;k<N*N&&ok;k++) if(wh[k]&&runs.filter(r=>r.cells.includes(k)).length<2) ok=false; if(!ok||wh.filter(v=>v).length<14) continue; if(fill()) break; }
+  runs.forEach(r=>r.sum=r.cells.reduce((a,k)=>a+sol[k],0)); cur=Array(N*N).fill(0); draw(); msg(LG('املا الخانات ➕','Fill the cells ➕')); }
+window.newGame=newGame;
+function draw(){ const b=$('board'); b.style.gridTemplateColumns=`repeat(${N},1fr)`; b.classList.toggle('win',over);
+  b.innerHTML=[...Array(N*N).keys()].map(k=>{ if(!wh[k]){ const rr=runs.find(r=>r.dir==='r'&&r.clue===k), dd=runs.find(r=>r.dir==='d'&&r.clue===k); return `<div class="c bk${rr||dd?' cl':''}">${dd?`<i class="d">${dd.sum}</i>`:''}${rr?`<i class="r">${rr.sum}</i>`:''}</div>`; }
+    const bad=cur[k]&&runs.some(r=>r.cells.includes(k)&&(r.cells.some(q=>q!==k&&cur[q]===cur[k])||(r.cells.every(q=>cur[q])&&r.cells.reduce((a,q)=>a+cur[q],0)!==r.sum)));
+    return `<div class="c${k===sel?' s':''}${bad?' bad':''}" onclick="pick_(${k})">${cur[k]||''}</div>`; }).join('');
+  $('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(i=>`<button onclick="put(${i})">${i}</button>`).join('')+'<button onclick="put(0)">⌫</button>'; }
+window.pick_=k=>{ if(over) return; sel=k; sfx('click'); draw(); };
+window.put=v=>{ if(over||sel<0) return; cur[sel]=v; draw(); if(runs.every(r=>r.cells.every(q=>cur[q])&&new Set(r.cells.map(q=>cur[q])).size===r.cells.length&&r.cells.reduce((a,q)=>a+cur[q],0)===r.sum)){ over=true; sel=-1; draw(); msg(LG('🎉 حليت الكاكورو!','🎉 Cross Sums solved!')); solvedIt(K,'حليت لغز كاكورو ➕','I solved a Cross Sums puzzle ➕'); } };
+newGame();
+welcome(bestOf(K,0),LG(`حليت ${bestOf(K,0)} لغز`,`You solved ${bestOf(K,0)} puzzles`),LG('اجمع صح يا {n} ➕','Add it up, {n} ➕'));
+
+</script>
+</body>
+</html>

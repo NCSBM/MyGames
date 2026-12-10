@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة اكتشف الفرق أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="spotdiff.html">
+<link rel="alternate" hreflang="en" href="en/spotdiff.html">
+<meta name="description" content="العب اكتشف الفرق أونلاين ببلاش: قارن الصورتين ولاقي الاختلافات قبل ما الغلطات تخلص.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔍 اكتشف الفرق</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="sdw"><div><div class="sdl">الأصل</div><div class="sdg a" id="ga"></div></div><div><div class="sdl">دوّر هنا 👇</div><div class="sdg" id="gb"></div></div></div>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">من الأول</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>فيه لوحتين شبه بعض، بس التانية فيها اختلافات.</li>
+      <li>دوس على الخانة المختلفة في اللوحة التانية.</li>
+      <li>معاك 3 غلطات بس في كل مرحلة.</li>
+      <li>كل مرحلة الاختلافات بتزيد واللوحة بتكبر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>اكتشف الفرق: تدريب للتركيز</h2>
+    <p>لعبة اكتشف الفرق من أقدم ألعاب الجرايد والمجلات.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> امسح اللوحة صف صف.<br><b>2.</b> ركّز على الألوان الأول وبعدين الأشكال.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي الملاحظة والتركيز.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='spotLv', EM=`🍎 🍌 🍇 🍓 🍒 🍍 🥝 🍉 🌵 🌻 🌙 ⭐ ☀️ ⚽ 🏀 🎈 🎁 🚗 🚲 ✈️ 🐶 🐱 🐸 🐵 🐟 🐢 🦋 🐝 🍄 🌈 🔑 ⏰`.split(' '); let lv,A,B,diff,found,miss,over,N;
+function newGame(){ lv=1; hideShare(); level(); }
+window.newGame=newGame;
+function level(){ over=false; N=Math.min(4+Math.floor(lv/2),7); const nd=Math.min(2+lv,9); A=[...Array(N*N)].map(()=>pick(EM)); B=A.slice(); diff=new Set(); while(diff.size<nd) diff.add(Math.floor(Math.random()*N*N)); diff.forEach(k=>{ let e; do e=pick(EM); while(e===A[k]); B[k]=e; }); found=new Set(); miss=0; draw(); msg(LG(`المرحلة ${lv}: لاقي ${nd} اختلافات`,`Level ${lv}: find ${nd} differences`)); }
+function draw(){ $('stats').innerHTML=LG(`المرحلة <b>${lv}</b> · لقيت <b>${found.size}/${diff.size}</b> · غلطات <b>${miss}/3</b>`,`Level <b>${lv}</b> · Found <b>${found.size}/${diff.size}</b> · Mistakes <b>${miss}/3</b>`);
+  ['ga','gb'].forEach((id,j)=>{ const g=$(id); g.style.gridTemplateColumns=`repeat(${N},1fr)`; g.innerHTML=(j?B:A).map((e,k)=>`<div class="${found.has(k)?'f':''}"${j?` onclick="tapD(${k})"`:''}>${e}</div>`).join(''); }); }
+window.tapD=k=>{ if(over||found.has(k)) return; if(diff.has(k)){ found.add(k); sfx('ok'); draw(); if(found.size===diff.size){ over=true; if(lv>bestOf(K,0)) store.set(K,lv); sfx('win'); msg(LG('🎉 لقيتهم كلهم!','🎉 Found them all!')); lv++; setTimeout(level,1100); } return; }
+  miss++; sfx('bad'); draw(); $('gb').children[k].classList.add('x'); if(miss>=3){ over=true; diff.forEach(q=>$('gb').children[q].classList.add('f')); msg(LG(`❌ خلصت الغلطات! وصلت للمرحلة ${lv}`,`❌ Out of mistakes! You reached level ${lv}`)); say(pick(MSG.lose)); gameOver('lose',LG(`وصلت للمرحلة ${lv} في اكتشف الفرق 🔍`,`I reached level ${lv} in Spot the Difference 🔍`)); } };
+newGame();
+welcome(bestOf(K,0),LG(`أعلى مرحلة ${bestOf(K,0)}`,`Best level ${bestOf(K,0)}`),LG('عينك حلوة يا {n}؟ 🔍','Sharp eyes, {n}? 🔍'));
+
+</script>
+</body>
+</html>
