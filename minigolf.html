@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الجولف الصغير أونلاين (9 حفر) | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="minigolf.html">
+<link rel="alternate" hreflang="en" href="en/minigolf.html">
+<meta name="description" content="العب الجولف الصغير أونلاين ببلاش: 9 حفر بحيطان وعقبات، اسحب ونشّن ودخّل الكورة بأقل عدد ضربات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⛳ الجولف الصغير</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب من الكورة لورا عشان تنشّن (زي النبلة) وسيب عشان تضرب.</li>
+      <li>الكورة بتخبط في الحيطان وترجع.</li>
+      <li>دخّل الكورة في الحفرة ⛳ بأقل عدد ضربات. 9 حفر.</li>
+      <li>أقل مجموع ضربات = أحسن نتيجة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الجولف الصغير: هندسة وزوايا</h2>
+    <p>الجولف الصغير (ميني جولف) لعبة عائلية بتعتمد على الزوايا أكتر من القوة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> استخدم الحيطة عشان تلف حوالين العقبة.<br><b>2.</b> الضربة الهادية أحسن من القوية.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتعلّم الهندسة وزوايا الارتداد بشكل عملي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='golfBest';
+/* كل حفرة: بداية، حفرة، حيطان [x,y,w,h] */
+const HOLES=[
+ {s:[180,470],h:[180,90],w:[]},
+ {s:[80,470],h:[280,90],w:[[0,260,240,24]]},
+ {s:[180,480],h:[180,80],w:[[100,280,160,24]]},
+ {s:[60,480],h:[300,480],w:[[150,140,24,400]]},
+ {s:[180,480],h:[180,70],w:[[0,200,140,20],[220,200,140,20],[90,340,180,20]]},
+ {s:[60,70],h:[300,480],w:[[0,180,260,20],[100,350,260,20]]},
+ {s:[180,480],h:[180,80],w:[[60,150,60,60],[240,150,60,60],[150,300,60,60]]},
+ {s:[300,480],h:[60,70],w:[[0,380,280,20],[80,260,280,20],[0,140,280,20]]},
+ {s:[180,490],h:[180,60],w:[[40,120,120,20],[200,120,120,20],[160,200,40,140],[0,400,130,20],[230,400,130,20]]}];
+let hi,b,strokes,tot,drag,st='aim',t,sunk;
+function load(i){ hi=i; const H_=HOLES[i]; b={x:H_.s[0],y:H_.s[1],vx:0,vy:0}; strokes=0; st='aim'; msg(LG(`حفرة ${i+1}/9 · اسحب من الكورة لورا وسيب`,`Hole ${i+1}/9 · Drag back from the ball and release`)); }
+function reset(){ tot=0; t=0; hideShare(); showBest(K,true); load(0); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.6) reset(); return; } if(st!=='aim') return; const p=pt(e); if(Math.hypot(p.x-b.x,p.y-b.y)<60) drag={c:p}; });
+cv.addEventListener('pointermove',e=>{ if(drag) drag.c=pt(e); });
+cv.addEventListener('pointerup',()=>{ if(!drag) return; let dx=b.x-drag.c.x, dy=b.y-drag.c.y; drag=null; const L=Math.hypot(dx,dy); if(L<6) return; const m=Math.min(L,130)/L; b.vx=dx*m*5.2; b.vy=dy*m*5.2; strokes++; st='roll'; sfx('click'); });
+function walls(){ return HOLES[hi].w; }
+function step(dt){ t+=dt; if(st!=='roll') return; const sub=4; for(let s=0;s<sub;s++){ const d=dt/sub; b.x+=b.vx*d; b.y+=b.vy*d;
+  if(b.x<8){ b.x=8; b.vx=Math.abs(b.vx)*.8; } if(b.x>W-8){ b.x=W-8; b.vx=-Math.abs(b.vx)*.8; } if(b.y<8){ b.y=8; b.vy=Math.abs(b.vy)*.8; } if(b.y>H-8){ b.y=H-8; b.vy=-Math.abs(b.vy)*.8; }
+  for(const [wx,wy,ww,wh] of walls()){ const cx=Math.max(wx,Math.min(b.x,wx+ww)), cy=Math.max(wy,Math.min(b.y,wy+wh)); const dx=b.x-cx, dy=b.y-cy, dd=Math.hypot(dx,dy);
+    if(dd<8){ if(dd===0){ b.vy*=-1; continue; } const nx=dx/dd, ny=dy/dd; b.x=cx+nx*8; b.y=cy+ny*8; const dot=b.vx*nx+b.vy*ny; if(dot<0){ b.vx-=2*dot*nx*.9; b.vy-=2*dot*ny*.9; sfx('tick'); } } }
+  const [hx,hy]=HOLES[hi].h, sp=Math.hypot(b.vx,b.vy); if(Math.hypot(b.x-hx,b.y-hy)<12&&sp<520){ sunk(); return; } }
+  const f=Math.pow(.35,dt); b.vx*=f; b.vy*=f; if(Math.hypot(b.vx,b.vy)<8){ b.vx=b.vy=0; st=strokes>=10?'pen':'aim'; if(st==='pen'){ sunk(true); } } }
+sunk=(pen)=>{ tot+=strokes; sfx(pen?'bad':strokes===1?'win':'ok'); const m=pen?LG('10 ضربات! نعدي للحفرة الجاية','10 strokes! On to the next hole'):strokes===1?LG('🎉 ضربة واحدة!','🎉 Hole in one!'):LG(`دخلت في ${strokes} ضربات`,`Sunk in ${strokes} strokes`);
+  if(hi===8){ st='over'; msg(m+LG(` · المجموع ${tot} — دوس عشان تعيد`,` · Total ${tot} — tap to retry`)); finish(K,tot,'ضربة','strokes',`خلصت 9 حفر جولف في ${tot} ضربة ⛳ تقدر تعمل أقل؟`,`I finished 9 holes of Mini Golf in ${tot} strokes ⛳ Can you do fewer?`,true); return; }
+  st='wait'; msg(m); setTimeout(()=>load(hi+1),900); };
+function render(){ x.fillStyle='#15803d'; x.fillRect(0,0,W,H); x.fillStyle='#16a34a'; for(let i=0;i<W;i+=40) x.fillRect(i,0,20,H);
+  x.fillStyle='#78350f'; for(const [wx,wy,ww,wh] of walls()) x.fillRect(wx,wy,ww,wh);
+  const [hx,hy]=HOLES[hi].h; x.fillStyle='#020617'; x.beginPath(); x.arc(hx,hy,11,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=2; x.beginPath(); x.moveTo(hx,hy); x.lineTo(hx,hy-40); x.stroke(); x.fillStyle='#ef4444'; x.beginPath(); x.moveTo(hx,hy-40); x.lineTo(hx+18,hy-33); x.lineTo(hx,hy-26); x.fill();
+  if(drag){ let dx=b.x-drag.c.x, dy=b.y-drag.c.y; const L=Math.hypot(dx,dy), m=Math.min(L,130)/(L||1); x.strokeStyle='rgba(255,255,255,.8)'; x.setLineDash([6,6]); x.beginPath(); x.moveTo(b.x,b.y); x.lineTo(b.x+dx*m,b.y+dy*m); x.stroke(); x.setLineDash([]); }
+  if(st!=='wait'||true){ x.fillStyle='#fff'; x.beginPath(); x.arc(b.x,b.y,8,0,7); x.fill(); x.strokeStyle='#0004'; x.stroke(); }
+  txt(LG(`حفرة ${hi+1}`,`Hole ${hi+1}`),60,24,18); txt(LG(`ضربات ${strokes} · مجموع ${tot}`,`Strokes ${strokes} · Total ${tot}`),W-110,24,16);
+  if(st==='over') txt(LG(`المجموع ${tot}`,`Total ${tot}`),W/2,270,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,null)||0,LG(`أحسن نتيجة ليك ${bestOf(K,'-')} ضربة`,`Your best is ${bestOf(K,'-')} strokes`),LG('يلا جولف يا {n} ⛳','Golf time, {n} ⛳'));
+
+</script>
+</body>
+</html>

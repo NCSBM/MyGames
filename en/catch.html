@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fruit Catch Basket Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../catch.html">
+<link rel="alternate" hreflang="en" href="catch.html">
+<meta name="description" content="Play Fruit Catch online for free: move the basket to catch falling fruit and watch out for bombs.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧺 Fruit Catch</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Move the basket with your finger, mouse or arrow keys ⬅️➡️.</li>
+      <li>Catch the falling fruit. If one hits the ground you lose a heart.</li>
+      <li>Catching a 💣 costs a heart. ⭐ gives 5 points.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Fruit Catch: for kids and grown-ups</h2>
+    <p>One of the simplest arcade ideas: a basket and falling things. It gets tough as the speed rises.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Stay near the middle.<br><b>2.</b> Don’t chase far fruit when a bomb is close.</p>
+    <h3>Why play</h3>
+    <p>It builds hand-eye coordination.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='catchBest', FR=['🍎','🍊','🍌','🍇','🍓','🍉','🍐','🍒']; let bx,items,score,lives,st='ready',t,spawn,keys={};
+function reset(){ bx=W/2; items=[]; score=0; lives=5; t=0; spawn=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); msg(LG(`خلصت! ${score} — دوس عشان تعيد`,`Game over! ${score} — tap to retry`)); finish(K,score,'نقطة','points',`اصطدت فاكهة بـ ${score} نقطة 🧺 تقدر تعدّيني؟`,`I scored ${score} in Fruit Catch 🧺 Can you beat me?`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; t=0; msg(''); } bx=pt(e).x; });
+cv.addEventListener('pointermove',e=>{ if(st==='play') bx=Math.max(30,Math.min(W-30,pt(e).x)); });
+addEventListener('keydown',e=>{ keys[e.code]=1; if(st==='ready'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){ st='play'; t=0; msg(''); } }); addEventListener('keyup',e=>keys[e.code]=0);
+function step(dt){ t+=dt; if(st!=='play') return; if(keys.ArrowLeft) bx-=360*dt; if(keys.ArrowRight) bx+=360*dt; bx=Math.max(30,Math.min(W-30,bx));
+  const lv=1+t/30; spawn-=dt; if(spawn<=0){ spawn=Math.max(.35,1/lv); const r=Math.random(); items.push({x:20+Math.random()*(W-40),y:-20,v:(120+Math.random()*60)*lv,e:r<.18?'💣':r>.96?'⭐':pick(FR)}); }
+  for(const i of items){ i.y+=i.v*dt; if(!i.done&&i.y>478&&i.y<505&&Math.abs(i.x-bx)<34){ i.done=1; if(i.e==='💣'){ lives--; sfx('bad'); } else { score+=i.e==='⭐'?5:1; sfx('ok'); } }
+    if(!i.done&&i.y>H+10){ i.done=1; if(i.e!=='💣'&&i.e!=='⭐'){ lives--; sfx('bad'); } } }
+  items=items.filter(i=>!i.done); if(lives<=0) end(); }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#bae6fd'); g.addColorStop(1,'#bbf7d0'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.fillStyle='#4d7c0f'; x.fillRect(0,515,W,25); for(const i of items) emo(i.e,i.x,i.y,32); emo('🧺',bx,495,52);
+  txt(score,50,34,30); txt('❤️'.repeat(Math.max(0,lives)),W-80,34,16);
+  if(st==='ready') txt(LG('حرّك السلة 🧺','Move the basket 🧺'),W/2,250,26);
+  if(st==='over') txt(LG(`خلصت! ${score}`,`Game over! ${score}`),W/2,250,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الفاكهة بتقع يا {n}! 🧺','Fruit is falling, {n}! 🧺'));
+
+</script>
+</body>
+</html>

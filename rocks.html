@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة صخور الفضاء أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="rocks.html">
+<link rel="alternate" hreflang="en" href="en/rocks.html">
+<meta name="description" content="العب صخور الفضاء أونلاين ببلاش: سفينتك في النص، دوس في أي مكان عشان تضرب، وكسّر الصخور قبل ما توصلك.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>☄️ صخور الفضاء</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>سفينتك ثابتة في نص الشاشة.</li>
+      <li>دوس في أي مكان والسفينة تلف وتضرب في الاتجاه ده (أو استخدم الماوس).</li>
+      <li>الصخرة الكبيرة بتتكسر لاتنين أصغر.</li>
+      <li>لو صخرة خبطت السفينة تخسر قلب. معاك 3 قلوب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>صخور الفضاء: كلاسيكية الأركيد</h2>
+    <p>ألعاب تكسير الصخور في الفضاء من أشهر ألعاب الأركيد في السبعينات والتمانينات.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> اضرب الصخر الصغير القريب الأول.<br><b>2.</b> متكسرش كل الكبار مرة واحدة: الصغيرين أسرع.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي الدقة وترتيب الأولويات.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='rocksBest', CX=W/2, CY=H/2; let ang,bul,rk,parts,score,lives,st='ready',t,spawn,inv,stars=[];
+for(let i=0;i<60;i++) stars.push([Math.random()*W,Math.random()*H,Math.random()*1.5+.3]);
+function reset(){ ang=-Math.PI/2; bul=[]; rk=[]; parts=[]; score=0; lives=3; t=0; spawn=0; inv=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); msg(LG(`خلصت! ${score} — دوس عشان تعيد`,`Game over! ${score} — tap to retry`)); finish(K,score,'نقطة','points',`كسرت صخور بـ ${score} نقطة ☄️ تقدر تعدّيني؟`,`I scored ${score} in Rock Blaster ☄️ Can you beat me?`); }
+function fire(p){ ang=Math.atan2(p.y-CY,p.x-CX); bul.push({x:CX+Math.cos(ang)*18,y:CY+Math.sin(ang)*18,vx:Math.cos(ang)*520,vy:Math.sin(ang)*520,l:1.2}); sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; t=0; msg(''); } fire(pt(e)); });
+function rock(r,x0,y0){ if(x0===undefined){ const a=Math.random()*7, d=330; x0=CX+Math.cos(a)*d; y0=CY+Math.sin(a)*d; } const a2=Math.atan2(CY-y0,CX-x0)+(Math.random()-.5)*.8, v=(40+Math.random()*30)*(1+t/90)*(r<20?1.6:1);
+  const pts=[]; for(let i=0;i<9;i++) pts.push(.75+Math.random()*.35); rk.push({x:x0,y:y0,r,vx:Math.cos(a2)*v,vy:Math.sin(a2)*v,rot:0,vr:(Math.random()-.5)*2,pts}); }
+function boom(X,Y,c,n){ for(let i=0;i<n;i++) parts.push({x:X,y:Y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.6,c}); }
+function step(dt){ t+=dt; parts.forEach(q=>{ q.x+=q.vx*dt; q.y+=q.vy*dt; q.l-=dt; }); parts=parts.filter(q=>q.l>0); if(st!=='play') return; inv-=dt;
+  spawn-=dt; if(spawn<=0){ rock(Math.random()<.6?34:22); spawn=Math.max(.7,2.4-t/40); }
+  for(const b of bul){ b.x+=b.vx*dt; b.y+=b.vy*dt; b.l-=dt; } for(const r of rk){ r.x+=r.vx*dt; r.y+=r.vy*dt; r.rot+=r.vr*dt; }
+  for(const b of bul) for(const r of rk){ if(!b.dead&&!r.dead&&Math.hypot(b.x-r.x,b.y-r.y)<r.r){ b.dead=r.dead=1; boom(r.x,r.y,'#cbd5e1',10); sfx('ok'); score+=r.r>30?2:r.r>18?3:5; if(r.r>18){ rock(r.r*.6,r.x,r.y); rock(r.r*.6,r.x,r.y); } } }
+  for(const r of rk) if(!r.dead&&Math.hypot(r.x-CX,r.y-CY)<r.r+12){ r.dead=1; boom(r.x,r.y,'#f97316',16); if(inv<=0){ lives--; inv=1; sfx('bad'); } }
+  bul=bul.filter(b=>!b.dead&&b.l>0); rk=rk.filter(r=>!r.dead&&Math.hypot(r.x-CX,r.y-CY)<420); if(lives<=0) end(); }
+function render(){ x.fillStyle='#020617'; x.fillRect(0,0,W,H); x.fillStyle='#fff'; for(const s of stars) x.fillRect(s[0],s[1],s[2],s[2]);
+  x.strokeStyle='#cbd5e1'; x.lineWidth=2; for(const r of rk){ x.beginPath(); r.pts.forEach((k,i)=>{ const a=r.rot+i/9*Math.PI*2; const px=r.x+Math.cos(a)*r.r*k, py=r.y+Math.sin(a)*r.r*k; i?x.lineTo(px,py):x.moveTo(px,py); }); x.closePath(); x.fillStyle='#475569'; x.fill(); x.stroke(); }
+  x.fillStyle='#facc15'; for(const b of bul){ x.beginPath(); x.arc(b.x,b.y,3,0,7); x.fill(); }
+  parts.forEach(q=>{ x.fillStyle=q.c; x.fillRect(q.x,q.y,3,3); });
+  if(!(inv>0&&Math.floor(t*10)%2)){ x.save(); x.translate(CX,CY); x.rotate(ang); x.fillStyle='#38bdf8'; x.beginPath(); x.moveTo(18,0); x.lineTo(-12,-11); x.lineTo(-6,0); x.lineTo(-12,11); x.closePath(); x.fill(); x.restore(); }
+  txt(score,50,34,30); txt('❤️'.repeat(Math.max(0,lives)),W-60,34,18);
+  if(st==='ready') txt(LG('دوس عشان تضرب ☄️','Tap to fire ☄️'),W/2,200,26);
+  if(st==='over') txt(LG(`خلصت! ${score}`,`Game over! ${score}`),W/2,200,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الصخور جاية يا {n}! ☄️','Rocks incoming, {n}! ☄️'));
+
+</script>
+</body>
+</html>

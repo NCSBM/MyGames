@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Block Dodge Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../dodge.html">
+<link rel="alternate" hreflang="en" href="dodge.html">
+<meta name="description" content="Play Block Dodge online for free: slide the ball left and right to dodge falling blocks, and score more the longer you survive.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🟥 Block Dodge</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Drag with your finger or mouse (or use the arrows) to move the ball.</li>
+      <li>Dodge the falling blocks. Any hit ends the game.</li>
+      <li>Every second alive scores points, and 💎 gives 10 bonus points.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Dodging games</h2>
+    <p>Dodge games test your nerves: no attacking, you just need to stay alive.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Small moves beat big ones.<br><b>2.</b> Spot the gaps early.</p>
+    <h3>Why play</h3>
+    <p>It builds focus under pressure.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='dodgeBest'; let px,bl,gems,score,st='ready',t,spawn,keys={};
+function reset(){ px=W/2; bl=[]; gems=[]; score=0; t=0; spawn=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ 👆','Tap to start 👆')); showBest(K); }
+function end(){ st='over'; sfx('bad'); score=Math.floor(score); msg(LG(`خلصت! ${score} — دوس عشان تعيد`,`Game over! ${score} — tap to retry`)); finish(K,score,'نقطة','points',`هربت من المكعبات بـ ${score} نقطة 🟥 تقدر تعدّيني؟`,`I scored ${score} in Block Dodge 🟥 Can you beat me?`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; t=0; msg(''); } });
+cv.addEventListener('pointermove',e=>{ if(st==='play') px=Math.max(14,Math.min(W-14,pt(e).x)); });
+addEventListener('keydown',e=>{ keys[e.code]=1; if(st==='ready'&&e.code.startsWith('Arrow')){ st='play'; t=0; msg(''); } }); addEventListener('keyup',e=>keys[e.code]=0);
+const COL=['#ef4444','#f97316','#eab308','#a855f7','#ec4899'];
+function step(dt){ t+=dt; if(st!=='play') return; if(keys.ArrowLeft) px-=380*dt; if(keys.ArrowRight) px+=380*dt; px=Math.max(14,Math.min(W-14,px)); score+=dt*10;
+  const lv=1+t/20; spawn-=dt; if(spawn<=0){ spawn=Math.max(.18,.7/lv); const w=30+Math.random()*50; bl.push({x:Math.random()*(W-w),y:-40,w,h:22+Math.random()*20,v:(160+Math.random()*80)*Math.min(lv,3),c:pick(COL)}); if(Math.random()<.08) gems.push({x:20+Math.random()*(W-40),y:-20,v:150}); }
+  for(const b of bl) b.y+=b.v*dt; for(const g of gems) g.y+=g.v*dt; bl=bl.filter(b=>b.y<H+40);
+  for(const g of gems) if(!g.got&&Math.hypot(g.x-px,g.y-490)<26){ g.got=1; score+=10; sfx('ok'); } gems=gems.filter(g=>!g.got&&g.y<H+20);
+  for(const b of bl){ const cx=Math.max(b.x,Math.min(px,b.x+b.w)), cy=Math.max(b.y,Math.min(490,b.y+b.h)); if(Math.hypot(cx-px,cy-490)<13) return end(); } }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); x.strokeStyle='rgba(148,163,184,.08)'; for(let i=0;i<W;i+=30){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,H); x.stroke(); }
+  for(const b of bl){ x.fillStyle=b.c; x.fillRect(b.x,b.y,b.w,b.h); } for(const g of gems) emo('💎',g.x,g.y,24);
+  x.fillStyle='#38bdf8'; x.shadowColor='#38bdf8'; x.shadowBlur=14; x.beginPath(); x.arc(px,490,13,0,7); x.fill(); x.shadowBlur=0;
+  txt(Math.floor(score),50,34,30);
+  if(st==='ready') txt(LG('اهرب من المكعبات 🟥','Dodge the blocks 🟥'),W/2,250,26);
+  if(st==='over') txt(LG(`خلصت! ${Math.floor(score)}`,`Game over! ${Math.floor(score)}`),W/2,250,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اهرب يا {n}! 🟥','Dodge, {n}! 🟥'));
+
+</script>
+</body>
+</html>

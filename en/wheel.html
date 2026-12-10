@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wheel Throw: Darts on a Spinning Wheel | Games World</title>
+<link rel="alternate" hreflang="ar" href="../wheel.html">
+<link rel="alternate" hreflang="en" href="wheel.html">
+<meta name="description" content="Play Wheel Throw online for free: throw darts at the spinning wheel without hitting another dart.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎯 Wheel Throw</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The wheel spins at the top. Tap (or Space) to throw a dart.</li>
+      <li>The dart sticks in the wheel and spins with it.</li>
+      <li>If your dart hits another dart, the game is over.</li>
+      <li>Throw all the darts to clear the level. The wheel speeds up and reverses.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Wheel Throw: all about timing</h2>
+    <p>A pure timing game: the wheel spins and the gaps shrink with every dart.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Wait for the biggest gap to reach the bottom.<br><b>2.</b> No rush: there is no time limit.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and patience.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='wheelBest', WX=W/2, WY=190, R=70, LEN=60; let lv,left,dts,rot,spd,fly,st='ready',t,ph;
+function level(n){ lv=n; left=5+Math.min(7,n); dts=[]; const pre=Math.min(6,Math.floor(n/2)); for(let i=0;i<pre;i++) dts.push(i*Math.PI*2/pre+Math.random()*.3); rot=0; spd=1.6+n*.18; ph=Math.random()*7; fly=null; }
+function reset(){ level(1); t=0; st='ready'; hideShare(); msg(LG('دوس عشان ترمي 🎯','Tap to throw 🎯')); showBest(K); }
+function end(){ st='over'; sfx('bad'); const s=lv-1; msg(LG(`خبطت! عديت ${s} مرحلة — دوس عشان تعيد`,`Clash! You cleared ${s} levels — tap to retry`)); finish(K,s,'مرحلة','levels',`عديت ${s} مرحلة في سهام الدولاب 🎯 تقدر تعدّيني؟`,`I cleared ${s} levels in Wheel Throw 🎯 Can you beat me?`); }
+function throwIt(){ if(st==='over'){ if(t>.6) reset(); return; } if(st==='ready'){ st='play'; msg(''); } if(st!=='play'||fly||left<=0) return; fly={y:470}; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); throwIt(); }); addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); throwIt(); } });
+function step(dt){ t+=dt; if(st==='over') return; const w=spd*(lv>2?(Math.sin(t*0.9+ph)>-0.2?1:-1.3):1); rot+=w*dt;
+  if(st==='play'&&fly){ fly.y-=1800*dt; if(fly.y<=WY+R){ const a=Math.PI/2-rot; /* زاوية السهم بالنسبة للدولاب */
+      for(const d of dts){ let diff=Math.abs(((a-d)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI); if(diff<0.2){ fly=null; return end(); } }
+      dts.push(a); fly=null; left--; sfx('ok'); if(left<=0){ st='clear'; sfx('win'); msg(LG(`🎉 عديت المرحلة ${lv}!`,`🎉 Level ${lv} cleared!`)); setTimeout(()=>{ level(lv+1); st='play'; msg(''); },800); } } } }
+function render(){ x.fillStyle='#1e1b4b'; x.fillRect(0,0,W,H);
+  const dart=(ang)=>{ const cx=WX+Math.cos(ang)*R, cy=WY+Math.sin(ang)*R, ex=WX+Math.cos(ang)*(R+LEN), ey=WY+Math.sin(ang)*(R+LEN); x.strokeStyle='#e2e8f0'; x.lineWidth=3; x.beginPath(); x.moveTo(cx,cy); x.lineTo(ex,ey); x.stroke(); x.fillStyle='#ef4444'; x.beginPath(); x.arc(ex,ey,6,0,7); x.fill(); };
+  for(const d of dts) dart(d+rot);
+  x.save(); x.translate(WX,WY); x.rotate(rot); for(let i=0;i<8;i++){ x.fillStyle=i%2?'#f59e0b':'#b45309'; x.beginPath(); x.moveTo(0,0); x.arc(0,0,R,i*Math.PI/4,(i+1)*Math.PI/4); x.fill(); } x.restore();
+  x.fillStyle='#fef3c7'; x.beginPath(); x.arc(WX,WY,18,0,7); x.fill(); txt(lv,WX,WY,18,'#1e1b4b');
+  if(fly){ x.strokeStyle='#e2e8f0'; x.lineWidth=3; x.beginPath(); x.moveTo(WX,fly.y); x.lineTo(WX,fly.y+LEN); x.stroke(); x.fillStyle='#ef4444'; x.beginPath(); x.arc(WX,fly.y+LEN,6,0,7); x.fill(); }
+  else if(st==='play'&&left>0){ x.strokeStyle='#e2e8f0'; x.lineWidth=3; x.beginPath(); x.moveTo(WX,450); x.lineTo(WX,510); x.stroke(); x.fillStyle='#ef4444'; x.beginPath(); x.arc(WX,510,6,0,7); x.fill(); }
+  for(let i=0;i<left;i++){ x.fillStyle='#94a3b8'; x.fillRect(20,500-i*14,18,6); }
+  txt(LG(`مرحلة ${lv}`,`Level ${lv}`),W-60,30,18);
+  if(st==='ready') txt(LG('دوس عشان ترمي 🎯','Tap to throw 🎯'),W/2,400,24);
+  if(st==='over') txt(LG('خبطت! 💥','Clash! 💥'),W/2,400,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى مرحلة ليك ${bestOf(K,0)}`,`Your best is level ${bestOf(K,0)}`),LG('نشّن يا {n}! 🎯','Aim well, {n}! 🎯'));
+
+</script>
+</body>
+</html>
