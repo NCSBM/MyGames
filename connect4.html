@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أربعة في صف | عالم الألعاب</title>
+<meta name="description" content="لعبة أربعة في صف أونلاين ضد الكمبيوتر: نزّل القطع وكمّل 4 ورا بعض أفقي أو رأسي أو مايل. 3 مستويات من السهل للصعب.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔴 أربعة في صف</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="c4" id="board"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت بتلعب بالأحمر 🔴 والكمبيوتر بالأصفر 🟡.</li>
+      <li>دوس على أي عمود عشان تنزّل قطعتك فيه، والقطعة بتنزل لأوطى مكان فاضي.</li>
+      <li>أول واحد يكمّل <b>4 قطع ورا بعض</b>، أفقي أو رأسي أو مايل، يكسب.</li>
+      <li>لو الشبكة اتملت ومحدش كسب تبقى تعادل.</li>
+      <li>اختار المستوى: السهل للأطفال، والصعب الكمبيوتر فيه بيفكر كذا خطوة لقدام.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>أربعة في صف: لعبة التفكير لقدام</h2>
+    <p>أربعة في صف لعبة استراتيجية مشهورة جداً، وبتتلعب على شبكة 7 أعمدة في 6 صفوف. شكلها بسيط زي إكس أو، لكنها أعمق منها بكتير، وعلماء الكمبيوتر أثبتوا إن اللي بيبدأ ممكن يكسب دايماً لو لعب صح من أول نقلة لآخر نقلة.</p>
+    <h3>حيل عشان تكسب الكمبيوتر</h3>
+    <p><b>1.</b> العمود اللي في النص أهم عمود في الشبكة، لأن أي 4 في صف أفقي لازم تعدي عليه. ابدأ منه.<br><b>2.</b> اعمل تهديدين في نفس الوقت، فالكمبيوتر هيقفل واحد وانت تكسب بالتاني.<br><b>3.</b> قبل ما تنزّل قطعة، بص على المكان اللي فوقها: هل كده بتدّي الخصم فرصة يكسب فوقيها؟<br><b>4.</b> الخطوط المايلة بتتنسي بسهولة، فخلي بالك منها، سواء ليك أو عليك.<br><b>5.</b> في الصعب، فكر في تهديدات في الصفوف الفردية لو انت اللي بادئ.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>أربعة في صف بتعلّم التفكير لقدام والتخطيط، ومناسبة جداً للأطفال عشان يتعلموا يفكروا قبل ما يتصرفوا.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const RW=6, CL=7;
+const LV={easy:[1,'سهل'],medium:[4,'متوسط'],hard:[6,'صعب']};
+let lv='medium', b=[], over=false, busy=false;
+let S=store.get('c4Stats',{w:0,l:0,d:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b> | كسبت الصعب <b>${S.hard}</b> مرة`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,[,n]])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${n}</button>`).join(''); }
+function setLv(k){ if(!LV[k]||busy) return; lv=k; renderLv(); newGame(); }
+function newGame(){ b=Array.from({length:RW},()=>Array(CL).fill(0)); over=false; busy=false; hideShare(); say(''); msg('دورك: نزّل قطعة 🔴'); draw(); }
+function drop(g,c,p){ for(let r=RW-1;r>=0;r--) if(!g[r][c]){ g[r][c]=p; return r; } return -1; }
+function winAt(g,p){
+  for(let r=0;r<RW;r++) for(let c=0;c<CL;c++){ if(g[r][c]!==p) continue;
+    for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){ let k=1; while(k<4){ const R=r+dr*k, C=c+dc*k; if(R<0||R>=RW||C<0||C>=CL||g[R][C]!==p) break; k++; } if(k===4) return [[r,c],[r+dr,c+dc],[r+2*dr,c+2*dc],[r+3*dr,c+3*dc]]; } }
+  return null;
+}
+const full=g=>g[0].every(x=>x);
+function scoreWin(w,p){ const me=w.filter(x=>x===p).length, op=w.filter(x=>x===3-p).length, e=4-me-op;
+  if(me===4) return 1000; if(me===3&&e===1) return 6; if(me===2&&e===2) return 2; if(op===3&&e===1) return -5; return 0; }
+function evalB(g,p){
+  let s=0; for(let r=0;r<RW;r++) if(g[r][3]===p) s+=3;
+  for(let r=0;r<RW;r++) for(let c=0;c<CL;c++) for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){
+    const R=r+3*dr, C=c+3*dc; if(R<0||R>=RW||C<0||C>=CL) continue;
+    s+=scoreWin([0,1,2,3].map(k=>g[r+dr*k][c+dc*k]),p); }
+  return s;
+}
+const ORDER=[3,2,4,1,5,0,6];
+function mm(g,d,a,bt,maxP){
+  if(winAt(g,2)) return 100000+d; if(winAt(g,1)) return -100000-d; if(!d||full(g)) return evalB(g,2)-evalB(g,1);
+  if(maxP){ let v=-Infinity; for(const c of ORDER){ const r=drop(g,c,2); if(r<0) continue; v=Math.max(v,mm(g,d-1,a,bt,false)); g[r][c]=0; a=Math.max(a,v); if(a>=bt) break; } return v; }
+  let v=Infinity; for(const c of ORDER){ const r=drop(g,c,1); if(r<0) continue; v=Math.min(v,mm(g,d-1,a,bt,true)); g[r][c]=0; bt=Math.min(bt,v); if(a>=bt) break; } return v;
+}
+function cpuMove(){
+  const d=LV[lv][0]; let best=-Infinity, bc=3, opts=[];
+  for(const c of ORDER){ const r=drop(b,c,2); if(r<0) continue; const v=mm(b,d-1,-Infinity,Infinity,false); b[r][c]=0; opts.push([c,v]); if(v>best){ best=v; bc=c; } }
+  if(lv==='easy' && Math.random()<.45){ const ok=opts.filter(x=>x[1]>-50000); if(ok.length) bc=ok[Math.floor(Math.random()*ok.length)][0]; }
+  return bc;
+}
+function draw(line){
+  const el=$('board'); el.innerHTML='';
+  const set=new Set((line||[]).map(([r,c])=>r*CL+c));
+  for(let r=0;r<RW;r++) for(let c=0;c<CL;c++){
+    const d=document.createElement('div'); d.className='c4c'+(b[r][c]===1?' p1':b[r][c]===2?' p2':'')+(set.has(r*CL+c)?' win':'');
+    d.onclick=()=>play(c); el.appendChild(d);
+  }
+}
+function play(c){
+  if(over||busy) return;
+  const r=drop(b,c,1); if(r<0){ sfx('bad'); return; }
+  sfx('click'); draw();
+  if(end(1)) return;
+  busy=true; msg('الكمبيوتر بيفكر... 🤔');
+  setTimeout(()=>{ const cc=cpuMove(); drop(b,cc,2); busy=false; draw(); if(!end(2)) msg('دورك 🔴'); },350);
+}
+function end(p){
+  const w=winAt(b,p);
+  if(w){ over=true; draw(w);
+    if(p===1){ S.w++; if(lv==='hard') S.hard++; msg('🎉 كسبت!'); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في أربعة في صف (${LV[lv][1]}) 🔴 تقدر تعملها؟`); }
+    else { S.l++; msg('😅 الكمبيوتر كسب'); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في أربعة في صف (${LV[lv][1]})... تقدر تكسبه انت؟ 🟡`); }
+    store.set('c4Stats',S); showStats(); return true; }
+  if(full(b)){ over=true; S.d++; store.set('c4Stats',S); showStats(); msg('🤝 تعادل'); say(pick(MSG.draw)); gameOver('draw','اتعادلت مع الكمبيوتر في أربعة في صف 🤝 تقدر تكسبه؟'); return true; }
+  return false;
+}
+showStats(); renderLv(); newGame();
+welcome(S.hard,`كسبت الصعب ${S.hard} مرة`,'تقدر تكمّل 4 في صف قبل الكمبيوتر؟ 🔴🟡');
+
+</script>
+</body>
+</html>

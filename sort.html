@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فرز الألوان | عالم الألعاب</title>
+<meta name="description" content="لعبة فرز الألوان أونلاين: رتب الكور الملونة في الأنابيب بحيث كل أنبوبة يبقى فيها لون واحد. 3 مستويات، وكل جولة ليها حل أكيد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧪 فرز الألوان</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="tubes" id="tubes"></div>
+  <button class="btn alt" onclick="undo()" id="undoBtn">↩️ رجوع</button>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل أنبوبة فيها 4 كور ملونة. هدفك إن كل أنبوبة يبقى فيها <b>لون واحد بس</b>.</li>
+      <li>دوس على أنبوبة عشان تختارها، وبعدين دوس على الأنبوبة اللي عايز تنقل لها.</li>
+      <li>تقدر تنقل الكورة اللي فوق بس، وعلى أنبوبة فاضية أو فوق كورة من نفس اللون.</li>
+      <li>لو فوق فيه كذا كورة من نفس اللون، بيتنقلوا مع بعض لو فيه مكان.</li>
+      <li>زرار ↩️ رجوع بيلغي آخر نقلة. وكل جولة ليها حل أكيد.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>فرز الألوان: لعبة هادية بتشغّل المخ</h2>
+    <p>ألعاب الفرز من أكتر ألعاب الموبايل انتشاراً في السنين الأخيرة، لأنها هادية ومريحة ومحتاجة تفكير في نفس الوقت. الفكرة بسيطة: ألوان متلخبطة في أنابيب، وانت بترتبها لحد ما كل لون يبقى في أنبوبة لوحده.</p>
+    <h3>حيل عشان تخلص في نقلات أقل</h3>
+    <p><b>1.</b> الأنبوبة الفاضية أغلى حاجة عندك. متملهاش بكورة عشوائية، استخدمها بس لما تكون هتفك بيها حاجة مهمة.<br><b>2.</b> ابدأ باللون اللي أغلب كوره فوق، لأنه أسهل لون تقفله.<br><b>3.</b> قبل ما تنقل، اسأل نفسك: النقلة دي هتكشف لون تحت ينفعني؟<br><b>4.</b> لو اتزنقت، استخدم زرار الرجوع بدل ما تبدأ من الأول.<br><b>5.</b> في المستوى الصعب خطط لـ 3 نقلات لقدام.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>لعبة الفرز بتدرب على التخطيط والصبر، وكمان بتهدّي الأعصاب، فمناسبة جداً لاستراحة قصيرة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const LV={easy:[4,'سهل'],medium:[6,'متوسط'],hard:[8,'صعب']};
+const COLORS=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316','#ec4899','#14b8a6'];
+const CAP=4;
+let lv='easy', tubes=[], sel=-1, moves=0, hist=[], done=false;
+let S=store.get('sortStats',{wins:0,best:{}});
+const msg=t=>$('msg').textContent=t;
+function showStats(){
+  const b=k=>S.best[k]==null?'-':S.best[k];
+  $('stats').innerHTML=`كسبت <b>${S.wins}</b> مرة | أقل نقلات ⬅️ سهل: <b>${b('easy')}</b> | متوسط: <b>${b('medium')}</b> | صعب: <b>${b('hard')}</b>`;
+}
+function renderLv(){
+  $('lvls').innerHTML=Object.entries(LV).map(([k,[,n]])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${n}</button>`).join('');
+}
+function setLv(k){ if(!LV[k]) return; lv=k; renderLv(); newGame(); }
+/* بنبدأ من الحل ونعمل نقلات بالعكس، كده الجولة ليها حل أكيد */
+function scramble(n){
+  const t=[]; for(let c=0;c<n;c++) t.push(Array(CAP).fill(c)); t.push([],[]);
+  let last=null;
+  for(let k=0;k<n*120;k++){
+    const a=Math.floor(RND()*t.length), b=Math.floor(RND()*t.length);
+    if(a===b || !t[a].length || t[b].length>=CAP || (last&&last[0]===b&&last[1]===a)) continue;
+    const ball=t[a][t[a].length-1];
+    const below=t[a].length>1?t[a][t[a].length-2]:null;
+    if(below!==null && below!==ball) continue;   /* لازم النقلة تبقى ممكن ترجع بشكل قانوني */
+    t[b].push(t[a].pop()); last=[a,b];
+  }
+  return t;
+}
+function solved(t){ return t.every(x=>x.length===0 || (x.length===CAP && x.every(c=>c===x[0]))); }
+function newGame(){
+  const n=LV[lv][0];
+  do{ tubes=scramble(n); }while(solved(tubes) || tubes.filter(x=>x.length===CAP&&x.every(c=>c===x[0])).length>1);
+  sel=-1; moves=0; hist=[]; done=false; hideShare(); say('');
+  msg('رتّب الألوان: كل أنبوبة لون واحد'); draw();
+}
+function draw(){
+  $('tubes').innerHTML='';
+  tubes.forEach((t,i)=>{
+    const d=document.createElement('button'); d.type='button';
+    d.className='tube'+(i===sel?' sel':'')+(t.length===CAP&&t.every(c=>c===t[0])?' full':'');
+    d.setAttribute('aria-label','أنبوبة '+(i+1));
+    for(let j=0;j<CAP;j++){
+      const b=document.createElement('span'); b.className='ball';
+      if(j<t.length) b.style.background=COLORS[t[j]]; else b.classList.add('empty');
+      d.appendChild(b);
+    }
+    d.onclick=()=>tap(i);
+    $('tubes').appendChild(d);
+  });
+  $('undoBtn').disabled=!hist.length||done;
+}
+function tap(i){
+  if(done) return;
+  if(sel===-1){ if(tubes[i].length){ sel=i; sfx('click'); } draw(); return; }
+  if(sel===i){ sel=-1; draw(); return; }
+  const a=tubes[sel], b=tubes[i], c=a[a.length-1];
+  if(b.length>=CAP || (b.length && b[b.length-1]!==c)){ sfx('bad'); buzz('lose'); sel=b.length?i:-1; draw(); return; }
+  hist.push(tubes.map(x=>x.slice())); if(hist.length>30) hist.shift();
+  while(a.length && a[a.length-1]===c && b.length<CAP) b.push(a.pop());
+  sel=-1; moves++; sfx('ok'); msg(`النقلات: ${moves}`); draw();
+  if(solved(tubes)) win();
+}
+function undo(){ if(!hist.length||done) return; tubes=hist.pop(); sel=-1; moves++; msg(`النقلات: ${moves}`); draw(); }
+function win(){
+  done=true; S.wins++;
+  const r=judge(moves,S.best[lv]??null,false,'نقلة');
+  if(r.rec) S.best[lv]=moves;
+  store.set('sortStats',S); showStats(); draw();
+  msg(`🎉 رتبتها كلها في ${moves} نقلة`); say(r.msg);
+  gameOver('win',`رتبت الألوان (${LV[lv][1]}) في ${moves} نقلة بس 🧪 تقدر تعملها في أقل؟`);
+}
+showStats(); renderLv(); newGame();
+welcome(S.best.easy,`أقل نقلات ليك في السهل ${S.best.easy}`,'الألوان متلخبطة ومستنياك ترتبها 🧪');
+
+</script>
+</body>
+</html>

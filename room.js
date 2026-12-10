@@ -5,8 +5,91 @@ import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence }
 import { getDatabase, ref, set, update, get, push, remove, onValue, onChildAdded, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
 /* الألعاب المتاحة في الأوض: first = اللي يخلص الأول، score = النقط الأول وبعدين الوقت */
-const ROOM_GAMES={letters:'letters',quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
-const EXTRA_GAMES={letters:['🔠','اسم حيوان جماد']};   /* ألعاب الأوض بس، مش في قايمة الألعاب العادية */
+const ROOM_GAMES={spy:'party',who:'party',truth:'party',letters:'letters',quiz:'score',words:'first',memory:'first',sudoku:'first',guess:'first',minesweeper:'first'};
+const EXTRA_GAMES={letters:['🔠','اسم حيوان جماد'],spy:['🕵️','الجاسوس'],who:['👉','مين فينا'],truth:['🎭','صراحة ولا جرأة']};
+const MIN_P={spy:3,who:3};
+const isParty=g=>ROOM_GAMES[g]==='party';
+
+/* ===== الألعاب الجماعية: الجاسوس، ومين فينا، وصراحة ولا جرأة ===== */
+function order(){ return Object.keys(players).sort((a,b)=>(num(players[a].joined)-num(players[b].joined))||(a<b?-1:1)); }
+function draws(seed){ const r=seeded(num(seed)||1); return [r(),r(),r()]; }
+function voteOf(id){ const v=players[id]&&players[id].vote; return v&&v.round===meta.round&&typeof v.v==='string'?v.v:null; }
+const nameOf=id=>players[id]?esc(players[id].name):'؟';
+function partyUI(on){ $('partyBox').style.display=on?'block':'none'; if(!on) $('partyBox').innerHTML=''; }
+function spyInfo(){ const ids=order(), [a,b]=draws(meta.seed); return {spy:ids[Math.floor(a*ids.length)], word:PARTY.spy[Math.floor(b*PARTY.spy.length)]}; }
+function voteButtons(exclude){
+  const mine=voteOf(me);
+  return '<div class="vbtns">'+order().filter(id=>id!==exclude).map(id=>
+    `<button class="opt${mine===id?' sel':''}" onclick="castVote('${id}')" ${mine?'disabled':''}>${avatar(players[id].c)} ${nameOf(id)}</button>`).join('')+'</div>';
+}
+function votedLine(){ const ids=order(), n=ids.filter(voteOf).length; return `<p class="stats">صوّت ${n} من ${ids.length}</p>`; }
+function renderParty(){
+  if(!meta||meta.state!=='playing'||!isParty(meta.game)) return;
+  const box=$('partyBox'); let h='';
+  if(meta.game==='spy'){
+    const {spy,word}=spyInfo();
+    h+= spy===me ? `<div class="pcard spy">🕵️ <b>انت الجاسوس!</b><br><small>محدش يعرف غيرك. اسمع أسئلتهم واعرف المكان، وحاول متتكشفش 😏</small></div>`
+                 : `<div class="pcard">المكان: <b>${esc(word)}</b><br><small>واحد فيكم ميعرفش المكان ده. اسألوا بعض أسئلة عنه من غير ما تقولوه، واكشفوا الجاسوس 🔎</small></div>`;
+    if(meta.phase!=='vote'){
+      h+='<p class="stats">اتكلموا في المايك أو مع بعض، وكل واحد يسأل اللي بعده سؤال عن المكان.</p>';
+      if(isHost()) h+='<button class="btn" onclick="toVote()">🗳️ يلا نصوّت</button>';
+      else h+='<p class="stats">صاحب الأوضة 👑 هيفتح التصويت لما تخلصوا كلام.</p>';
+    } else {
+      h+='<h3>مين الجاسوس؟ 🕵️</h3>'+voteButtons(me)+votedLine();
+    }
+  } else if(meta.game==='who'){
+    const [a]=draws(meta.seed), q=PARTY.who[Math.floor(a*PARTY.who.length)];
+    h+=`<div class="pcard"><b>${esc(q)}</b></div><p class="stats">صوّت لواحد من صحابك 👇</p>`+voteButtons(me)+votedLine();
+  } else if(meta.game==='truth'){
+    const ids=order(), turnId=ids[(num(meta.round)-1)%ids.length], pickv=voteOf(turnId), [a,b]=draws(meta.seed);
+    h+=`<div class="pcard">الدور على: ${avatar(players[turnId]?players[turnId].c:'')} <b>${nameOf(turnId)}</b>${turnId===me?' (انت) 🎯':''}</div>`;
+    if(!pickv){
+      if(turnId===me) h+='<div class="vbtns"><button class="btn" onclick="castVote(\'t\')">🗣️ صراحة</button><button class="btn alt" onclick="castVote(\'d\')">🔥 جرأة</button></div>';
+      else h+='<p class="stats">مستنيين يختار: صراحة ولا جرأة... ⏳</p>';
+    } else {
+      const t=pickv==='t', txt=t?PARTY.truth[Math.floor(a*PARTY.truth.length)]:PARTY.dare[Math.floor(b*PARTY.dare.length)];
+      h+=`<div class="pcard ${t?'':'spy'}">${t?'🗣️ صراحة':'🔥 جرأة'}<br><b>${esc(txt)}</b></div>`;
+      if(isHost()) h+='<button class="btn" onclick="startGame()">⏭️ الدور اللي بعده</button>';
+    }
+  }
+  box.innerHTML=h;
+}
+window.castVote=v=>{
+  if(!code||!meta||meta.state!=='playing'||voteOf(me)) return;
+  if(v!=='t'&&v!=='d'&&!players[v]) return;
+  update(ref(db,`rooms/${code}/players/${me}`),{vote:{round:meta.round,v}}); sfx('ok');
+};
+window.toVote=()=>{ if(isHost()&&meta.game==='spy') update(ref(db,`rooms/${code}/meta`),{phase:'vote'}); };
+function tally(){ const t={}; order().forEach(id=>{ const v=voteOf(id); if(v&&players[v]) t[v]=(t[v]||0)+1; }); return t; }
+async function finalizeParty(){
+  const upd={'meta/state':'results','meta/rank':order()};
+  if(meta.game==='spy'){
+    const {spy}=spyInfo(), t=tally(), max=Math.max(0,...Object.values(t)), top=Object.keys(t).filter(k=>t[k]===max);
+    const caught=max>0&&top.length===1&&top[0]===spy;
+    order().forEach(id=>{ if(caught&&id!==spy) upd[`players/${id}/pts`]=num(players[id].pts)+1; });
+    if(!caught&&players[spy]) upd[`players/${spy}/pts`]=num(players[spy].pts)+3;
+  }
+  await update(ref(db,'rooms/'+code),upd);
+}
+function partyResults(){
+  const box=$('rankList'); let h='';
+  if(meta.game==='truth'){ toLobby(); return true; }
+  const t=tally(), ids=order().sort((a,b)=>(t[b]||0)-(t[a]||0));
+  if(meta.game==='spy'){
+    const {spy,word}=spyInfo(), max=Math.max(0,...Object.values(t)), top=Object.keys(t).filter(k=>t[k]===max);
+    const caught=max>0&&top.length===1&&top[0]===spy;
+    h+=`<div class="pcard ${caught?'':'spy'}">${caught?'🎉 مسكتوا الجاسوس!':'🕵️ الجاسوس هرب!'}<br>الجاسوس كان: <b>${nameOf(spy)}</b> | المكان: <b>${esc(word)}</b></div>`;
+    if(shownRes!==meta.round){ shownRes=meta.round; const meSpy=spy===me; const good=(caught&&!meSpy)||(!caught&&meSpy);
+      say(good?'برافو يا {n}! 🕵️ كده انت تستاهل النقط':'اتضحك عليك يا {n} 😂 الجولة الجاية ركز أكتر'); sfx(good?'win':'lose'); }
+  } else {
+    const [a]=draws(meta.seed); h+=`<div class="pcard"><b>${esc(PARTY.who[Math.floor(a*PARTY.who.length)])}</b></div>`;
+    if(shownRes!==meta.round){ shownRes=meta.round; say((t[me]||0)?`صحابك اختاروك ${t[me]} مرة يا {n} 😂`:'محدش اختارك المرة دي يا {n} 😇'); sfx('ok'); }
+  }
+  h+=ids.map((id,i)=>`<div class="lp">${i===0&&t[id]?'👑':''} ${avatar(players[id].c)}<span>${nameOf(id)}${id===me?' (انت)':''}</span><b>${t[id]||0} صوت</b></div>`).join('');
+  box.innerHTML=h;
+  $('hostNext').style.display=isHost()?'block':'none'; $('waitNext').style.display=isHost()?'none':'block';
+  return true;
+}   /* ألعاب الأوض بس، مش في قايمة الألعاب العادية */
 
 /* ===== اسم، حيوان، جماد، نبات، بلد ===== */
 const L_CATS=['اسم','حيوان','جماد','نبات','بلد'];
@@ -137,7 +220,7 @@ function enter(c){
   $('codeShow').textContent=c; $('roomBar').style.display='block'; show('lobby');
   subs.push(onValue(ref(db,`rooms/${c}/meta`),s=>{ const v=s.val(); if(!v){ closed(); return; } meta=v; onMeta(); }));
   subs.push(onValue(ref(db,`rooms/${c}/players`),s=>{
-    players=s.val()||{}; renderPlayers(); announce(); renderLive(); syncVoice(); maybeFinalize();
+    players=s.val()||{}; renderPlayers(); announce(); renderLive(); syncVoice(); renderParty(); maybeFinalize();
   }));
   subs.push(onChildAdded(ref(db,`rooms/${c}/sig/${me}`),onSig));
   subs.push(onChildAdded(ref(db,`rooms/${c}/react`),onReact));
@@ -148,7 +231,7 @@ function cleanup(){
   subs.forEach(u=>{ try{ u(); }catch(e){} }); subs=[];
   stopVoiceInner(true); clearInterval(cdTimer);
   code=null; meta=null; players={};
-  $('roomBar').style.display='none'; $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false);
+  $('roomBar').style.display='none'; $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false); partyUI(false);
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
 }
 function closed(){ if(!code) return; cleanup(); show('home'); err('الأوضة اتقفلت 🚪 صاحبها خرج'); say('الأوضة اتقفلت يا {n}... اعمل واحدة جديدة وبقى انت الريّس 👑'); }
@@ -164,8 +247,9 @@ window.leaveRoom=async()=>{
 function onMeta(){
   renderHost(); renderPlayers();
   if(meta.state==='playing' && meta.round!==round) startRound();
+  else if(meta.state==='playing' && isParty(meta.game)) renderParty();
   else if(meta.state==='results') showResults();
-  else if(meta.state==='lobby'){ clearInterval(cdTimer); $('frame').src='about:blank'; lettersUI(false); show('lobby'); }
+  else if(meta.state==='lobby'){ clearInterval(cdTimer); $('frame').src='about:blank'; lettersUI(false); partyUI(false); show('lobby'); }
 }
 function renderHost(){
   if(!meta) return;
@@ -191,16 +275,18 @@ window.toLobby=()=>{ if(isHost()) update(ref(db,`rooms/${code}/meta`),{state:'lo
 window.startGame=async()=>{
   if(!isHost()) return;
   if(Object.keys(players).length<2){ say('محتاجين لاعب تاني على الأقل يا {n}... ابعت الكود لصحابك 📤'); return; }
+  const need=MIN_P[meta.game]||2;
+  if(Object.keys(players).length<need){ say(`اللعبة دي محتاجة ${need} لاعبين على الأقل يا {n} 👥`); return; }
   await update(ref(db,`rooms/${code}/meta`),{
     state:'playing', seed:Math.floor(Math.random()*2147483646)+1,
-    round:(meta.round||0)+1, startAt:Math.round(now()+4000), rank:null
+    round:(meta.round||0)+1, startAt:Math.round(now()+(isParty(meta.game)?1000:4000)), rank:null, phase:'talk'
   });
 };
 
 /* ===== الجولة ===== */
 function startRound(){
   round=meta.round; myRes=null; show('stage');
-  $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false);
+  $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false); partyUI(false);
   $('endBtn').style.display=isHost()?'inline-block':'none';
   const g=Object.prototype.hasOwnProperty.call(ROOM_GAMES,meta.game)?meta.game:'quiz';
   const lv=[1,2,3].includes(meta.lvl)?meta.lvl:2;
@@ -212,7 +298,8 @@ function startRound(){
     if(left>0){ $('cdBig').textContent=left; sfx('click'); }
     else {
       clearInterval(cdTimer); $('cdBig').textContent='يلا! 🚀'; sfx('ok');
-      if(g==='letters'){ lettersUI(true); buildLetters(letterOf(meta.seed)); }
+      if(isParty(g)){ $('cdBig').textContent=''; partyUI(true); renderParty(); }
+      else if(g==='letters'){ lettersUI(true); buildLetters(letterOf(meta.seed)); }
       else { $('frame').src=url; $('frame').style.display='block'; }
     }
   };
@@ -223,6 +310,7 @@ function startRound(){
 function resOf(p){ return p && p.res && p.res.round===round ? p.res : null; }
 function renderLive(){
   if(!meta || meta.state!=='playing') return;
+  if(isParty(meta.game)){ $('live').innerHTML=''; return; }
   const arr=Object.entries(players).map(([id,p])=>[id,p,resOf(p)]);
   arr.sort((a,b)=>(a[2]?num(a[2].ms):1e12)-(b[2]?num(b[2].ms):1e12));
   $('live').innerHTML=arr.map(([id,p,r])=>
@@ -268,17 +356,25 @@ function rankNow(){
 function maybeFinalize(){
   if(!isHost() || !meta || meta.state!=='playing') return;
   const ids=Object.keys(players);
+  if(isParty(meta.game)){
+    if(meta.game==='truth' || (meta.game==='spy'&&meta.phase!=='vote')) return;
+    if(ids.length && ids.every(id=>voteOf(id))) finalize();
+    return;
+  }
   if(ids.length && ids.every(id=>resOf(players[id]))) finalize();
 }
 async function finalize(){
   if(!isHost() || !meta || meta.state!=='playing') return;
+  if(isParty(meta.game)){ if(meta.game==='truth'){ toLobby(); return; } return finalizeParty(); }
   const rank=rankNow(), upd={'meta/state':'results','meta/rank':rank};
-  rank.forEach((id,i)=>{ const r=resOf(players[id]); if(r && r.ok) upd[`players/${id}/pts`]=num(players[id].pts)+([3,2,1][i]||0); });
+  const ls=meta.game==='letters'?lettersScores(players,round,letterOf(meta.seed)):null;
+  rank.forEach((id,i)=>{ const r=resOf(players[id]); if(r && r.ok && (!ls||ls[id]>0)) upd[`players/${id}/pts`]=num(players[id].pts)+([3,2,1][i]||0); });
   await update(ref(db,'rooms/'+code),upd);
 }
 window.finalize=finalize;
 function showResults(){
-  show('results'); clearInterval(cdTimer); $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false);
+  show('results'); clearInterval(cdTimer); $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false); partyUI(false);
+  if(isParty(meta.game)){ partyResults(); return; }
   const rank=Array.isArray(meta.rank)?meta.rank:[];
   const isL=meta.game==='letters', letter=isL?letterOf(meta.seed):'';
   const ls=isL?lettersScores(players,meta.round,letter):null;
@@ -289,7 +385,7 @@ function showResults(){
   $('rankList').innerHTML=rank.map((id,i)=>{
     const p=players[id]; if(!p) return '';
     const r=(p.res && p.res.round===meta.round)?p.res:null;
-    const medal=r&&r.ok?(['🥇','🥈','🥉'][i]||'🎖️'):'😴';
+    const medal=r&&r.ok&&(!isL||ls[id]>0)?(['🥇','🥈','🥉'][i]||'🎖️'):'😴';
     return `<div class="lp">${medal} ${avatar(p.c)}<span>${esc(p.name)}${id===me?' (انت)':''}${ansLine(r)}</span><b>${
       r?(isL?ls[id]+' نقطة':r.ok?esc(r.label)+' · '+fmt(Math.round(num(r.ms)/1000)):esc(r.label)):'مخلّصش'}</b></div>`;
   }).join('');

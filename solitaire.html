@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كوتشينة سوليتير | عالم الألعاب</title>
+<meta name="description" content="لعبة كوتشينة سوليتير (كلوندايك) أونلاين بالعربي: رتب الكروت من الآص للشايب. بتدوس على الكارت وهو بيروح لوحده، ومن غير تحميل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🃏 كوتشينة سوليتير</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="sol" id="sol">
+    <div class="srow" id="top"></div>
+    <div class="srow tab" id="tab"></div>
+  </div>
+  <button class="btn alt" onclick="undo()" id="undoBtn">↩️ رجوع</button>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <button class="btn alt" onclick="autoFinish()" id="autoBtn" style="display:none">✨ كمّل لوحدك</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>هدفك تنقل الـ 52 كارت للأماكن الأربعة اللي فوق، كل نوع لوحده بالترتيب من الآص (A) لحد الشايب (K).</li>
+      <li>في الأعمدة اللي تحت بترص الكروت <b>تنازلي وبألوان مختلفة</b>: يعني 7 أحمر فوق 8 أسود.</li>
+      <li>دوس على أي كارت مكشوف، والكارت هيروح لوحده لأحسن مكان ينفع فيه. ولو تحته كروت، بيتنقلوا معاه.</li>
+      <li>العمود الفاضي مينفعش يتحط فيه غير الشايب (K).</li>
+      <li>دوس على الكوتشينة المقلوبة اللي فوق عشان تسحب كارت. ولما تخلص، دوسها تاني عشان ترجع الكروت.</li>
+      <li>زرار ↩️ رجوع بيلغي آخر نقلة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>كوتشينة سوليتير: حظ ولا تخطيط؟</h2>
+    <p>السوليتير، أو "الكوتشينة اللي بتتلعب لوحدك"، من أشهر ألعاب الورق في العالم. النوع اللي هنا اسمه "كلوندايك"، وده اللي ناس كتير اتعرفت عليه من أجهزة الكمبيوتر القديمة. واللعبة فيها حظ في توزيع الكروت، بس ترتيب النقلات هو اللي بيفرق بين اللي بيكسب واللي بيخسر.</p>
+    <h3>حيل عشان تكسب أكتر</h3>
+    <p><b>1.</b> افتح الكروت المقلوبة الأول. الأعمدة اللي فيها كروت مقلوبة كتير أولى بالاهتمام.<br><b>2.</b> متستعجلش تفضّي عمود إلا لو معاك شايب (K) هتحطه فيه.<br><b>3.</b> الآص والـ 2 ودّيهم فوق على طول، لكن الكروت الكبيرة سيبها تحت شوية لأنك ممكن تحتاجها ترص عليها.<br><b>4.</b> قبل ما تسحب من الكوتشينة، اتأكد إنه مفيش نقلة مفيدة في الأعمدة.<br><b>5.</b> لو عندك اختيار بين عمودين، انقل من العمود اللي هيكشفلك كارت مقلوب.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>السوليتير بتدرب على التخطيط والتركيز والصبر، ولعبة مناسبة جداً لما تحب تهدى شوية لوحدك.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const SUITS=['♠','♥','♦','♣'], RANKS=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const red=c=>c.s===1||c.s===2;
+let stock=[], waste=[], found=[[],[],[],[]], tab=[], hist=[], moves=0, t0=0, tick=null, secs=0, over=false;
+let S=store.get('solStats',{wins:0,games:0,best:null});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`كسبت <b>${S.wins}</b> من <b>${S.games}</b> | أسرع مكسب: <b>${S.best==null?'-':fmt(S.best)}</b> | الوقت: <b>${fmt(secs)}</b> | النقلات: <b>${moves}</b>`; }
+function newGame(){
+  clearInterval(tick); tick=null; secs=0; moves=0; hist=[]; over=false;
+  const deck=[]; for(let s=0;s<4;s++) for(let r=1;r<=13;r++) deck.push({s,r,up:false});
+  shuffle(deck);
+  tab=[]; for(let i=0;i<7;i++){ tab.push(deck.splice(0,i+1)); tab[i][i].up=true; }
+  stock=deck; waste=[]; found=[[],[],[],[]];
+  hideShare(); say(''); msg('دوس على أي كارت مكشوف عشان تحركه'); draw();
+}
+function snap(){ hist.push(JSON.stringify({stock,waste,found,tab})); if(hist.length>40) hist.shift(); }
+function undo(){
+  if(!hist.length||over) return;
+  const o=JSON.parse(hist.pop()); stock=o.stock; waste=o.waste; found=o.found; tab=o.tab; moves++; draw();
+}
+function startClock(){ if(tick) return; if(!moves) S.games++, store.set('solStats',S); t0=Date.now()-secs*1000; tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); showStats(); },1000); }
+function cardEl(c,onclick){
+  const d=document.createElement('div');
+  if(!c){ d.className='card slot'; if(onclick) d.onclick=onclick; return d; }
+  if(!c.up){ d.className='card back'; if(onclick) d.onclick=onclick; return d; }
+  d.className='card'+(red(c)?' red':'');
+  d.innerHTML=`<span class="cr">${RANKS[c.r]}${SUITS[c.s]}</span><span class="cs">${SUITS[c.s]}</span>`;
+  if(onclick) d.onclick=onclick;
+  return d;
+}
+function draw(){
+  const top=$('top'); top.innerHTML='';
+  const st=cardEl(stock.length?{up:false}:null,drawStock); if(!stock.length){ st.classList.add('recycle'); st.textContent=waste.length?'🔄':''; }
+  top.appendChild(st);
+  top.appendChild(cardEl(waste[waste.length-1]||null,()=>waste.length&&moveFrom('w')));
+  top.appendChild(document.createElement('div'));
+  found.forEach((f,i)=>{
+    const e=cardEl(f[f.length-1]||null,()=>f.length&&moveFrom('f',i));
+    if(!f.length){ e.textContent=SUITS[i]; e.classList.add('fslot'); }
+    top.appendChild(e);
+  });
+  const tb=$('tab'); tb.innerHTML='';
+  tab.forEach((col,ci)=>{
+    const c=document.createElement('div'); c.className='col';
+    if(!col.length) c.appendChild(cardEl(null));
+    col.forEach((card,k)=>{
+      const e=cardEl(card,()=>tapTab(ci,k));
+      if(k) e.classList.add(col[k-1].up?'ov':'ovd');
+      c.appendChild(e);
+    });
+    tb.appendChild(c);
+  });
+  $('undoBtn').disabled=!hist.length||over;
+  $('autoBtn').style.display=(!over&&!stock.length&&!waste.length&&tab.every(c=>c.every(x=>x.up))&&found.some(f=>f.length<13))?'inline-block':'none';
+  showStats();
+}
+function drawStock(){
+  if(over) return;
+  if(!stock.length && !waste.length) return;
+  snap(); startClock();
+  if(stock.length){ const c=stock.pop(); c.up=true; waste.push(c); }
+  else { stock=waste.reverse().map(c=>({...c,up:false})); waste=[]; }
+  moves++; sfx('click'); draw();
+}
+function canFound(c){ const f=found[c.s]; return f.length? f[f.length-1].r===c.r-1 : c.r===1; }
+function canTab(c,j){ const col=tab[j], t=col[col.length-1]; return t? (t.up && red(t)!==red(c) && t.r===c.r+1) : c.r===13; }
+function tapTab(ci,k){
+  if(over) return;
+  const col=tab[ci], card=col[k];
+  if(!card.up){ if(k===col.length-1){ snap(); card.up=true; moves++; sfx('click'); draw(); } return; }
+  moveFrom('t',ci,k);
+}
+function moveFrom(src,i,k){
+  let cards, take;
+  if(src==='w'){ cards=[waste[waste.length-1]]; take=()=>waste.pop(); }
+  else if(src==='f'){ cards=[found[i][found[i].length-1]]; take=()=>found[i].pop(); }
+  else { cards=tab[i].slice(k); take=()=>tab[i].splice(k); }
+  const c=cards[0];
+  /* الأولوية: فوق (لو كارت واحد)، وبعدين عمود فيه كروت، وبعدين عمود فاضي */
+  if(src!=='f' && cards.length===1 && canFound(c)){
+    snap(); startClock(); take(); found[c.s].push(c); after(src,i); return;
+  }
+  const order=[...tab.keys()].filter(j=>!(src==='t'&&j===i)).sort((a,b)=>(tab[a].length?0:1)-(tab[b].length?0:1));
+  for(const j of order){
+    if(!canTab(c,j)) continue;
+    if(!tab[j].length && src==='t' && k===0) continue;   /* شايب في عمود لوحده: ملوش لازمة ننقله */
+    snap(); startClock(); take(); tab[j].push(...cards); after(src,i); return;
+  }
+  sfx('bad'); msg('الكارت ده ملوش مكان دلوقتي');
+}
+function after(src,i){
+  if(src==='t'){ const col=tab[i]; if(col.length && !col[col.length-1].up) col[col.length-1].up=true; }
+  moves++; sfx('ok'); msg(''); draw();
+  if(found.every(f=>f.length===13)) win();
+}
+function autoFinish(){
+  if(over) return;
+  let moved=true;
+  const step=()=>{
+    moved=false;
+    for(let i=0;i<7&&!moved;i++){ const col=tab[i], c=col[col.length-1]; if(c&&canFound(c)){ col.pop(); found[c.s].push(c); moved=true; } }
+    moves++; draw();
+    if(found.every(f=>f.length===13)){ win(); return; }
+    if(moved) setTimeout(step,70);
+  };
+  step();
+}
+function win(){
+  over=true; clearInterval(tick); tick=null; S.wins++;
+  const r=judge(secs,S.best,false,'ثانية'); if(r.rec) S.best=secs;
+  store.set('solStats',S); draw(); msg(`🎉 خلصت الكوتشينة في ${fmt(secs)} و${moves} نقلة`); say(r.msg);
+  gameOver('win',`خلصت السوليتير في ${fmt(secs)} 🃏 تقدر تخلصها أسرع؟`);
+}
+newGame();
+welcome(S.best,`أسرع مكسب ليك ${S.best==null?'':fmt(S.best)}`,'الكوتشينة اتفرقت... يلا رتبها 🃏');
+
+</script>
+</body>
+</html>

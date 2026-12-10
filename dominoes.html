@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دومينو | عالم الألعاب</title>
+<meta name="description" content="لعبة دومينو أونلاين بالعربي ضد الكمبيوتر: 28 حجر، وسحب من الكومة، وأول واحد يوصل 101 نقطة يكسب الماتش. من غير تحميل ومن غير تسجيل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🁡 دومينو</h1>
+  <div class="stats" id="stats"></div>
+  <div class="dscore" id="score"></div>
+  <div class="status" id="cpuInfo"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="chain" id="chain"></div>
+  <div class="status" id="msg"></div>
+  <div class="ends" id="ends"></div>
+  <div class="hand" id="hand"></div>
+  <button class="btn alt" id="drawBtn" onclick="drawTile()">🂠 اسحب من الكومة</button>
+  <button class="btn" onclick="newMatch()">ماتش جديد</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل لاعب معاه 7 حجارة، والباقي في الكومة. اللي معاه أكبر دبل (زي 6|6) هو اللي يبدأ.</li>
+      <li>دوس على حجر من حجارتك عشان تحطه. لازم أحد الرقمين اللي عليه يبقى زي رقم من أطراف السلسلة.</li>
+      <li>لو الحجر ينفع في الطرفين، هيظهرلك زرارين تختار تحطه فين.</li>
+      <li>لو مفيش حجر ينفع معاك، اسحب من الكومة لحد ما يطلعلك حجر ينفع. ولو الكومة خلصت، دورك بيعدي.</li>
+      <li>الجولة بتخلص لما حد يخلّص حجارته، فياخد مجموع النقط اللي في إيد التاني. ولو اللعب اتقفل، اللي نقط إيده أقل هو اللي ياخد.</li>
+      <li>أول واحد يوصل <b>101 نقطة</b> يكسب الماتش.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الدومينو: لعبة السهرات والعيلة</h2>
+    <p>الدومينو من أشهر ألعاب القهاوي والبيوت في مصر والوطن العربي، وناس كتير بتلعبها مع العيلة والصحاب في السهرات. الطقم فيه 28 حجر، كل حجر عليه رقمين من صفر لـ 6. وعلى بساطتها، اللعبة محتاجة تركيز وعدّ للحجارة اللي نزلت.</p>
+    <h3>حيل عشان تكسب الكمبيوتر</h3>
+    <p><b>1.</b> نزّل الحجارة التقيلة (اللي نقطها كتير) بدري، عشان لو الجولة اتقفلت متتحسبش عليك.<br><b>2.</b> احتفظ بتنوع في الأرقام اللي معاك، عشان يبقى عندك اختيارات في كل دور.<br><b>3.</b> لو لاحظت إن الكمبيوتر سحب من الكومة لما الطرف كان رقم معين، يبقى معهوش الرقم ده. حاول تقفل عليه بيه.<br><b>4.</b> الدبل بيتقفل بسهولة، فنزّله بدري قبل ما يتحبس معاك.<br><b>5.</b> عدّ الحجارة: كل رقم موجود في 7 حجارة بس، فلو نزل منه 6 تقدر تعرف الباقي فين.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>الدومينو بتقوي الحساب السريع والذاكرة والتخطيط، وهي من أحلى الألعاب اللي ممكن تتعلمها للأطفال عشان يحبوا الأرقام.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const GOAL=101;
+let boneyard=[], me=[], cpu=[], chain=[], L=-1, R=-1, turn='me', pending=null, over=true, passes=0;
+let pts={me:0,cpu:0};
+let S=store.get('domStats',{w:0,l:0,mw:0,ml:0});
+const msg=t=>$('msg').textContent=t;
+const sum=h=>h.reduce((a,t)=>a+t[0]+t[1],0);
+function showStats(){
+  $('stats').innerHTML=`الجولات: كسبت <b>${S.w}</b> وخسرت <b>${S.l}</b> | الماتشات: كسبت <b>${S.mw}</b> وخسرت <b>${S.ml}</b>`;
+  $('score').innerHTML=`انت <b>${pts.me}</b> — الكمبيوتر <b>${pts.cpu}</b> <small>(أول واحد يوصل ${GOAL})</small>`;
+}
+const PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function half(n){ return '<span class="half">'+[...Array(9)].map((_,i)=>`<i${PIPS[n].includes(i)?' class="p"':''}></i>`).join('')+'</span>'; }
+function tileEl(t,cls){ const d=document.createElement('button'); d.type='button'; d.className='tile '+(cls||'')+(t[0]===t[1]?' dbl':''); d.innerHTML=half(t[0])+half(t[1]); d.setAttribute('aria-label',t[0]+' و '+t[1]); return d; }
+function newMatch(){ pts={me:0,cpu:0}; newRound(); }
+function newRound(){
+  const all=[]; for(let a=0;a<=6;a++) for(let b=a;b<=6;b++) all.push([a,b]);
+  shuffle(all); me=all.splice(0,7); cpu=all.splice(0,7); boneyard=all;
+  chain=[]; L=R=-1; pending=null; over=false; passes=0; hideShare();
+  /* اللي معاه أكبر دبل يبدأ */
+  const hi=h=>Math.max(-1,...h.filter(t=>t[0]===t[1]).map(t=>t[0]));
+  const a=hi(me), b=hi(cpu);
+  turn = a>b ? 'me' : b>a ? 'cpu' : (sum(me)>=sum(cpu)?'me':'cpu');
+  draw();
+  if(turn==='cpu'){ msg('الكمبيوتر هو اللي هيبدأ...'); setTimeout(cpuPlay,900); }
+  else { msg('انت اللي هتبدأ! نزّل أي حجر'); say('يلا يا {n}، الدومينو مستنيك 🁡'); }
+}
+function fitsEnds(t){ if(!chain.length) return ['any']; const o=[]; if(t[0]===L||t[1]===L) o.push('L'); if((t[0]===R||t[1]===R)&&!(o.includes('L')&&L===R)) o.push('R'); return o; }
+function put(t,side){
+  if(!chain.length){ chain.push(t); L=t[0]; R=t[1]; return; }
+  if(side==='L'){ const v=t[1]===L?[t[0],t[1]]:[t[1],t[0]]; chain.unshift(v); L=v[0]; }
+  else { const v=t[0]===R?[t[0],t[1]]:[t[1],t[0]]; chain.push(v); R=v[1]; }
+}
+function draw(){
+  showStats();
+  $('cpuInfo').textContent=`🤖 الكمبيوتر معاه ${cpu.length} حجر | الكومة فيها ${boneyard.length}`;
+  const ch=$('chain'); ch.innerHTML='';
+  if(!chain.length) ch.innerHTML='<span class="stats">السلسلة فاضية</span>';
+  chain.forEach(t=>{ const e=tileEl(t,'flat'); e.disabled=true; ch.appendChild(e); });
+  const h=$('hand'); h.innerHTML='';
+  me.forEach((t,i)=>{
+    const ok=!over&&turn==='me'&&fitsEnds(t).length>0;
+    const e=tileEl(t,ok?'can':'');
+    e.onclick=()=>tapTile(i);
+    h.appendChild(e);
+  });
+  $('ends').innerHTML='';
+  if(pending!==null){
+    const t=me[pending];
+    [['L',L],['R',R]].forEach(([s,v])=>{
+      const b=document.createElement('button'); b.type='button'; b.className='btn alt sm';
+      b.textContent=`حطه عند الـ ${v} (${s==='L'?'الأول':'الآخر'})`; b.onclick=()=>playMe(pending,s);
+      $('ends').appendChild(b);
+    });
+  }
+  const can=me.some(t=>fitsEnds(t).length);
+  $('drawBtn').style.display=(!over&&turn==='me'&&!can)?'inline-block':'none';
+  $('drawBtn').textContent=boneyard.length?'🂠 اسحب من الكومة':'⏭️ عدّي الدور';
+}
+function tapTile(i){
+  if(over||turn!=='me') return;
+  const o=fitsEnds(me[i]);
+  if(!o.length){ sfx('bad'); msg('الحجر ده مينفعش في أي طرف'); return; }
+  if(o.length===2){ pending=i; sfx('click'); msg('تحطه فين؟'); draw(); return; }
+  playMe(i,o[0]==='any'?'R':o[0]);
+}
+function playMe(i,side){
+  const t=me.splice(i,1)[0]; pending=null; put(t,side); passes=0; sfx('ok');
+  if(!me.length){ endRound('me'); return; }
+  turn='cpu'; msg('دور الكمبيوتر...'); draw(); setTimeout(cpuPlay,800);
+}
+function drawTile(){
+  if(over||turn!=='me') return;
+  if(boneyard.length){ me.push(boneyard.pop()); sfx('click'); msg('سحبت حجر'); draw(); return; }
+  passes++; msg('عدّيت دورك'); if(passes>=2){ endRound(null); return; }
+  turn='cpu'; draw(); setTimeout(cpuPlay,800);
+}
+function cpuPlay(){
+  if(over) return;
+  let opts=[];
+  while(true){
+    opts=cpu.map((t,i)=>[t,i,fitsEnds(t)]).filter(x=>x[2].length);
+    if(opts.length||!boneyard.length) break;
+    cpu.push(boneyard.pop());
+  }
+  if(!opts.length){
+    passes++; msg('🤖 الكمبيوتر ملقاش حجر وعدّى دوره');
+    if(passes>=2){ endRound(null); return; }
+    turn='me'; draw(); return;
+  }
+  /* بيلعب الدبل الأول، وبعدين أتقل حجر */
+  opts.sort((a,b)=>((b[0][0]===b[0][1])-(a[0][0]===a[0][1]))||((b[0][0]+b[0][1])-(a[0][0]+a[0][1])));
+  const [t,i,o]=opts[0]; cpu.splice(i,1);
+  put(t,o[0]==='any'?'R':o[Math.floor(Math.random()*o.length)]); passes=0; sfx('click');
+  if(!cpu.length){ endRound('cpu'); return; }
+  turn='me'; msg(`🤖 الكمبيوتر نزّل ${t[0]}|${t[1]}... دورك`); draw();
+}
+function endRound(winner){
+  over=true;
+  let w=winner, gain;
+  if(!w){ const a=sum(me), b=sum(cpu); w=a<b?'me':b<a?'cpu':null; }
+  if(!w){ msg('🤝 اللعب اتقفل والنقط متساوية... الجولة تعادل'); say(pick(MSG.draw)); sfx('draw'); draw(); setTimeout(()=>{ if(over) newRound(); },2500); return; }
+  gain = w==='me' ? sum(cpu) : sum(me);
+  pts[w]+=gain;
+  if(w==='me') S.w++; else S.l++;
+  store.set('domStats',S);
+  msg(w==='me'?`🎉 كسبت الجولة وخدت ${gain} نقطة`:`😅 الكمبيوتر كسب الجولة وخد ${gain} نقطة`);
+  if(pts[w]>=GOAL){
+    if(w==='me') S.mw++; else S.ml++; store.set('domStats',S);
+    say(w==='me'?pick(MSG.win):pick(MSG.lose)); draw();
+    gameOver(w==='me'?'win':'lose',`${w==='me'?'كسبت':'خسرت'} ماتش دومينو ضد الكمبيوتر ${pts.me} لـ ${pts.cpu} 🁡 تقدر تكسبه؟`);
+    return;
+  }
+  say(w==='me'?'جولة حلوة يا {n}! كمّل كده 😎':'ركز يا {n}، الماتش لسه مخلصش 💪'); sfx(w==='me'?'win':'lose');
+  draw(); setTimeout(()=>{ if(over) newRound(); },2800);
+}
+newMatch();
+
+</script>
+</body>
+</html>

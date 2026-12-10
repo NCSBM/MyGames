@@ -37,7 +37,7 @@
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
-const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound'];
+const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest'];
 const G=(k,d)=>store.get(k,d);
 const xo=G('xoStats',{w:0,l:0,d:0,streak:0,best:0});
 const snake=G('snakeBest',0), mem=G('memBest',{moves:null,time:null});
@@ -47,6 +47,9 @@ const guess=G('bestGuess',0), rps=G('rpsStats',{me:0,cpu:0,dr:0,streak:0,best:0}
 const mole=G('bestMole',0), react=G('bestReaction',0), last5=G('reactLast',[]);
 const quiz=G('quizBest',{}), daily=G('daily',{days:{},streak:0,best:0,last:null});
 const words=G('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+const sol=G('solStats',{wins:0,games:0,best:null}), dom=G('domStats',{w:0,l:0,mw:0,ml:0});
+const blk=G('blockBest',0), srt=G('sortStats',{wins:0,best:{}});
+const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0);
 
 const t=s=>s==null?'-':fmt(s);
 const perfect=Object.entries(quiz).filter(([k,s])=>s===+k.split('|')[2]);
@@ -69,7 +72,14 @@ const BADGES=[
   ['⚡','إيد برق','رد فعل 250 ملّي ثانية أو أسرع',react>0&&react<=250],
   ['📚','موسوعة','العلامة الكاملة في سؤال وجواب (10 أسئلة أو أكتر)',bigPerfect],
   ['🔤','أستاذ الكلمات','اكسب كلمة السر 10 مرات',words.wins>=10],
-  ['📅','ملتزم','العب تحدي النهارده 7 أيام ورا بعض',daily.best>=7]
+  ['📅','ملتزم','العب تحدي النهارده 7 أيام ورا بعض',daily.best>=7],
+  ['🃏','ملك الكوتشينة','اكسب السوليتير 3 مرات',sol.wins>=3],
+  ['🁡','معلّم الدومينو','اكسب ماتش دومينو ضد الكمبيوتر',dom.mw>=1],
+  ['🟦','بنّا محترف','اجمع 500 نقطة في بلوك بازل',blk>=500],
+  ['🧪','مرتّب','حل فرز الألوان في المستوى الصعب',srt.best.hard!=null],
+  ['🔴','عقل استراتيجي','اكسب أربعة في صف في المستوى الصعب',c4.hard>=1],
+  ['🧮','آلة حاسبة','حل 25 مسألة في الحساب السريع (متوسط أو صعب)',(mth.mid||0)>=25||(mth.hard||0)>=25],
+  ['🎨','تركيز حديد','اجمع 25 نقطة في لون ولا كلمة',stp>=25]
 ];
 $('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
   `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
@@ -93,6 +103,13 @@ const CARDS=[
   ['⚡ سرعة رد الفعل','reaction',[['أحسن وقت',react?react+' ms':'-'],['متوسط آخر 5',avg]]],
   ['❓ سؤال وجواب','quiz',[['اختيارات لعبتها',Object.keys(quiz).length],['مرات العلامة الكاملة',perfect.length]]],
   ['🔤 كلمة السر','words',[['لعبت / كسبت',`${words.played} / ${words.wins}`],['أطول سلسلة مكاسب',words.best]]],
+  ['🃏 كوتشينة سوليتير','solitaire',[['كسبت / لعبت',`${sol.wins} / ${sol.games}`],['أسرع مكسب',t(sol.best)]]],
+  ['🁡 دومينو','dominoes',[['جولات كسبتها / خسرتها',`${dom.w} / ${dom.l}`],['ماتشات كسبتها',dom.mw]]],
+  ['🟦 بلوك بازل','blocks',[['أعلى نتيجة',blk||'-']]],
+  ['🧪 فرز الألوان','sort',[['مرات المكسب',srt.wins],['أقل نقلات (صعب)',srt.best.hard??'-']]],
+  ['🔴 أربعة في صف','connect4',[['مكسب / خسارة / تعادل',`${c4.w} / ${c4.l} / ${c4.d}`],['كسبت الصعب',c4.hard]]],
+  ['🧮 حساب سريع','math',[['أطفال',mth.kids??'-'],['متوسط',mth.mid??'-'],['صعب',mth.hard??'-']]],
+  ['🎨 لون ولا كلمة','stroop',[['أعلى نتيجة',stp||'-']]],
   ['📅 تحدي النهارده','daily',[['أيام لعبتها',Object.keys(daily.days).length],['أطول سلسلة أيام',daily.best]]]
 ];
 $('cards').innerHTML=CARDS.map(([title,file,rows])=>

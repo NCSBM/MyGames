@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بلوك بازل | عالم الألعاب</title>
+<meta name="description" content="لعبة بلوك بازل أونلاين: رص الأشكال في شبكة 8×8 وامسح الصفوف والأعمدة. من غير وقت، والتحدي إنك تجمع أعلى نقط.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🟦 بلوك بازل</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bgrid" id="grid"></div>
+  <div class="tray" id="tray"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اختار شكل من الـ 3 أشكال اللي تحت، وبعدين دوس على المربع اللي عايز تحطه فيه. المربع ده بيبقى الركن اللي فوق على الشمال من الشكل.</li>
+      <li>لو صف أو عمود اتملى بالكامل بيتمسح، وتاخد نقط زيادة.</li>
+      <li>لو مسحت أكتر من صف وعمود مع بعض بتاخد بونص أكبر.</li>
+      <li>أول ما تحط الـ 3 أشكال بيطلعلك 3 جداد.</li>
+      <li>اللعبة بتخلص لما ميبقاش فيه مكان لأي شكل من اللي معاك.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>بلوك بازل: رص صح وخليك طويل النفس</h2>
+    <p>ألعاب البلوكات من أشهر الألعاب في التاريخ، وأساسها فكرة إنك ترص أشكال جنب بعض عشان تقفل صفوف كاملة. النسخة دي من غير وقت ولا ضغط: عندك شبكة 8×8 و3 أشكال كل مرة، والتحدي إنك تفضل لاعب أطول وقت ممكن.</p>
+    <h3>حيل عشان تجمع نقط أكتر</h3>
+    <p><b>1.</b> سيب مكان للأشكال الكبيرة، زي المربع 3×3 والخط اللي طوله 5. دول أكتر حاجة بتخلّص اللعبة.<br><b>2.</b> املا الأطراف والأركان الأول، وسيب النص فاضي على قد ما تقدر.<br><b>3.</b> قبل ما تحط شكل، بص على الشكلين التانيين: هيلاقوا مكان بعده؟<br><b>4.</b> حاول تمسح صف وعمود في نفس النقلة عشان البونص.<br><b>5.</b> متسيبش مربعات فاضية لوحدها محبوسة، لأنها بتفضل عبء لحد آخر اللعبة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>البلوك بازل بتقوي التفكير المكاني والتخطيط، وهادية ومناسبة لكل الأعمار.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const N=8;
+const SHAPES=[
+ [[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],
+ [[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[0,2],[0,3],[0,4]],[[0,0],[1,0],[2,0],[3,0],[4,0]],
+ [[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]],
+ [[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1]],[[0,0],[0,1],[1,0]],[[0,0],[0,1],[1,1]],
+ [[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,0]],[[0,1],[1,1],[2,1],[2,0]],[[0,2],[1,0],[1,1],[1,2]],
+ [[0,0],[0,1],[0,2],[1,1]],[[0,0],[1,0],[1,1],[2,0]],[[0,1],[1,0],[1,1],[1,2]],
+ [[0,0],[0,1],[1,1],[1,2]],[[0,1],[0,2],[1,0],[1,1]]
+];
+const COLORS=['#f59e0b','#3b82f6','#22c55e','#ef4444','#a855f7','#14b8a6','#ec4899'];
+let grid=[], tray=[], selT=-1, score=0, over=false;
+let best=store.get('blockBest',0);
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`النقط: <b>${score}</b> | أعلى نتيجة: <b>${best||'-'}</b>`; }
+function newPiece(){ return {s:SHAPES[Math.floor(Math.random()*SHAPES.length)], c:COLORS[Math.floor(Math.random()*COLORS.length)]}; }
+function newGame(){
+  grid=Array.from({length:N},()=>Array(N).fill(null)); tray=[newPiece(),newPiece(),newPiece()];
+  selT=-1; score=0; over=false; hideShare(); say(''); msg('اختار شكل وحطه في الشبكة'); draw();
+}
+function fits(s,r,c){ return s.every(([dr,dc])=>{ const R=r+dr, C=c+dc; return R>=0&&R<N&&C>=0&&C<N&&!grid[R][C]; }); }
+function anyFit(s){ for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(fits(s,r,c)) return true; return false; }
+function clearPv(){ $('grid').querySelectorAll('.pv,.pvbad').forEach(d=>d.classList.remove('pv','pvbad')); }
+function draw(){
+  const g=$('grid'); g.innerHTML='';
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const d=document.createElement('div'); d.className='bc';
+    if(grid[r][c]) d.style.background=grid[r][c];
+    d.onclick=()=>place(r,c);
+    d.onmouseenter=()=>preview(r,c);
+    g.appendChild(d);
+  }
+  g.onmouseleave=clearPv;
+  $('tray').innerHTML='';
+  tray.forEach((p,i)=>{
+    const b=document.createElement('button'); b.type='button'; b.className='piece'+(i===selT?' sel':'');
+    if(!p){ b.disabled=true; b.classList.add('used'); $('tray').appendChild(b); return; }
+    const h=Math.max(...p.s.map(x=>x[0]))+1, w=Math.max(...p.s.map(x=>x[1]))+1;
+    b.style.gridTemplateColumns=`repeat(${w},14px)`; b.style.gridTemplateRows=`repeat(${h},14px)`;
+    if(!anyFit(p.s)) b.classList.add('nofit');
+    p.s.forEach(([r,c])=>{ const q=document.createElement('span'); q.style.gridRow=r+1; q.style.gridColumn=c+1; q.style.background=p.c; b.appendChild(q); });
+    b.onclick=()=>{ if(over) return; selT=selT===i?-1:i; sfx('click'); draw(); };
+    $('tray').appendChild(b);
+  });
+  showStats();
+}
+function preview(r,c){
+  if(selT<0||over||!tray[selT]) return;
+  const s=tray[selT].s, ok=fits(s,r,c), cells=$('grid').children;
+  clearPv();
+  s.forEach(([dr,dc])=>{ if(r+dr<N&&c+dc<N) cells[(r+dr)*N+c+dc].classList.add(ok?'pv':'pvbad'); });
+}
+function place(r,c){
+  if(over) return;
+  if(selT<0){ msg('اختار شكل من تحت الأول 👇'); return; }
+  const p=tray[selT];
+  if(!fits(p.s,r,c)){ sfx('bad'); msg('الشكل مش هيدخل هنا'); return; }
+  p.s.forEach(([dr,dc])=>grid[r+dr][c+dc]=p.c);
+  score+=p.s.length; tray[selT]=null; selT=-1;
+  const rows=[], cols=[];
+  for(let i=0;i<N;i++){ if(grid[i].every(x=>x)) rows.push(i); if(grid.every(row=>row[i])) cols.push(i); }
+  rows.forEach(i=>grid[i].fill(null)); cols.forEach(i=>grid.forEach(row=>row[i]=null));
+  const lines=rows.length+cols.length;
+  if(lines){ const bonus=lines*10*lines; score+=bonus; sfx('win'); buzz('draw'); msg(lines>1?`🔥 مسحت ${lines} مع بعض! +${bonus}`:`✨ مسحت خط! +${bonus}`); }
+  else { sfx('ok'); msg(''); }
+  if(tray.every(x=>!x)) tray=[newPiece(),newPiece(),newPiece()];
+  draw();
+  if(!tray.some(p=>p&&anyFit(p.s))) end();
+}
+function end(){
+  over=true;
+  const r=judge(score,best||null,true,'نقطة');
+  if(r.rec){ best=score; store.set('blockBest',best); }
+  showStats(); msg(`💥 خلصت الأماكن! نتيجتك ${score}`); say(r.msg);
+  gameOver(r.rec?'win':'lose',`جمعت ${score} نقطة في بلوك بازل 🟦 تقدر تعدّيني؟`);
+}
+showStats(); newGame();
+welcome(best,`أعلى نتيجة ليك ${best}`,'رص الأشكال وامسح الصفوف... وريني نفسك طويل قد إيه 🟦');
+
+</script>
+</body>
+</html>
