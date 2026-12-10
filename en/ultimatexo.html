@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Tic Tac Toe Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../ultimatexo.html">
+<link rel="alternate" hreflang="en" href="ultimatexo.html">
+<meta name="description" content="Play Ultimate Tic Tac Toe online for free against the computer: 9 small boards inside a big one, and your move decides where your opponent plays next.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>#️⃣ Ultimate Tic Tac Toe</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="ux" id="board"></div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The big board holds 9 small boards. You are ❌.</li>
+      <li>The square you play in a small board sends your opponent to the matching small board (the highlighted one).</li>
+      <li>If that board is finished, the opponent may play anywhere.</li>
+      <li>Win a small board to claim it. Claim 3 in a row to win the game.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Ultimate Tic Tac Toe: smarter XO</h2>
+    <p>Ultimate Tic Tac Toe was designed because regular XO ends in draws too easily. Here every move shapes the next one.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Think where you are sending your opponent.<br><b>2.</b> Don’t send them to a board they are about to win.<br><b>3.</b> The center board matters.</p>
+    <h3>Why play</h3>
+    <p>It teaches thinking two moves ahead.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='uxoStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const LN=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let C, W_, act, over, busy;
+const win3=a=>{ for(const [p,q,r] of LN) if(a[p]&&a[p]!=='D'&&a[p]===a[q]&&a[p]===a[r]) return a[p]; return null; };
+function newGame(){ C=Array(81).fill(''); W_=Array(9).fill(''); act=-1; over=false; busy=false; hideShare(); stats(); msg(LG('دورك ❌: العب في أي لوحة','Your move ❌: play anywhere')); draw(); }
+window.newGame=newGame;
+function legal(){ const o=[]; for(let b=0;b<9;b++){ if(W_[b]||(act>=0&&act!==b&&!W_[act])) continue; for(let i=0;i<9;i++) if(!C[b*9+i]) o.push(b*9+i); } return o; }
+function apply(k,p){ C[k]=p; const b=Math.floor(k/9), sub=C.slice(b*9,b*9+9); const w=win3(sub); if(w) W_[b]=w; else if(sub.every(v=>v)) W_[b]='D'; act=W_[k%9]?-1:k%9; }
+function draw(){ const L=new Set(over?[]:legal());
+  $('board').innerHTML=[...Array(9).keys()].map(b=>`<div class="sb${!over&&!W_[b]&&(act<0||act===b)?' act':''}">`+[...Array(9).keys()].map(i=>{ const k=b*9+i; return `<div class="c ${C[k]==='X'?'X':C[k]==='O'?'O':''}" onclick="play(${k})">${C[k]==='X'?'❌':C[k]==='O'?'⭕':''}</div>`; }).join('')+(W_[b]?`<div class="won">${W_[b]==='X'?'❌':W_[b]==='O'?'⭕':'➖'}</div>`:'')+'</div>').join(''); }
+function check(){ const w=win3(W_); if(w||W_.every(v=>v)||!legal().length){ over=true; draw();
+  if(w==='X'){ msg(LG('🏆 كسبت!','🏆 You win!')); result('win','كسبت الكمبيوتر في XO الكبيرة ❌','I beat the computer at Ultimate Tic Tac Toe ❌'); }
+  else if(w==='O'){ msg(LG('😅 الكمبيوتر كسب','😅 The computer wins')); result('lose','الكمبيوتر غلبني في XO الكبيرة ⭕','The computer beat me at Ultimate Tic Tac Toe ⭕'); }
+  else { msg(LG('🤝 تعادل','🤝 Draw')); result('draw','اتعادلت في XO الكبيرة','I drew at Ultimate Tic Tac Toe'); } return true; } return false; }
+function cpuMove(){ const L=legal(); let best=L[0], bs=-1e9;
+  for(const k of L){ const sC=C.slice(), sW=W_.slice(), sA=act; apply(k,'O'); let s=Math.random()*2;
+    const b=Math.floor(k/9); if(W_[b]==='O'&&sW[b]!=='O') s+=40; if(win3(W_)==='O') s+=1000;
+    /* بلوك: لو X كان هيكسب اللوحة دي */ C[k]='X'; const bx=win3(C.slice(b*9,b*9+9)); C[k]='O'; if(bx==='X'&&!sW[b]) s+=30;
+    /* متبعتش الخصم للوحة يقدر يكسبها */ const nb=act; if(nb<0) s-=12; else { for(let i=0;i<9;i++){ const kk=nb*9+i; if(C[kk]) continue; C[kk]='X'; if(win3(C.slice(nb*9,nb*9+9))==='X') s-=25; C[kk]=''; } }
+    if(k%9===4) s+=3; if(b===4) s+=2;
+    C.splice(0,81,...sC); W_.splice(0,9,...sW); act=sA; if(s>bs){ bs=s; best=k; } }
+  return best; }
+window.play=k=>{ if(over||busy||!legal().includes(k)) return; apply(k,'X'); sfx('click'); draw(); if(check()) return;
+  busy=true; msg(LG('الكمبيوتر بيفكر...','Computer thinking...')); setTimeout(()=>{ apply(cpuMove(),'O'); busy=false; sfx('click'); draw(); if(check()) return; msg(act<0?LG('دورك ❌: العب في أي لوحة','Your move ❌: anywhere'):LG('دورك ❌: العب في اللوحة المنوّرة','Your move ❌: play in the highlighted board')); },400); };
+newGame();
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('XO بس للأذكيا يا {n} #️⃣','XO for the smart ones, {n} #️⃣'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة النرد الطماع أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="pigdice.html">
+<link rel="alternate" hreflang="en" href="en/pigdice.html">
+<meta name="description" content="العب النرد الطماع أونلاين ببلاش ضد الكمبيوتر: ارمي الزهر وجمّع نقط، بس لو جه 1 تخسر الدور كله. أول واحد يوصل 100 يكسب.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎲 النرد الطماع</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pgs"><div id="ps">🙂 انت<b id="pt">0</b><div class="pgbar"><i id="pbar"></i></div></div><div id="cs">🤖 الكمبيوتر<b id="ct">0</b><div class="pgbar"><i id="cbar"></i></div></div></div>
+  <div class="pgd" id="die">🎲</div>
+  <div style="text-align:center;font-size:1.2rem">رصيد الدور: <b id="tt">0</b></div>
+  <div style="text-align:center"><button class="btn" id="rb" onclick="roll()">🎲 ارمي</button> <button class="btn" id="hb" onclick="hold()">💰 احفظ</button> <button class="btn" onclick="newGame()">لعبة جديدة</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>ارمي الزهر 🎲 وكل رقم بيتجمع في رصيد الدور.</li>
+      <li>لو جه 1 تخسر رصيد الدور كله والدور يروح للكمبيوتر.</li>
+      <li>اضغط "احفظ" عشان تضيف رصيد الدور لمجموعك.</li>
+      <li>أول واحد يوصل 100 يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>النرد الطماع: امتى تقف؟</h2>
+    <p>لعبة زهر قديمة عن الطمع والمخاطرة: كل رمية ممكن تكسبك أكتر أو تضيّع كل حاجة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> كتير من اللعيبة بيحفظوا لما رصيد الدور يوصل حوالي 20.<br><b>2.</b> لو الخصم قرّب من 100 خاطر أكتر.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتعلّم إدارة المخاطرة والقرار تحت الضغط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='pigStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const FACES=['','⚀','⚁','⚂','⚃','⚄','⚅']; let ps,cs,tt,turn,over,busy;
+function newGame(){ ps=0; cs=0; tt=0; turn='p'; over=false; busy=false; hideShare(); stats(); $('die').textContent='🎲'; upd(); msg(LG('دورك: ارمي الزهر!','Your turn: roll!')); }
+window.newGame=newGame;
+function upd(){ $('pt').textContent=ps; $('ct').textContent=cs; $('tt').textContent=tt; $('pbar').style.width=Math.min(100,ps)+'%'; $('cbar').style.width=Math.min(100,cs)+'%'; $('ps').classList.toggle('on',turn==='p'); $('cs').classList.toggle('on',turn==='c'); }
+function anim(v){ const d=$('die'); d.classList.remove('roll'); void d.offsetWidth; d.classList.add('roll'); d.textContent=FACES[v]; sfx('click'); }
+function endCheck(){ if(ps>=100){ over=true; upd(); msg(LG('🏆 وصلت 100! كسبت','🏆 You reached 100! You win')); result('win','كسبت الكمبيوتر في النرد الطماع 🎲','I beat the computer at Greedy Dice 🎲'); return true; }
+  if(cs>=100){ over=true; upd(); msg(LG('😅 الكمبيوتر وصل 100','😅 The computer reached 100')); result('lose','الكمبيوتر غلبني في النرد الطماع 🎲 تقدر تكسبه؟','The computer beat me at Greedy Dice 🎲 Can you win?'); return true; } return false; }
+window.roll=()=>{ if(over||busy||turn!=='p') return; const v=1+Math.floor(Math.random()*6); anim(v);
+  if(v===1){ tt=0; upd(); msg(LG('💥 جه 1! ضاع رصيد الدور','💥 A 1! Turn total lost')); return cpu(); }
+  tt+=v; upd(); if(ps+tt>=100){ ps+=tt; tt=0; endCheck(); return; } msg(LG(`جه ${v}. تكمّل ولا تحفظ؟`,`You rolled ${v}. Roll again or hold?`)); };
+window.hold=()=>{ if(over||busy||turn!=='p'||!tt) return; ps+=tt; tt=0; sfx('ok'); upd(); if(endCheck()) return; cpu(); };
+function cpu(){ turn='c'; busy=true; tt=0; upd(); msg(LG('🤖 دور الكمبيوتر...','🤖 Computer’s turn...'));
+  const goal=()=>{ const lead=cs-ps; return ps>=80?100:lead>25?15:lead<-25?28:21; };
+  const step=()=>{ if(over) return; const v=1+Math.floor(Math.random()*6); anim(v);
+    if(v===1){ tt=0; upd(); msg(LG('🤖 الكمبيوتر جاله 1! دورك','🤖 The computer rolled a 1! Your turn')); return back(); }
+    tt+=v; upd(); if(cs+tt>=100||tt>=goal()){ setTimeout(()=>{ cs+=tt; tt=0; upd(); if(endCheck()) return; msg(LG('🤖 الكمبيوتر حفظ. دورك!','🤖 The computer held. Your turn!')); back(); },600); return; }
+    setTimeout(step,650); };
+  setTimeout(step,700);
+  function back(){ busy=false; turn='p'; tt=0; upd(); } }
+newGame();
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('متطمعش أوي يا {n} 🎲','Don’t get too greedy, {n} 🎲'));
+
+</script>
+</body>
+</html>

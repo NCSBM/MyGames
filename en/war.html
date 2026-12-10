@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card War Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../war.html">
+<link rel="alternate" hreflang="en" href="war.html">
+<meta name="description" content="Play the Card War game online for free against the computer: the higher card takes both, and a tie starts a war!">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚔️ Card War</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="tbl"><div class="who">Computer 🤖 <b id="nc"></b><div id="cc"></div></div><div class="who">You 🙂 <b id="np"></b><div id="pc"></div></div></div>
+  <div id="pot" style="text-align:center;min-height:20px"></div>
+  <div style="text-align:center"><button class="btn" id="flip" onclick="flip()">Flip 🃏</button> <button class="btn" onclick="auto()">⏩ Fast</button> <button class="btn" onclick="newGame()">New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The deck is split between you and the computer.</li>
+      <li>Each round both flip a card. The higher card takes both (Ace is high).</li>
+      <li>On a tie it is war: each puts 3 cards face down and 1 face up, and the higher takes them all.</li>
+      <li>Collect the whole deck to win, or have more cards after 300 rounds.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Card War: luck and patience</h2>
+    <p>War is one of the simplest card games in the world, and often the first one kids learn.</p>
+    <h3>Why it’s fun</h3>
+    <p>Almost no rules, and lots of suspense when a war starts.</p>
+    <h3>Why play</h3>
+    <p>It teaches kids number order and card values.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='warStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const SU=['♠','♥','♦','♣'], RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+function deck(){ const d=[]; for(const s of SU) for(let r=0;r<13;r++) d.push({r,s}); return shuffle(d); }
+function cardH(c,cls){ if(!c) return `<span class="pk back ${cls||''}">?</span>`; return `<span class="pk ${c.s==='♥'||c.s==='♦'?'r':''} ${cls||''}">${RK[c.r]}<small>${c.s}</small></span>`; }
+
+let P,C,over,rounds,timer=null;
+function newGame(){ clearInterval(timer); timer=null; const d=deck(); P=d.slice(0,26); C=d.slice(26); over=false; rounds=0; hideShare(); stats(); $('pc').innerHTML=cardH(null,'big'); $('cc').innerHTML=cardH(null,'big'); $('pot').textContent=''; upd(); msg(LG('اقلب ورقة!','Flip a card!')); }
+window.newGame=newGame;
+function upd(){ $('np').textContent=P.length; $('nc').textContent=C.length; }
+function end(){ over=true; clearInterval(timer); timer=null; upd();
+  if(P.length>C.length){ msg(LG('🏆 كسبت الحرب!','🏆 You won the war!')); result('win','كسبت حرب الكوتشينة ⚔️','I won Card War ⚔️'); }
+  else if(C.length>P.length){ msg(LG('😅 الكمبيوتر كسب','😅 The computer wins')); result('lose','خسرت حرب الكوتشينة ⚔️ جرب حظك','I lost at Card War ⚔️ Try your luck'); }
+  else { msg(LG('🤝 تعادل','🤝 Draw')); result('draw','تعادل في حرب الكوتشينة','A draw at Card War'); } }
+window.flip=()=>{ if(over) return; if(!P.length||!C.length) return end(); rounds++; const pot=[]; let p=P.shift(), c=C.shift(); pot.push(p,c); let wars=0;
+  while(p.r===c.r){ wars++; for(let i=0;i<3&&P.length>1;i++) pot.push(P.shift()); for(let i=0;i<3&&C.length>1;i++) pot.push(C.shift()); if(!P.length||!C.length) break; p=P.shift(); c=C.shift(); pot.push(p,c); }
+  $('pc').innerHTML=cardH(p,'big'); $('cc').innerHTML=cardH(c,'big'); shuffle(pot);
+  if(p.r>c.r){ P.push(...pot); msg((wars?LG('⚔️ حرب! ','⚔️ War! '):'')+LG(`خدت ${pot.length} ورقة`,`You take ${pot.length} cards`)); sfx(wars?'win':'ok'); }
+  else if(c.r>p.r){ C.push(...pot); msg((wars?LG('⚔️ حرب! ','⚔️ War! '):'')+LG(`الكمبيوتر خد ${pot.length} ورقة`,`Computer takes ${pot.length} cards`)); sfx(wars?'lose':'click'); }
+  else { (P.length>=C.length?P:C).push(...pot); }
+  $('pot').textContent=LG(`جولة ${rounds}`,`Round ${rounds}`); upd(); if(!P.length||!C.length||rounds>=300) end(); };
+window.auto=()=>{ if(over) return; if(timer){ clearInterval(timer); timer=null; return; } timer=setInterval(()=>{ if(over){ clearInterval(timer); timer=null; } else flip(); },120); };
+newGame();
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('جاهز للحرب يا {n}؟ ⚔️','Ready for war, {n}? ⚔️'));
+
+</script>
+</body>
+</html>

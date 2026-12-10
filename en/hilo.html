@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Higher or Lower Card Game Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../hilo.html">
+<link rel="alternate" hreflang="en" href="hilo.html">
+<meta name="description" content="Play Higher or Lower online for free: guess if the next card is higher or lower and build the longest streak.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔼 Higher or Lower</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="tbl"><div id="cur"></div><div id="nxt"></div></div>
+  <div style="text-align:center;font-size:1.2rem">Streak: <b id="st">0</b> · Left in deck: <b id="left"></b></div>
+  <div style="text-align:center"><button class="btn" onclick="guess(1)">⬆️ Higher</button> <button class="btn" onclick="guess(-1)">⬇️ Lower</button> <button class="btn" onclick="newGame()">New round</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>A card is face up in front of you.</li>
+      <li>Guess whether the next card is higher ⬆️ or lower ⬇️ (Ace is high).</li>
+      <li>If it is the same value, you pass without losing.</li>
+      <li>Each right guess adds to your streak. The first mistake ends the round.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Higher or Lower: probability made simple</h2>
+    <p>A very simple game with real thinking about odds: on a 3, “higher” is almost always right.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Say higher on 2 to 7 and lower on 9 and up.<br><b>2.</b> The 8 is the hardest.<br><b>3.</b> Remember what came out: the deck is not reshuffled until it runs out.</p>
+    <h3>Why play</h3>
+    <p>A friendly way into probability.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const SU=['♠','♥','♦','♣'], RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+function deck(){ const d=[]; for(const s of SU) for(let r=0;r<13;r++) d.push({r,s}); return shuffle(d); }
+function cardH(c,cls){ if(!c) return `<span class="pk back ${cls||''}">?</span>`; return `<span class="pk ${c.s==='♥'||c.s==='♦'?'r':''} ${cls||''}">${RK[c.r]}<small>${c.s}</small></span>`; }
+
+let D,cur,streak,over;
+function newGame(){ D=deck(); cur=D.pop(); streak=0; over=false; hideShare(); showBest('hiloBest'); draw(null); msg(LG('أعلى ولا أوطى؟','Higher or lower?')); }
+window.newGame=newGame;
+function draw(n){ $('cur').innerHTML=cardH(cur,'big'); $('nxt').innerHTML=n?cardH(n,'big'):cardH(null,'big'); $('st').textContent=streak; $('left').textContent=D.length; }
+window.guess=g=>{ if(over) return; if(!D.length){ D=deck(); } const n=D.pop(); const d=Math.sign(n.r-cur.r);
+  if(d===0){ msg(LG('زي بعض! عدّت 😅','Same value! You pass 😅')); }
+  else if(d===g){ streak++; sfx('ok'); msg(LG('✅ صح!','✅ Right!')); }
+  else { draw(n); over=true; sfx('lose'); msg(LG(`❌ غلط! سلسلتك ${streak}`,`❌ Wrong! Your streak: ${streak}`)); finish('hiloBest',streak,'تخمينة صح','right guesses',`عملت سلسلة ${streak} في أعلى ولا أوطى 🔼 تقدر تعدّيني؟`,`I got a streak of ${streak} in Higher or Lower 🔼 Can you beat me?`); return; }
+  draw(n); setTimeout(()=>{ if(!over){ cur=n; draw(null); } },550); };
+newGame();
+welcome(bestOf('hiloBest'),LG(`أحسن سلسلة ليك ${bestOf('hiloBest')}`,`Your best streak is ${bestOf('hiloBest')}`),LG('أعلى ولا أوطى يا {n}؟ 🔼','Higher or lower, {n}? 🔼'));
+
+</script>
+</body>
+</html>

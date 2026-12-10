@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة صيد السمك بالكوتشينة أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="gofish.html">
+<link rel="alternate" hreflang="en" href="en/gofish.html">
+<meta name="description" content="العب صيد السمك بالكوتشينة أونلاين ببلاش ضد الكمبيوتر: اطلب الورق اللي محتاجه وكمّل الرباعيات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎣 صيد السمك</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="gfb">🤖 الكمبيوتر: <b id="cn"></b> ورقة · رباعيات: <b id="cb"></b></div>
+  <div class="gfh" id="ch"></div>
+  <div class="gfb">🌊 البحر: <b id="pn"></b> · 🙂 رباعياتك: <b id="pb"></b></div>
+  <div class="gfb" id="books"></div>
+  <div class="gfh" id="hand"></div>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">لعبة جديدة</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل واحد معاه 7 ورقات.</li>
+      <li>في دورك اختار رقم معاك واطلبه من الكمبيوتر.</li>
+      <li>لو معاه منه، ياخدهولك كله وتلعب تاني. لو مش معاه: "روح اصطاد" واسحب ورقة.</li>
+      <li>لو سحبت نفس الرقم اللي طلبته تلعب تاني.</li>
+      <li>4 ورقات من نفس الرقم = رباعية. اللي يعمل رباعيات أكتر لما الورق يخلص يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>صيد السمك: لعبة الذاكرة بالكوتشينة</h2>
+    <p>صيد السمك لعبة كوتشينة عائلية مشهورة، سهلة للأطفال وفيها ذكاء للكبار.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> افتكر الكمبيوتر طلب إيه: يبقى معاه منه!<br><b>2.</b> اطلب الأرقام اللي معاك منها كذا ورقة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوي الذاكرة والاستنتاج.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='gofishStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const SU=['♠','♥','♦','♣'], RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+function deck(){ const d=[]; for(const s of SU) for(let r=0;r<13;r++) d.push({r,s}); return shuffle(d); }
+function cardH(c,cls){ if(!c) return `<span class="pk back ${cls||''}">?</span>`; return `<span class="pk ${c.s==='♥'||c.s==='♦'?'r':''} ${cls||''}">${RK[c.r]}<small>${c.s}</small></span>`; }
+
+let D,PH,CH,PB,CB,turn,over,mem,busy;
+function newGame(){ D=deck(); PH=D.splice(0,7); CH=D.splice(0,7); PB=[]; CB=[]; mem=new Set(); turn='p'; over=false; busy=false; hideShare(); stats(); books(PH,PB); books(CH,CB); draw(); msg(LG('دورك: اضغط على ورقة عشان تطلب رقمها','Your turn: tap a card to ask for its rank')); }
+window.newGame=newGame;
+function books(H,B){ for(let r=0;r<13;r++) if(H.filter(c=>c.r===r).length===4){ B.push(r); for(let i=H.length-1;i>=0;i--) if(H[i].r===r) H.splice(i,1); } }
+function sortH(){ PH.sort((a,b)=>a.r-b.r||SU.indexOf(a.s)-SU.indexOf(b.s)); }
+function draw(){ sortH(); $('hand').innerHTML=PH.map(c=>`<span onclick="ask(${c.r})">${cardH(c)}</span>`).join(''); $('ch').innerHTML=CH.map(()=>cardH(null)).join('');
+  $('cn').textContent=CH.length; $('cb').textContent=CB.length; $('pn').textContent=D.length; $('pb').textContent=PB.length;
+  $('books').textContent=PB.length?LG('رباعياتك: ','Your books: ')+PB.map(r=>RK[r]).join(' '):''; }
+function refill(H){ if(!H.length&&D.length) H.push(...D.splice(0,Math.min(5,D.length))); }
+function check(){ if(PB.length+CB.length===13||(!D.length&&(!PH.length||!CH.length))){ over=true; draw();
+  if(PB.length>CB.length){ msg(LG(`🏆 كسبت ${PB.length} رباعيات مقابل ${CB.length}`,`🏆 You win ${PB.length} books to ${CB.length}`)); result('win',`كسبت في صيد السمك بـ ${PB.length} رباعيات 🎣`,`I won Go Fish with ${PB.length} books 🎣`); }
+  else if(CB.length>PB.length){ msg(LG(`😅 الكمبيوتر كسب ${CB.length} مقابل ${PB.length}`,`😅 Computer wins ${CB.length} to ${PB.length}`)); result('lose','الكمبيوتر غلبني في صيد السمك 🎣','The computer beat me at Go Fish 🎣'); }
+  else { msg(LG('🤝 تعادل','🤝 Draw')); result('draw','تعادل في صيد السمك','A draw at Go Fish'); } return true; } return false; }
+window.ask=r=>{ if(over||busy||turn!=='p') return; mem.add(r); const got=CH.filter(c=>c.r===r);
+  if(got.length){ for(let i=CH.length-1;i>=0;i--) if(CH[i].r===r) CH.splice(i,1); PH.push(...got); books(PH,PB); refill(PH); refill(CH); sfx('ok'); draw(); msg(LG(`🎉 خدت ${got.length} × ${RK[r]}. العب تاني!`,`🎉 You got ${got.length} × ${RK[r]}. Go again!`)); if(check()) return; if(!PH.length) return cpuTurn(); return; }
+  if(!D.length){ draw(); return cpuTurn(); }
+  const c=D.shift(); PH.push(c); books(PH,PB); refill(PH); draw(); sfx('click');
+  if(c.r===r){ msg(LG(`🎣 اصطدت ${RK[r]} اللي طلبته! العب تاني`,`🎣 You fished the ${RK[r]} you asked for! Go again`)); if(check()) return; return; }
+  msg(LG(`🌊 روح اصطاد! سحبت ${RK[c.r]}${c.s}`,`🌊 Go fish! You drew ${RK[c.r]}${c.s}`)); if(check()) return; cpuTurn(); };
+function cpuPick(){ const cnt={}; for(const c of CH) cnt[c.r]=(cnt[c.r]||0)+1; const rs=Object.keys(cnt).map(Number); const known=rs.filter(r=>mem.has(r)&&PH.some(c=>c.r===r)); if(known.length) return known[0]; rs.sort((a,b)=>cnt[b]-cnt[a]+Math.random()-.5); return rs[0]; }
+function cpuTurn(){ turn='c'; busy=true; setTimeout(step,900);
+  function step(){ if(over) return; refill(CH); if(!CH.length){ return back(); } const r=cpuPick(); const got=PH.filter(c=>c.r===r);
+    if(got.length){ for(let i=PH.length-1;i>=0;i--) if(PH[i].r===r) PH.splice(i,1); mem.delete(r); CH.push(...got); books(CH,CB); refill(PH); sfx('lose'); draw(); msg(LG(`🤖 الكمبيوتر طلب ${RK[r]} وخد منك ${got.length}`,`🤖 Computer asked for ${RK[r]} and took ${got.length} from you`)); if(check()) return; setTimeout(step,1100); return; }
+    if(!D.length){ draw(); msg(LG(`🤖 الكمبيوتر طلب ${RK[r]}. مش معاك! دورك`,`🤖 Computer asked for ${RK[r]}. You have none! Your turn`)); return back(); }
+    const c=D.shift(); CH.push(c); books(CH,CB); draw();
+    if(c.r===r){ msg(LG(`🤖 الكمبيوتر طلب ${RK[r]} واصطادها! بيلعب تاني`,`🤖 Computer asked for ${RK[r]} and fished it! It goes again`)); if(check()) return; setTimeout(step,1100); return; }
+    msg(LG(`🤖 الكمبيوتر طلب ${RK[r]}. مش معاك، راح يصطاد. دورك!`,`🤖 Computer asked for ${RK[r]}. You have none, it went fishing. Your turn!`)); if(check()) return; back(); }
+  function back(){ busy=false; turn='p'; refill(PH); draw(); if(check()) return; if(!PH.length) cpuTurn(); } }
+newGame();
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('يلا نصطاد يا {n} 🎣','Let’s go fishing, {n} 🎣'));
+
+</script>
+</body>
+</html>

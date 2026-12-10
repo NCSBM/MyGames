@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jump Race (Halma) Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../halma.html">
+<link rel="alternate" hreflang="en" href="halma.html">
+<meta name="description" content="Play Jump Race online for free against the computer: move all your pieces to the opposite corner by stepping or jumping over pieces.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🟢 Jump Race</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="hb" id="board"></div>
+  <div style="text-align:center"><button class="btn" onclick="newGame()">New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Your green pieces start in the bottom-right corner. Move them all into the red corner at the top left.</li>
+      <li>A piece steps to any neighbouring square (diagonals too), or jumps over any piece to the empty square behind it.</li>
+      <li>You can chain several jumps in one turn.</li>
+      <li>Tap a piece, then a target square. First to bring all pieces home wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Jump Race: building ladders</h2>
+    <p>Halma was invented in the 19th century and is the ancestor of “Chinese checkers”.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Build “ladders” of your pieces for long jumps.<br><b>2.</b> Don’t leave a piece behind alone.<br><b>3.</b> Use your opponent’s pieces for jumps too.</p>
+    <h3>Why play</h3>
+    <p>It builds planning and spatial thinking.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+const SK='halmaStats';
+let S=store.get(SK,{w:0,l:0,d:0});
+function stats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`); }
+function result(k,shAr,shEn){ if(k==='win'){ S.w++; say(pick(MSG.win)); } else if(k==='lose'){ S.l++; say(pick(MSG.lose)); } else { S.d++; say(pick(MSG.draw)); } store.set(SK,S); stats(); gameOver(k,LG(shAr,shEn)); }
+
+const N=8; let B,sel,tg,over,busy,lm,moves;
+const inP=k=>{ const r=k>>3,c=k&7; return (7-r)+(7-c)<=3; }, inC=k=>{ const r=k>>3,c=k&7; return r+c<=3; };
+function newGame(){ B=Array(64).fill(0); for(let k=0;k<64;k++){ if(inP(k)) B[k]=1; if(inC(k)) B[k]=2; } sel=-1; tg=[]; over=false; busy=false; lm=[]; moves=0; hideShare(); stats(); draw(); msg(LG('دورك: اختار حجر أخضر','Your turn: pick a green piece')); }
+window.newGame=newGame;
+function targets(k){ const r=k>>3,c=k&7, out=new Set(); for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue; const rr=r+dr,cc=c+dc; if(rr>=0&&rr<8&&cc>=0&&cc<8&&!B[rr*8+cc]) out.add(rr*8+cc); }
+  const seen=new Set([k]), q=[k]; while(q.length){ const s=q.pop(), sr=s>>3, sc=s&7; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue; const mr=sr+dr,mc=sc+dc,jr=sr+2*dr,jc=sc+2*dc; if(jr<0||jr>7||jc<0||jc>7) continue; const j=jr*8+jc; if(B[mr*8+mc]&&!B[j]&&j!==k&&!seen.has(j)){ seen.add(j); out.add(j); q.push(j); } } }
+  return [...out]; }
+function draw(){ $('board').style.gridTemplateColumns='repeat(8,1fr)'; $('board').innerHTML=B.map((v,k)=>{ const r=k>>3,c=k&7; const cls=inC(k)?'cc':inP(k)?'pc':((r+c)%2?'d':'l');
+  return `<div class="x ${cls}${k===sel?' sel':''}${tg.includes(k)?' tg':''}${lm.includes(k)?' lm':''}" onclick="tap(${k})">${v?`<i class="st ${v===1?'p':'c'}"></i>`:''}</div>`; }).join(''); }
+const done=p=>{ for(let k=0;k<64;k++) if((p===1?inC(k):inP(k))&&B[k]!==p) return false; return true; };
+const cnt=p=>{ let n=0; for(let k=0;k<64;k++) if((p===1?inC(k):inP(k))&&B[k]===p) n++; return n; };
+function check(){ const pw=done(1), cw=done(2); if(pw||cw||moves>=300){ over=true; draw(); const a=cnt(1), b=cnt(2);
+  if(pw||(!cw&&a>b)){ msg(LG('🏆 كسبت! كل أحجارك وصلت','🏆 You win! All your pieces are home')); result('win','كسبت الكمبيوتر في لعبة القفز 🟢','I beat the computer at Jump Race 🟢'); }
+  else if(cw||b>a){ msg(LG('😅 الكمبيوتر وصل الأول','😅 The computer got home first')); result('lose','الكمبيوتر غلبني في لعبة القفز 🟢','The computer beat me at Jump Race 🟢'); }
+  else { msg(LG('🤝 تعادل','🤝 Draw')); result('draw','تعادل في لعبة القفز','A draw at Jump Race'); } return true; } return false; }
+window.tap=k=>{ if(over||busy) return; if(B[k]===1){ sel=k; tg=targets(k); sfx('click'); draw(); return; }
+  if(sel>=0&&tg.includes(k)){ B[k]=1; B[sel]=0; lm=[sel,k]; sel=-1; tg=[]; moves++; sfx('ok'); draw(); if(check()) return; busy=true; msg(LG('الكمبيوتر بيفكر...','Computer thinking...')); setTimeout(cpu,400); } };
+/* الكمبيوتر رايح ناحية (7,7): مقياس المسافة */
+const dist=k=>{ const r=k>>3,c=k&7; return Math.max(7-r,7-c)+((7-r)+(7-c))*0.5; };
+function cpu(){ let best=null, bs=-1e9; const mine=[]; for(let k=0;k<64;k++) if(B[k]===2) mine.push(k);
+  for(const f of mine){ if(inP(f)&&dist(f)<1.6) continue; for(const t of targets(f)){ if(inC(t)&&!inC(f)&&false) continue; let s=dist(f)-dist(t); if(inP(f)&&!inP(t)) s-=5; if(inP(t)&&!inP(f)) s+=1.5; s+=dist(f)*0.08+Math.random()*0.3; if(s>bs){ bs=s; best=[f,t]; } } }
+  if(!best) for(const f of mine){ const t=targets(f); if(t.length){ best=[f,t[0]]; break; } }
+  if(best){ B[best[1]]=2; B[best[0]]=0; lm=best; }
+  busy=false; moves++; sfx('click'); draw(); if(check()) return; msg(LG('دورك: اختار حجر أخضر','Your turn: pick a green piece')); }
+newGame();
+welcome(S.w,LG(`كسبت ${S.w} مرة`,`You won ${S.w} times`),LG('اقفز يا {n}! 🟢','Jump, {n}! 🟢'));
+
+</script>
+</body>
+</html>
