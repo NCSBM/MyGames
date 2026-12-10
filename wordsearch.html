@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دوّر على الكلمة | عالم الألعاب</title>
+<meta name="description" content="لعبة البحث عن الكلمات بالعربي: لاقي الكلمات المستخبية في الحروف بالطول والعرض والمايل. مواضيع كتير و3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔎 دوّر على الكلمة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="wsl" id="list"></div>
+  <div class="ws" id="board"></div>
+  <button class="btn" onclick="newGame()">لوحة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>فوق اللوحة فيه قايمة كلمات من نفس الموضوع، وكلها مستخبية جوه الحروف.</li>
+      <li>الكلمات ممكن تكون <b>بالعرض</b> (من اليمين للشمال) أو <b>بالطول</b> (من فوق لتحت) أو <b>بالمايل</b>، وفي الصعب ممكن تبقى بالمقلوب كمان.</li>
+      <li>اسحب صباعك من أول حرف لآخر حرف في الكلمة، أو دوس على أول حرف وبعدين على آخر حرف.</li>
+      <li>لو الكلمة صح هتنوّر بالأخضر وتتشطب من القايمة. لاقي كل الكلمات في أقل وقت.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>دوّر على الكلمة: لغز الجرايد بالعربي</h2>
+    <p>لعبة البحث عن الكلمات من أشهر ألغاز الجرايد والمجلات، وبتتلعب في كل اللغات. النسخة دي بالعربي ومواضيعها متنوعة: حيوانات وفواكه ودول وألوان ومهن وحاجات البيت، وكل لوحة بتتعمل جديدة كل مرة.</p>
+    <h3>حيل عشان تخلص أسرع</h3>
+    <p><b>1.</b> دوّر على الحروف النادرة الأول زي الظ والغ والث، الكلمة اللي فيها حرف منهم بتبان بسرعة.<br><b>2.</b> امشي بعينك صف صف وابحث عن أول حرف من الكلمة، وبعدين بص حواليه.<br><b>3.</b> الكلمات الطويلة أسهل تتلاقي من القصيرة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>البحث عن الكلمات بيقوّي التركيز والملاحظة والإملا، وبيزوّد الحصيلة اللغوية عند الأطفال.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const THEMES={
+ 'حيوانات':['اسد','نمر','فيل','زرافة','قرد','حصان','جمل','ارنب','ثعلب','دب','ذئب','غزال','تمساح','بطريق','سلحفاة','كنغر'],
+ 'فواكه':['تفاح','موز','برتقال','عنب','مانجو','فراولة','خوخ','رمان','بطيخ','كمثرى','جوافة','مشمش','تين','اناناس'],
+ 'دول عربية':['مصر','السعودية','الاردن','المغرب','تونس','الجزائر','العراق','سوريا','لبنان','قطر','الكويت','عمان','اليمن','ليبيا','السودان','البحرين'],
+ 'ألوان':['احمر','اخضر','ازرق','اصفر','بنفسجي','برتقالي','وردي','بني','رمادي','ابيض','اسود','ذهبي','فضي'],
+ 'مهن':['طبيب','مهندس','مدرس','طيار','نجار','خباز','فلاح','شرطي','محامي','طباخ','رسام','صياد','ممرض','سباك'],
+ 'حاجات البيت':['مطبخ','سرير','كرسي','شباك','باب','ثلاجة','غسالة','مروحة','سجادة','مخدة','مراية','ستارة','دولاب'],
+ 'رياضة':['كرة','ملعب','حارس','هدف','سباحة','جري','تنس','ملاكمة','كاراتيه','دراجة','شطرنج','سلة','طائرة']};
+const ALPHA='ابتثجحخدذرزسشصضطظعغفقكلمنهويةى';
+const LV={easy:[8,5,false,'سهل'],medium:[10,7,false,'متوسط'],hard:[12,9,true,'صعب']};
+let lv='easy', n, grid, words, found, theme, t0, timer, over, a=-1, cur=[];
+let B=store.get('wsBest',{});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ const t=Math.floor((Date.now()-t0)/1000); $('stats').innerHTML=`الموضوع: <b>${theme}</b> | الوقت <b>${over?fmtT(lastT):fmtT(t)}</b> | أحسن وقت <b>${B[lv]?fmtT(B[lv]):'-'}</b>`; }
+let lastT=0; const fmtT=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[3]}</button>`).join(''); }
+function setLv(k){ lv=k; renderLv(); newGame(); }
+function shuffle(x){ for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
+function build(){ const [N,K,rev]=LV[lv]; n=N; const keys=Object.keys(THEMES); theme=keys[Math.floor(Math.random()*keys.length)];
+  const pool=shuffle(THEMES[theme].filter(w=>w.length<=N)); const dirs=[[0,1],[1,0],[1,1]]; if(rev) dirs.push([0,-1],[-1,0],[-1,-1],[1,-1],[-1,1]);
+  for(let tries=0;tries<50;tries++){ const G=Array(N*N).fill(''); const W=[];
+    for(const w of pool){ if(W.length>=K) break; let ok=false;
+      for(let t=0;t<200&&!ok;t++){ const [dr,dc]=dirs[Math.floor(Math.random()*dirs.length)]; const r=Math.floor(Math.random()*N), c=Math.floor(Math.random()*N);
+        const er=r+dr*(w.length-1), ec=c+dc*(w.length-1); if(er<0||er>=N||ec<0||ec>=N) continue;
+        let fit=true; for(let k=0;k<w.length;k++){ const ch=G[(r+dr*k)*N+c+dc*k]; if(ch&&ch!==w[k]){ fit=false; break; } } if(!fit) continue;
+        const cells=[]; for(let k=0;k<w.length;k++){ const i=(r+dr*k)*N+c+dc*k; G[i]=w[k]; cells.push(i); } W.push({w,cells}); ok=true; } }
+    if(W.length>=K){ for(let i=0;i<N*N;i++) if(!G[i]) G[i]=ALPHA[Math.floor(Math.random()*ALPHA.length)]; grid=G; words=W; return; } } }
+function newGame(){ build(); found=new Set(); over=false; a=-1; cur=[]; t0=Date.now(); clearInterval(timer); timer=setInterval(showStats,1000); hideShare(); say('');
+  msg(`لاقي ${words.length} كلمات من موضوع "${theme}" 🔎`); draw(); showStats(); }
+function draw(){ const el=$('board'); el.style.gridTemplateColumns=`repeat(${n},1fr)`; const fs=new Set(); words.forEach((w,k)=>{ if(found.has(k)) w.cells.forEach(i=>fs.add(i)); }); const on=new Set(cur);
+  el.innerHTML=grid.map((ch,i)=>`<div class="c${on.has(i)?' on':fs.has(i)?' f':''}" data-i="${i}">${ch}</div>`).join('');
+  $('list').innerHTML=words.map((w,k)=>`<span class="${found.has(k)?'f':''}">${w.w}</span>`).join(''); }
+function line(i,j){ const r1=Math.floor(i/n),c1=i%n,r2=Math.floor(j/n),c2=j%n, dr=Math.sign(r2-r1), dc=Math.sign(c2-c1), L=Math.max(Math.abs(r2-r1),Math.abs(c2-c1));
+  if(!(r1===r2||c1===c2||Math.abs(r2-r1)===Math.abs(c2-c1))) return [i]; const out=[]; for(let k=0;k<=L;k++) out.push((r1+dr*k)*n+c1+dc*k); return out; }
+function check(){ const s=cur.map(i=>grid[i]).join(''); const key=cur.join(','), rk=cur.slice().reverse().join(',');
+  const k=words.findIndex((w,k)=>!found.has(k)&&(w.cells.join(',')===key||w.cells.join(',')===rk||w.w===s));
+  if(k>=0){ found.add(k); sfx('ok'); msg(`✅ ${words[k].w}`); if(found.size===words.length) win(); } else if(cur.length>1) sfx('bad');
+  cur=[]; a=-1; draw(); }
+function win(){ over=true; clearInterval(timer); lastT=Math.floor((Date.now()-t0)/1000); const rec=!B[lv]||lastT<B[lv]; if(rec){ B[lv]=lastT; store.set('wsBest',B); }
+  store.set('wsWins',store.get('wsWins',0)+1); showStats(); msg(`🏆 لقيت كل الكلمات في ${fmtT(lastT)}!`); say(rec?pick(MSG.record):pick(MSG.win));
+  gameOver('win',`لقيت كل كلمات "${theme}" في ${fmtT(lastT)} في دوّر على الكلمة (${LV[lv][3]}) 🔎 تقدر أسرع؟`); }
+const cellAt=e=>{ const el=document.elementFromPoint(e.clientX,e.clientY); const d=el&&el.closest('.ws .c'); return d?+d.dataset.i:-1; };
+let drag=false, moved=false;
+$('board').addEventListener('pointerdown',e=>{ if(over) return; const i=cellAt(e); if(i<0) return; e.preventDefault();
+  if(a>=0&&!drag){ cur=line(a,i); check(); return; } a=i; cur=[i]; drag=true; moved=false; draw(); });
+addEventListener('pointermove',e=>{ if(!drag) return; const i=cellAt(e); if(i<0) return; if(i!==a) moved=true; cur=line(a,i); draw(); });
+addEventListener('pointerup',()=>{ if(!drag) return; drag=false; if(moved) check(); });
+renderLv(); newGame();
+welcome(store.get('wsWins',0),`لقيت كل الكلمات ${store.get('wsWins',0)} مرة`,'الكلمات مستخبية في الحروف... يلا دوّر 🔎');
+
+</script>
+</body>
+</html>

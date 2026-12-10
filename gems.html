@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الجواهر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="gems.html">
+<link rel="alternate" hreflang="en" href="en/gems.html">
+<meta name="description" content="لعبة الجواهر أونلاين: بدّل الجواهر وجمّع 3 أو أكتر من نفس النوع، واعمل سلاسل ومسحات كبيرة في 25 حركة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💎 الجواهر</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="gm" id="board"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>بدّل أي جوهرتين جنب بعض (دوس على واحدة وبعدين على اللي جنبها، أو اسحب).</li>
+      <li>لازم التبديل يعمل <b>3 جواهر أو أكتر من نفس النوع</b> ورا بعض بالطول أو بالعرض، وإلا بيرجع.</li>
+      <li>الجواهر اللي اتجمعت بتختفي وبتنزل جواهر جديدة من فوق، ولو عملت سلسلة بتاخد نقط مضاعفة.</li>
+      <li>4 جواهر في صف بتمسح الصف كله 💥، و5 بتمسح كل الجواهر اللي من نفس النوع 🌈.</li>
+      <li>معاك <b>25 حركة</b>، اجمع أكبر عدد نقط.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الجواهر: لعبة وصّل 3</h2>
+    <p>ألعاب "وصّل 3" من أشهر ألعاب الموبايل في العالم، فكرتها بسيطة: بدّل وجمّع وشوف الشاشة بتتملي ألوان. النسخة دي بجواهر ملونة و25 حركة، والهدف إنك تكسر رقمك القياسي كل مرة.</p>
+    <h3>إزاي تجيب نقط أكتر</h3>
+    <p><b>1.</b> ابدأ من تحت: لما تجمع في الصفوف اللي تحت، الجواهر اللي فوق بتنزل وممكن تعمل سلاسل لوحدها.<br><b>2.</b> دوّر على فرص الـ4 والـ5، دول بيجيبوا نقط كتير وبيمسحوا حتت كبيرة.<br><b>3.</b> متستعجلش: الحركات محدودة، فبص على اللوحة كلها قبل ما تبدّل.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>اللعبة بتدرّب الملاحظة السريعة وتمييز الأنماط والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const N=8, T=['💎','❤️','⭐','🍀','🔶','🟣'], MOVES=25;
+let g, sel=-1, score, moves, busy, over, best=store.get('gemsBest',0);
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`النقط <b>${score||0}</b> | الحركات الباقية <b>${moves??MOVES}</b> | أحسن نتيجة <b>${best}</b>`; }
+const rnd=()=>Math.floor(Math.random()*T.length);
+function fill(){ g=[]; for(let i=0;i<N*N;i++){ let t; do{ t=rnd(); }while((i%N>=2&&g[i-1]===t&&g[i-2]===t)||(i>=2*N&&g[i-N]===t&&g[i-2*N]===t)); g.push(t); } if(!hasMove()) fill(); }
+function runs(a){ const out=[]; // [cells, length]
+  for(let r=0;r<N;r++){ let s=0; for(let c=1;c<=N;c++){ if(c<N&&a[r*N+c]===a[r*N+s]&&a[r*N+c]>=0) continue; if(c-s>=3&&a[r*N+s]>=0) out.push(Array.from({length:c-s},(_,k)=>r*N+s+k)); s=c; } }
+  for(let c=0;c<N;c++){ let s=0; for(let r=1;r<=N;r++){ if(r<N&&a[r*N+c]===a[s*N+c]&&a[r*N+c]>=0) continue; if(r-s>=3&&a[s*N+c]>=0) out.push(Array.from({length:r-s},(_,k)=>(s+k)*N+c)); s=r; } }
+  return out; }
+function swap(a,i,j){ [a[i],a[j]]=[a[j],a[i]]; }
+function hasMove(){ for(let i=0;i<N*N;i++) for(const j of [i+1,i+N]){ if(j>=N*N||(j===i+1&&i%N===N-1)) continue; const a=g.slice(); swap(a,i,j); if(runs(a).length) return true; } return false; }
+const adj=(i,j)=>(Math.abs(i-j)===1&&Math.floor(i/N)===Math.floor(j/N))||Math.abs(i-j)===N;
+function newGame(){ score=0; moves=MOVES; sel=-1; busy=false; over=false; fill(); hideShare(); say(''); msg('بدّل جوهرتين عشان تجمع 3 💎'); draw(); showStats(); }
+function draw(pop){ const el=$('board'); el.innerHTML=g.map((t,i)=>`<div class="g${i===sel?' sel':''}${pop&&pop.has(i)?' pop':''}" data-i="${i}">${t>=0?T[t]:''}</div>`).join(''); }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function tryMove(i,j){ if(busy||over) return; busy=true; swap(g,i,j); sel=-1; draw();
+  if(!runs(g).length){ await sleep(180); swap(g,i,j); draw(); sfx('bad'); busy=false; return; }
+  moves--; let chain=0;
+  while(true){ const rs=runs(g); if(!rs.length) break; chain++; const kill=new Set();
+    for(const r of rs){ r.forEach(k=>kill.add(k)); const t=g[r[0]];
+      if(r.length>=5){ g.forEach((v,k)=>{ if(v===t) kill.add(k); }); msg('🌈 خمسة! مسحت كل '+T[t]); }
+      else if(r.length===4){ const row=r[1]-r[0]===1; const line=row?Math.floor(r[0]/N):r[0]%N; for(let k=0;k<N;k++) kill.add(row?line*N+k:k*N+line); msg('💥 أربعة! مسحت '+(row?'الصف':'العمود')); } }
+    score+=kill.size*10*chain; kill.forEach(k=>g[k]=-1); sfx(chain>1?'win':'ok'); draw(); showStats(); await sleep(200);
+    const pop=new Set();
+    for(let c=0;c<N;c++){ let w=N-1; for(let r=N-1;r>=0;r--){ const v=g[r*N+c]; if(v>=0){ g[w*N+c]=v; if(w!==r) pop.add(w*N+c); w--; } } for(;w>=0;w--){ g[w*N+c]=rnd(); pop.add(w*N+c); } }
+    draw(pop); await sleep(230); if(chain>1) msg(`🔥 سلسلة x${chain}!`); }
+  if(!hasMove()){ msg('مفيش حركات... بعيد ترتيب الجواهر 🔀'); fill(); draw(); }
+  showStats(); busy=false; if(moves<=0) end(); }
+function end(){ over=true; const j=judge(score,store.get('gemsBest',null),true,'نقطة'); if(j.rec&&score>0){ best=score; store.set('gemsBest',best); } showStats(); say(j.msg);
+  msg(`خلصت الحركات! نتيجتك ${score}`); gameOver(score>=1500?'win':'lose',`جمعت ${score} نقطة في لعبة الجواهر 💎 تقدر تجيب أكتر؟`); }
+let sx=0, sy=0, si=-1;
+$('board').addEventListener('pointerdown',e=>{ const d=e.target.closest('.g'); if(!d) return; si=+d.dataset.i; sx=e.clientX; sy=e.clientY; });
+$('board').addEventListener('pointerup',e=>{ if(si<0) return; const dx=e.clientX-sx, dy=e.clientY-sy, i=si; si=-1;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>20){ const j=Math.abs(dx)>Math.abs(dy)?i+(dx>0?1:-1):i+(dy>0?N:-N); if(j>=0&&j<N*N&&adj(i,j)) tryMove(i,j); return; }
+  if(sel>=0&&adj(sel,i)){ tryMove(sel,i); return; } sel=sel===i?-1:i; sfx('click'); draw(); });
+newGame();
+welcome(best,`أحسن نتيجة ليك ${best}`,'يلا نجمع جواهر! 25 حركة بس 💎');
+
+</script>
+</body>
+</html>

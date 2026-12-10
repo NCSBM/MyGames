@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mancala | Games World</title>
+<link rel="alternate" hreflang="ar" href="../mancala.html">
+<link rel="alternate" hreflang="en" href="mancala.html">
+<meta name="description" content="Play Mancala online against the computer: the ancient seeds-and-pits game from Egypt and Africa. Sow seeds, earn extra turns and capture your opponent’s seeds. 3 levels.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🫘 Mancala</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="mc" id="board"></div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Your pits are on the bottom with your store on the right; the computer’s pits are on top with its store on the left.</li>
+      <li>On your turn, tap one of your pits and its seeds are sown one by one counter-clockwise, passing through your store and skipping your opponent’s.</li>
+      <li>If your last seed lands in <b>your store</b>, you get <b>another turn</b>.</li>
+      <li>If your last seed lands in <b>an empty pit on your side</b> and the opposite pit has seeds, you capture your seed and the opposite seeds into your store.</li>
+      <li>When one side’s pits are all empty the game ends, the remaining seeds go to their owner, and the bigger store wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Mancala: a game from the days of the Pharaohs</h2>
+    <p>Mancala is one of the oldest board games in the world; boards carved in stone have been found in ancient Egypt and Africa dating back thousands of years. Its name comes from the Arabic word "naqala (to move)", because the whole game is moving seeds from pit to pit, and it is still played today across Egypt, Sudan, the Levant and Africa under many names.</p>
+    <h3>Tricks to win</h3>
+    <p><b>1.</b> Count the seeds: a pit whose seeds land the last one exactly in your store gives you an extra turn, and that’s the most important move in the game.<br><b>2.</b> Start with pits close to your store to chain extra turns.<br><b>3.</b> Watch your empty pits: if your opponent can end in an empty pit on their side opposite a full one of yours, they’ll capture it.<br><b>4.</b> Near the end, work out who will empty their pits first, because remaining seeds go to their owner.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Mancala builds mental math and planning, and teaches kids counting in a fun way.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const LV={easy:[1,'Easy'],medium:[4,'Medium'],hard:[8,'Hard']};
+let lv='medium', b, turn, over, busy, hot=-1;
+let S=store.get('mancalaStats',{w:0,l:0,d:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b> | Hard wins <b>${S.hard}</b> times`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[1]}</button>`).join(''); }
+function setLv(k){ if(busy) return; lv=k; renderLv(); newGame(); }
+function newGame(){ b=[4,4,4,4,4,4,0,4,4,4,4,4,4,0]; turn=0; over=false; busy=false; hot=-1; hideShare(); say(''); msg('Your turn: choose a pit at the bottom 👇'); draw(); }
+
+function move(s,p,i){ const a=s.slice(); let n=a[i]; a[i]=0; let k=i; const skip=p===0?13:6;
+  while(n){ k=(k+1)%14; if(k===skip) continue; a[k]++; n--; }
+  const mine=p===0?(k>=0&&k<=5):(k>=7&&k<=12), store=p===0?6:13;
+  if(mine&&a[k]===1&&a[12-k]>0){ a[store]+=a[12-k]+1; a[k]=0; a[12-k]=0; }
+  return [a,k===store,k]; }
+const side=(a,p)=>p===0?a.slice(0,6):a.slice(7,13);
+function finished(a){ return side(a,0).every(x=>!x)||side(a,1).every(x=>!x); }
+function sweep(a){ const c=a.slice(); for(let i=0;i<6;i++){ c[6]+=c[i]; c[i]=0; c[13]+=c[7+i]; c[7+i]=0; } return c; }
+function evalA(a){ return a[13]-a[6]+(side(a,1).reduce((x,y)=>x+y,0)-side(a,0).reduce((x,y)=>x+y,0))*.25; }
+function mm(a,p,d,al,be){ if(finished(a)){ const c=sweep(a); return (c[13]-c[6])*100; } if(!d) return evalA(a);
+  const ids=p===1?[12,11,10,9,8,7]:[5,4,3,2,1,0]; let best=p===1?-1e9:1e9;
+  for(const i of ids){ if(!a[i]) continue; const [n,ex]=move(a,p,i); const np=ex?p:1-p; const v=mm(n,np,ex?d:d-1,al,be);
+    if(p===1){ if(v>best) best=v; if(best>al) al=best; } else { if(v<best) best=v; if(best<be) be=best; } if(al>=be) break; }
+  return best; }
+function cpuPick(){ const d=LV[lv][0]; let bi=-1,bv=-1e9; const opts=[];
+  for(const i of [12,11,10,9,8,7]){ if(!b[i]) continue; const [n,ex]=move(b,1,i); const v=mm(n,ex?1:0,ex?d:d-1,-1e9,1e9)+(lv==='easy'?Math.random()*6:0); opts.push(i); if(v>bv){ bv=v; bi=i; } }
+  return bi<0?opts[0]:bi; }
+function seeds(n){ if(n>12) return `<span>${n}</span>`; return `<div class="seeds">${'<i class="sd"></i>'.repeat(n)}</div><span style="font-size:.7em">${n||''}</span>`; }
+function draw(){
+  const el=$('board'); let h=`<div class="store" style="grid-column:1">${b[13]}<small style="font-size:11px">🤖</small></div>`;
+  for(let c=0;c<6;c++){ const i=12-c; h+=`<div class="pit${i===hot?' hot':''}" style="grid-row:1;grid-column:${c+2}">${seeds(b[i])}</div>`; }
+  h+=`<div class="store" style="grid-column:8">${b[6]}<small style="font-size:11px">👤</small></div>`;
+  for(let c=0;c<6;c++){ const ok=!over&&!busy&&turn===0&&b[c]>0; h+=`<div class="pit mine${ok?' ok':''}${c===hot?' hot':''}" style="grid-row:2;grid-column:${c+2}" onclick="play(${c})">${seeds(b[c])}</div>`; }
+  el.innerHTML=h; }
+function play(i){ if(over||busy||turn!==0||!b[i]) return; const [n,ex,k]=move(b,0,i); b=n; hot=k; sfx('click'); draw();
+  if(end()) return; if(ex){ msg('Last seed in your store! Play again 🎉'); sfx('ok'); return; } turn=1; cpu(); }
+function cpu(){ busy=true; msg('The computer is thinking... 🤔'); draw();
+  setTimeout(function go(){ const i=cpuPick(); const [n,ex,k]=move(b,1,i); b=n; hot=k; sfx('click'); draw(); if(end()){ busy=false; return; }
+    if(ex){ msg('The computer got an extra turn 😏'); setTimeout(go,700); return; } busy=false; turn=0; msg('your turn 👇'); draw(); },650); }
+function end(){ if(!finished(b)) return false; b=sweep(b); over=true; busy=false; draw(); const me=b[6], cp=b[13];
+  if(me>cp){ S.w++; if(lv==='hard') S.hard++; msg(`🏆 I won ${me} to ${cp}!`); say(pick(MSG.win)); gameOver('win',`I beat the computer at Mancala ${me}-${cp} (${LV[lv][1]}) 🫘 Can you do it?`); }
+  else if(cp>me){ S.l++; msg(`😅 The computer won ${cp} to ${me}`); say(pick(MSG.lose)); gameOver('lose',`The computer beat me at Mancala ${cp}-${me}... Can you beat it? 🫘`); }
+  else { S.d++; msg('🤝 Draws'); say(pick(MSG.draw)); gameOver('draw','I drew with the computer at Mancala 🤝 Can you beat it?'); }
+  store.set('mancalaStats',S); showStats(); return true; }
+showStats(); renderLv(); newGame();
+welcome(S.hard,`Hard wins ${S.hard} times`,'Mancala is the game of the ancient Egyptians! Let’s see your counting skills 🫘');
+
+</script>
+</body>
+</html>

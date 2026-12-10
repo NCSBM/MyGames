@@ -2,7 +2,7 @@
 const EN=document.documentElement.lang==='en';
 const LG=(ar,en)=>EN?en:ar;   /* نص بالعربي ونفس النص بالإنجليزي */
 /* الألعاب اللي ليها نسخة إنجليزي (الباقي معتمد على اللغة العربية) */
-const EN_NAMES={xo:'Tic Tac Toe',snake:'Snake',memory:'Memory Match','2048':'2048',minesweeper:'Minesweeper',sudoku:'Sudoku',guess:'Guess the Number',rps:'Rock Paper Scissors',mole:'Whack-a-Mole',reaction:'Reaction Time',solitaire:'Solitaire',dominoes:'Dominoes',blocks:'Block Puzzle',sort:'Color Sort',connect4:'Four in a Row',math:'Quick Math',stroop:'Color or Word',ladder:'Snakes & Ladders',breakout:'Brick Breaker',bubble:'Bubble Shooter',tiles:'Tile Connect',parking:'Car Escape',backgammon:'Backgammon',maze:'Maze',simon:'Color Memory',lastcard:'Last Card',chess:'Chess',dama:'Dama',fly:'Flying Zico',dots:'Dots & Boxes',koomi:'Koomi Rummy'};
+const EN_NAMES={xo:'Tic Tac Toe',snake:'Snake',memory:'Memory Match','2048':'2048',minesweeper:'Minesweeper',sudoku:'Sudoku',guess:'Guess the Number',rps:'Rock Paper Scissors',mole:'Whack-a-Mole',reaction:'Reaction Time',solitaire:'Solitaire',dominoes:'Dominoes',blocks:'Block Puzzle',sort:'Color Sort',connect4:'Four in a Row',math:'Quick Math',stroop:'Color or Word',ladder:'Snakes & Ladders',breakout:'Brick Breaker',bubble:'Bubble Shooter',tiles:'Tile Connect',parking:'Car Escape',backgammon:'Backgammon',maze:'Maze',simon:'Color Memory',lastcard:'Last Card',chess:'Chess',dama:'Dama',fly:'Flying Zico',dots:'Dots & Boxes',koomi:'Koomi Rummy',mancala:'Mancala',reversi:'Reversi',hockey:'Air Hockey',stack:'Stack Tower',gems:'Gems'};
 const GAMES_AR=[
   ['xo','❌⭕','إكس أو'],['snake','🐍','الثعبان'],['memory','🧠','لعبة الذاكرة'],
   ['2048','🔢','2048'],['minesweeper','💣','كاسحة الألغام'],['sudoku','🧩','سودوكو'],
@@ -12,7 +12,8 @@ const GAMES_AR=[
   ['connect4','🔴','أربعة في صف'],['math','🧮','حساب سريع'],['stroop','🎨','لون ولا كلمة'],
   ['ladder','🐍','سلم وتعبان'],['wordlink','🧩','كلمات من حروف'],['typing','⌨️','سرعة الكتابة'],
   ['breakout','🧱','كسر الطوب'],['bubble','🫧','الفقاعات'],['tiles','🀄','توصيل البلاطات'],['parking','🚗','طلّع العربية'],['backgammon','🎲','الطاولة'],['maze','🌀','المتاهة'],['simon','🟢','افتكر الألوان'],['lastcard','🃏','آخر كارت'],
-  ['chess','♟️','شطرنج'],['dama','⚪','الضامة'],['fly','🐵','زيكو الطاير'],['dots','🔴','المربعات'],['koomi','🃏','كومي']
+  ['chess','♟️','شطرنج'],['dama','⚪','الضامة'],['fly','🐵','زيكو الطاير'],['dots','🔴','المربعات'],['koomi','🃏','كومي'],
+  ['mancala','🫘','المنقلة'],['reversi','⚫','ريفيرسي'],['hockey','🏒','هوكي الطاولة'],['stack','🏗️','البرج'],['gems','💎','الجواهر'],['wordsearch','🔎','دوّر على الكلمة']
 ];
 const GAMES=EN?GAMES_AR.filter(g=>EN_NAMES[g[0]]).map(g=>[g[0],g[1],EN_NAMES[g[0]]]):GAMES_AR;
 const PAGE=(location.pathname.split('/').pop()||'index').replace(/\.html$/,'')||'index';
@@ -294,7 +295,7 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
 
 /* ===== الأقسام، وقايمة "ألعاب تانية"، وآخر ألعاب لعبتها ===== */
 const GAME_CATS=EN?{action:'⚡ Action',puzzle:'🧩 Puzzles',brain:'🧠 Brain & Memory',words:'🔤 Words & Trivia',board:'🎲 Board & Cards'}:{action:'⚡ أكشن وسرعة',puzzle:'🧩 ألغاز وتفكير',brain:'🧠 ذاكرة وتركيز',words:'🔤 كلمات ومعلومات',board:'🎲 ألعاب الترابيزة'};
-const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'action','reaction':'action','2048':'puzzle','sudoku':'puzzle','minesweeper':'puzzle','sort':'puzzle','blocks':'puzzle','parking':'puzzle','tiles':'puzzle','maze':'puzzle','guess':'puzzle','memory':'brain','simon':'brain','math':'brain','stroop':'brain','quiz':'words','words':'words','wordlink':'words','typing':'words','daily':'words','fawazeer':'words','backgammon':'board','lastcard':'board','dominoes':'board','solitaire':'board','ladder':'board','connect4':'board','xo':'board','rps':'board','chess':'board','dama':'board','koomi':'board','dots':'board','fly':'action'};
+const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'action','reaction':'action','2048':'puzzle','sudoku':'puzzle','minesweeper':'puzzle','sort':'puzzle','blocks':'puzzle','parking':'puzzle','tiles':'puzzle','maze':'puzzle','guess':'puzzle','memory':'brain','simon':'brain','math':'brain','stroop':'brain','quiz':'words','words':'words','wordlink':'words','typing':'words','daily':'words','fawazeer':'words','backgammon':'board','lastcard':'board','dominoes':'board','solitaire':'board','ladder':'board','connect4':'board','xo':'board','rps':'board','chess':'board','dama':'board','koomi':'board','dots':'board','fly':'action','mancala':'board','reversi':'board','hockey':'action','stack':'action','gems':'puzzle','wordsearch':'words'};
 (function(){
   if(GAMES.some(g=>g[0]===PAGE) && !ROOM){ const r=store.get('recent',[]).filter(k=>k!==PAGE); r.unshift(PAGE); store.set('recent',r.slice(0,8)); }
   const box=$('others'); if(!box) return;

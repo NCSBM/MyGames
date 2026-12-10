@@ -41,7 +41,7 @@
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
-const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN','chessStats','damaStats','flyBest','flyPlays','dotsStats','koomiStats'];
+const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN','chessStats','damaStats','flyBest','flyPlays','dotsStats','koomiStats','mancalaStats','reversiStats','hockeyStats','stackBest','gemsBest','wsBest','wsWins'];
 const G=(k,d)=>store.get(k,d);
 const xo=G('xoStats',{w:0,l:0,d:0,streak:0,best:0});
 const snake=G('snakeBest',0), mem=G('memBest',{moves:null,time:null});
@@ -53,7 +53,7 @@ const quiz=G('quizBest',{}), daily=G('daily',{days:{},streak:0,best:0,last:null}
 const words=G('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
 const sol=G('solStats',{wins:0,games:0,best:null}), dom=G('domStats',{w:0,l:0,mw:0,ml:0});
 const blk=G('blockBest',0), srt=G('sortStats',{wins:0,best:{}});
-const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0}), chs=G('chessStats',{w:0,l:0,d:0,hard:0}), dms=G('damaStats',{w:0,l:0,d:0,hard:0}), fly=G('flyBest',0), dts=G('dotsStats',{w:0,l:0,d:0,hard:0}), kms=G('koomiStats',{w:0,l:0,hard:0});
+const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0}), chs=G('chessStats',{w:0,l:0,d:0,hard:0}), dms=G('damaStats',{w:0,l:0,d:0,hard:0}), fly=G('flyBest',0), dts=G('dotsStats',{w:0,l:0,d:0,hard:0}), kms=G('koomiStats',{w:0,l:0,hard:0}), mnc=G('mancalaStats',{w:0,l:0,d:0,hard:0}), rvs=G('reversiStats',{w:0,l:0,d:0,hard:0}), hks=G('hockeyStats',{w:0,l:0,hard:0}), stk=G('stackBest',0), gms=G('gemsBest',0), wsb=G('wsBest',{}), wsw=G('wsWins',0);
 
 const t=s=>s==null?'-':fmt(s);
 const perfect=Object.entries(quiz).filter(([k,s])=>s===+k.split('|')[2]);
@@ -99,7 +99,13 @@ const BADGES=[
   ['👑','Dama Master','Beat Hard level at Dama',dms.hard>=1],
   ['🐵','Ace Pilot','Pass 20 trees in Flying Zico',fly>=20],
   ['🔴','Box King','Beat Hard level at Dots & Boxes',dts.hard>=1],
-  ['🃏','Closer','Go out in 3 Koomi rounds',kms.w>=3]
+  ['🃏','Closer','Go out in 3 Koomi rounds',kms.w>=3],
+  ['🫘','Mancala Pharaoh','Beat Hard level at Mancala',mnc.hard>=1],
+  ['⚫','Flipper','Beat Hard level at Reversi',rvs.hard>=1],
+  ['🏒','Top Scorer','Beat Hard level at Air Hockey',hks.hard>=1],
+  ['🏗️','Engineer','Build a 30-floor tower',stk>=30],
+  ['💎','Jeweler','Score 2000 points in Gems',gms>=2000],
+  ['🔎','Eagle Eye','Find all the words 5 times',wsw>=5]
 ];
 $('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
   `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
@@ -145,6 +151,12 @@ const CARDS=[
   ['🐵 Flying Zico','fly',[['High score',fly||'-']]],
   ['🔴 Dots & Boxes','dots',[['Wins / losses / draws',`${dts.w} / ${dts.l} / ${dts.d}`],['Hard wins',dts.hard]]],
   ['🃏 Koomi','koomi',[['Won / Lost',`${kms.w} / ${kms.l}`]]],
+  ['🫘 Mancala','mancala',[['Wins / losses / draws',`${mnc.w} / ${mnc.l} / ${mnc.d}`],['Hard wins',mnc.hard]]],
+  ['⚫ Reversi','reversi',[['Wins / losses / draws',`${rvs.w} / ${rvs.l} / ${rvs.d}`],['Hard wins',rvs.hard]]],
+  ['🏒 Air Hockey','hockey',[['Wins / losses',`${hks.w} / ${hks.l}`],['Hard wins',hks.hard]]],
+  ['🏗️ Stack Tower','stack',[['Tallest tower',stk||'-']]],
+  ['💎 Gems','gems',[['High score',gms||'-']]],
+  ['🔎 Word Search','wordsearch',[['Times solved',wsw],['Best time (hard)',t(wsb.hard)]]],
   ['🟢 Color Memory','simon',[['High score',sim?sim+' rounds':'-']]],
   ['📅 Arabic Daily Challenge','daily',[['Days played',Object.keys(daily.days).length],['Longest day streak',daily.best]]]
 ];

@@ -39,7 +39,7 @@
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
-const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN','chessStats','damaStats','flyBest','flyPlays','dotsStats','koomiStats'];
+const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN','chessStats','damaStats','flyBest','flyPlays','dotsStats','koomiStats','mancalaStats','reversiStats','hockeyStats','stackBest','gemsBest','wsBest','wsWins'];
 const G=(k,d)=>store.get(k,d);
 const xo=G('xoStats',{w:0,l:0,d:0,streak:0,best:0});
 const snake=G('snakeBest',0), mem=G('memBest',{moves:null,time:null});
@@ -51,7 +51,7 @@ const quiz=G('quizBest',{}), daily=G('daily',{days:{},streak:0,best:0,last:null}
 const words=G('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
 const sol=G('solStats',{wins:0,games:0,best:null}), dom=G('domStats',{w:0,l:0,mw:0,ml:0});
 const blk=G('blockBest',0), srt=G('sortStats',{wins:0,best:{}});
-const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0}), chs=G('chessStats',{w:0,l:0,d:0,hard:0}), dms=G('damaStats',{w:0,l:0,d:0,hard:0}), fly=G('flyBest',0), dts=G('dotsStats',{w:0,l:0,d:0,hard:0}), kms=G('koomiStats',{w:0,l:0,hard:0});
+const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0}), chs=G('chessStats',{w:0,l:0,d:0,hard:0}), dms=G('damaStats',{w:0,l:0,d:0,hard:0}), fly=G('flyBest',0), dts=G('dotsStats',{w:0,l:0,d:0,hard:0}), kms=G('koomiStats',{w:0,l:0,hard:0}), mnc=G('mancalaStats',{w:0,l:0,d:0,hard:0}), rvs=G('reversiStats',{w:0,l:0,d:0,hard:0}), hks=G('hockeyStats',{w:0,l:0,hard:0}), stk=G('stackBest',0), gms=G('gemsBest',0), wsb=G('wsBest',{}), wsw=G('wsWins',0);
 
 const t=s=>s==null?'-':fmt(s);
 const perfect=Object.entries(quiz).filter(([k,s])=>s===+k.split('|')[2]);
@@ -97,7 +97,13 @@ const BADGES=[
   ['👑','شيخ الضامة','اكسب الصعب في الضامة',dms.hard>=1],
   ['🐵','طيار محترف','عدّي 20 شجرة في زيكو الطاير',fly>=20],
   ['🔴','ملك المربعات','اكسب الصعب في المربعات',dts.hard>=1],
-  ['🃏','قفّال','اقفل 3 أدوار كومي',kms.w>=3]
+  ['🃏','قفّال','اقفل 3 أدوار كومي',kms.w>=3],
+  ['🫘','فرعون المنقلة','اكسب الصعب في المنقلة',mnc.hard>=1],
+  ['⚫','قلّاب','اكسب الصعب في ريفيرسي',rvs.hard>=1],
+  ['🏒','هدّاف','اكسب الصعب في هوكي الطاولة',hks.hard>=1],
+  ['🏗️','مهندس','ابني برج 30 دور',stk>=30],
+  ['💎','جواهرجي','اجمع 2000 نقطة في الجواهر',gms>=2000],
+  ['🔎','عين الصقر','لاقي كل الكلمات 5 مرات',wsw>=5]
 ];
 $('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
   `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
@@ -143,6 +149,12 @@ const CARDS=[
   ['🐵 زيكو الطاير','fly',[['أعلى نتيجة',fly||'-']]],
   ['🔴 المربعات','dots',[['مكسب / خسارة / تعادل',`${dts.w} / ${dts.l} / ${dts.d}`],['كسبت الصعب',dts.hard]]],
   ['🃏 كومي','koomi',[['كسبت / خسرت',`${kms.w} / ${kms.l}`]]],
+  ['🫘 المنقلة','mancala',[['مكسب / خسارة / تعادل',`${mnc.w} / ${mnc.l} / ${mnc.d}`],['كسبت الصعب',mnc.hard]]],
+  ['⚫ ريفيرسي','reversi',[['مكسب / خسارة / تعادل',`${rvs.w} / ${rvs.l} / ${rvs.d}`],['كسبت الصعب',rvs.hard]]],
+  ['🏒 هوكي الطاولة','hockey',[['مكسب / خسارة',`${hks.w} / ${hks.l}`],['كسبت الصعب',hks.hard]]],
+  ['🏗️ البرج','stack',[['أعلى برج',stk||'-']]],
+  ['💎 الجواهر','gems',[['أعلى نتيجة',gms||'-']]],
+  ['🔎 دوّر على الكلمة','wordsearch',[['مرات الحل',wsw],['أحسن وقت (صعب)',t(wsb.hard)]]],
   ['🟢 افتكر الألوان','simon',[['أعلى نتيجة',sim?sim+' جولة':'-']]],
   ['📅 تحدي النهارده','daily',[['أيام لعبتها',Object.keys(daily.days).length],['أطول سلسلة أيام',daily.best]]]
 ];

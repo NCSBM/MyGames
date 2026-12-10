@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>هوكي الطاولة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="hockey.html">
+<link rel="alternate" hreflang="en" href="en/hockey.html">
+<meta name="description" content="العب هوكي الطاولة أونلاين ضد الكمبيوتر: حرّك المضرب واخبط القرص في جون الخصم. أول واحد يجيب 7 أجوان يكسب. 3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏒 هوكي الطاولة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <canvas id="cv" width="360" height="560" style="display:block;width:min(360px,100%);margin:8px auto;border-radius:18px;touch-action:none;cursor:none"></canvas>
+  <button class="btn" onclick="newGame()">ماتش جديد</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>حرّك المضرب الأحمر بصباعك أو بالماوس في النص اللي تحت من الترابيزة.</li>
+      <li>اخبط القرص عشان تدخله في جون الكمبيوتر اللي فوق.</li>
+      <li>احمي جونك اللي تحت، والكمبيوتر بيحاول يجيب فيك جون.</li>
+      <li>أول واحد يجيب <b>7 أجوان</b> يكسب الماتش.</li>
+      <li>كل ما تخبط القرص وانت بتتحرك أسرع، الضربة بتبقى أقوى.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>هوكي الطاولة: إحساس صالة الألعاب</h2>
+    <p>هوكي الطاولة من أشهر ألعاب صالات الألعاب، وبتتلعب على ترابيزة فيها هوا بيخلي القرص يتزحلق بسرعة كبيرة. النسخة دي بتحاكي نفس الإحساس على الموبايل والكمبيوتر، وتقدر تلعبها ضد الكمبيوتر بـ3 مستويات.</p>
+    <h3>إزاي تكسب</h3>
+    <p><b>1.</b> متجريش ورا القرص في كل حتة. خليك قدام جونك وانتظر الفرصة.<br><b>2.</b> استخدم الحيطان: الضربة المايلة اللي بتخبط في الحيطة بتلخبط الخصم.<br><b>3.</b> الضربة القوية بتيجي من حركة سريعة في اتجاه القرص، مش من الوقوف.<br><b>4.</b> بعد ما تضرب، ارجع بسرعة تحمي جونك.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>اللعبة بتقوّي سرعة رد الفعل والتوافق بين العين والإيد.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const cv=$('cv'), x=cv.getContext('2d'), W=360, H=560, GW=120, PR=24, KR=15, WIN=7;
+const LV={easy:[3.2,.55,'سهل'],medium:[5.2,.8,'متوسط'],hard:[7.5,1,'صعب']};
+let lv='medium', me, cp, pk, sc, st, pause=0, last=0;
+let S=store.get('hockeyStats',{w:0,l:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | كسبت الصعب <b>${S.hard}</b> مرة`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[2]}</button>`).join(''); }
+function setLv(k){ lv=k; renderLv(); newGame(); }
+function serve(toMe){ pk={x:W/2,y:toMe?H/2+60:H/2-60,vx:0,vy:0}; pause=0.6; }
+function newGame(){ me={x:W/2,y:H-70,vx:0,vy:0,tx:W/2,ty:H-70}; cp={x:W/2,y:70,vx:0,vy:0}; sc=[0,0]; st='play'; hideShare(); say(''); msg('أول واحد يجيب 7 أجوان يكسب 🏒'); serve(true); }
+function pos(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]; }
+cv.addEventListener('pointermove',e=>{ const [a,b]=pos(e); me.tx=a; me.ty=b; });
+cv.addEventListener('pointerdown',e=>{ cv.setPointerCapture(e.pointerId); const [a,b]=pos(e); me.tx=a; me.ty=b; if(st==='over') newGame(); });
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hit(p,dt){ const dx=pk.x-p.x, dy=pk.y-p.y, d=Math.hypot(dx,dy); if(d>=PR+KR||d===0) return;
+  const nx=dx/d, ny=dy/d; pk.x=p.x+nx*(PR+KR); pk.y=p.y+ny*(PR+KR);
+  const rv=(pk.vx-p.vx)*nx+(pk.vy-p.vy)*ny; if(rv<0){ pk.vx-=1.9*rv*nx; pk.vy-=1.9*rv*ny; }
+  const sp=Math.hypot(pk.vx,pk.vy), mx=1100; if(sp>mx){ pk.vx*=mx/sp; pk.vy*=mx/sp; } sfx('click'); }
+function step(dt){
+  if(st!=='play') return;
+  // اللاعب
+  const nx=clamp(me.tx,PR,W-PR), ny=clamp(me.ty,H/2+PR,H-PR); me.vx=(nx-me.x)/dt; me.vy=(ny-me.y)/dt; me.x=nx; me.y=ny;
+  // الكمبيوتر
+  const [spd,skill]=LV[lv]; let tx=W/2, ty=60, fast=1;
+  if(pk.y<H/2){
+    if(pk.y<cp.y+6){ tx=pk.x+(pk.x<W/2?45:-45); ty=Math.max(PR,pk.y-35); }
+    else { const gx=W/2+(Math.random()-.5)*(1-skill)*160, gy=H+40; let dx=gx-pk.x, dy=gy-pk.y; const d=Math.hypot(dx,dy); dx/=d; dy/=d;
+      tx=pk.x-dx*(PR+KR-6); ty=pk.y-dy*(PR+KR-6); }
+  } else { let px=pk.x; if(pk.vy<0){ const t=(pk.y-70)/-pk.vy; px=pk.x+pk.vx*t; while(px<0||px>W) px=px<0?-px:2*W-px; } tx=W/2+(px-W/2)*(.4+.5*skill); ty=55; fast=.7; }
+  const dx=tx-cp.x, dy=ty-cp.y, dd=Math.hypot(dx,dy), mv=Math.min(dd,spd*60*dt*fast);
+  const ox=cp.x, oy=cp.y; if(dd>0){ cp.x+=dx/dd*mv; cp.y+=dy/dd*mv; } cp.x=clamp(cp.x,PR,W-PR); cp.y=clamp(cp.y,PR,H/2-PR); cp.vx=(cp.x-ox)/dt; cp.vy=(cp.y-oy)/dt;
+  if(pause>0){ pause-=dt; return; }
+  // القرص
+  pk.x+=pk.vx*dt; pk.y+=pk.vy*dt; const f=Math.pow(.6,dt); pk.vx*=f; pk.vy*=f;
+  if(pk.x<KR){ pk.x=KR; pk.vx=Math.abs(pk.vx); } if(pk.x>W-KR){ pk.x=W-KR; pk.vx=-Math.abs(pk.vx); }
+  const inGoal=Math.abs(pk.x-W/2)<GW/2;
+  if(pk.y<KR&&!inGoal){ pk.y=KR; pk.vy=Math.abs(pk.vy); } if(pk.y>H-KR&&!inGoal){ pk.y=H-KR; pk.vy=-Math.abs(pk.vy); }
+  if(pk.y<-KR){ goal(0); return; } if(pk.y>H+KR){ goal(1); return; }
+  hit(me,dt); hit(cp,dt);
+}
+function goal(who){ sc[who]++; sfx(who===0?'ok':'bad');
+  if(sc[who]>=WIN){ st='over';
+    if(who===0){ S.w++; if(lv==='hard') S.hard++; msg(`🏆 كسبت الماتش ${sc[0]}-${sc[1]}!`); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في هوكي الطاولة ${sc[0]}-${sc[1]} (${LV[lv][2]}) 🏒 تقدر تعملها؟`); }
+    else { S.l++; msg(`😅 الكمبيوتر كسب ${sc[1]}-${sc[0]}`); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في هوكي الطاولة ${sc[1]}-${sc[0]}... تقدر تكسبه انت؟ 🏒`); }
+    store.set('hockeyStats',S); showStats(); return; }
+  msg(who===0?`⚽ جوون! ${sc[0]}-${sc[1]}`:`😬 الكمبيوتر جاب جون ${sc[0]}-${sc[1]}`); serve(who===1); }
+function circle(cx,cy,r,c1,c2){ const g=x.createRadialGradient(cx-r/3,cy-r/3,2,cx,cy,r); g.addColorStop(0,c1); g.addColorStop(1,c2); x.fillStyle=g; x.beginPath(); x.arc(cx,cy,r,0,7); x.fill(); }
+function render(){
+  x.fillStyle='#e0f2fe'; x.fillRect(0,0,W,H); x.strokeStyle='#93c5fd'; x.lineWidth=3;
+  x.beginPath(); x.moveTo(0,H/2); x.lineTo(W,H/2); x.stroke(); x.beginPath(); x.arc(W/2,H/2,50,0,7); x.stroke();
+  x.beginPath(); x.arc(W/2,0,70,0,Math.PI); x.stroke(); x.beginPath(); x.arc(W/2,H,70,Math.PI,0); x.stroke();
+  x.fillStyle='#1e293b'; x.fillRect(W/2-GW/2,0,GW,6); x.fillRect(W/2-GW/2,H-6,GW,6);
+  x.font='bold 42px sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='rgba(30,58,138,.18)'; x.fillText(sc[1],W/2,H/2-60); x.fillText(sc[0],W/2,H/2+60);
+  circle(pk.x,pk.y,KR,'#475569','#0f172a');
+  circle(cp.x,cp.y,PR,'#93c5fd','#1d4ed8'); circle(cp.x,cp.y,PR*.45,'#bfdbfe','#2563eb');
+  circle(me.x,me.y,PR,'#fca5a5','#dc2626'); circle(me.x,me.y,PR*.45,'#fecaca','#ef4444');
+  if(st==='over'){ x.fillStyle='rgba(15,23,42,.6)'; x.fillRect(30,220,300,120); x.fillStyle='#fff'; x.font='bold 26px sans-serif'; x.fillText(sc[0]>sc[1]?LG('🏆 كسبت!','🏆 You won!'):LG('😅 خسرت','😅 You lost'),W/2,262); x.font='18px sans-serif'; x.fillText(LG('دوس عشان ماتش جديد','Tap for a new match'),W/2,302); }
+}
+function loop(t){ const dt=Math.min(.033,(t-last)/1000||.016); last=t; for(let i=0;i<2;i++) step(dt/2); render(); requestAnimationFrame(loop); }
+showStats(); renderLv(); newGame(); requestAnimationFrame(loop);
+welcome(S.hard,`كسبت الصعب ${S.hard} مرة`,'جاهز للماتش؟ احمي جونك وصوّب 🏒');
+
+</script>
+</body>
+</html>

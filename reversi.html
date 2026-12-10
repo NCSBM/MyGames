@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ريفيرسي | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="reversi.html">
+<link rel="alternate" hreflang="en" href="en/reversi.html">
+<meta name="description" content="العب ريفيرسي (قلب الحجارة) أونلاين ضد الكمبيوتر: احبس حجارة الخصم واقلبها لونك. 3 مستويات من السهل للصعب.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚫ ريفيرسي</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="capt" id="score"></div>
+  <div class="rv" id="board"></div>
+  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>انت بالأسود ⚫ وبتبدأ الأول، والكمبيوتر بالأبيض ⚪.</li>
+      <li>حط حجرك في مكان يحبس حجارة الخصم بينه وبين حجر تاني من بتاعك، في خط مستقيم أو مايل.</li>
+      <li>كل حجارة الخصم المحبوسة <b>بتتقلب</b> لونك. الأماكن اللي تقدر تلعب فيها عليها نقطة.</li>
+      <li>لو مفيش ولا مكان تقدر تلعب فيه، دورك بيعدّي للخصم.</li>
+      <li>لما اللوحة تتملي أو محدش يقدر يلعب، اللي حجارته أكتر يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ريفيرسي: لعبة القلب في آخر لحظة</h2>
+    <p>ريفيرسي لعبة استراتيجية اتخترعت في إنجلترا في القرن التسعتاشر، وبتتلعب على لوحة 8 في 8 بحجارة وش أبيض ووش أسود. قواعدها تتشرح في دقيقة، لكن إتقانها ممكن ياخد عمر، لأن الحال بيتقلب فيها في آخر لحظة.</p>
+    <h3>أسرار الكسب</h3>
+    <p><b>1.</b> <b>الأركان</b> أهم أماكن في اللوحة، لأن الحجر اللي في الركن عمره ما يتقلب.<br><b>2.</b> ابعد عن الخانات اللي جنب الأركان على طول، لأنها بتفتح الركن للخصم.<br><b>3.</b> مش لازم تقلب حجارة كتير في الأول. أوقات أقل عدد حجارة في النص أحسن، عشان الخصم ميلاقيش حركات كويسة.<br><b>4.</b> الحواف قوية بس اتأكد إن الخصم مش هيعرف يقلبها.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>ريفيرسي بتعلّم التفكير بعيد المدى، وإن المكسب السريع مش دايماً هو الأحسن.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const LV={easy:[1,'سهل'],medium:[3,'متوسط'],hard:[5,'صعب']};
+const W=[100,-20,10,5,5,10,-20,100,-20,-50,-2,-2,-2,-2,-50,-20,10,-2,1,1,1,1,-2,10,5,-2,1,0,0,1,-2,5,5,-2,1,0,0,1,-2,5,10,-2,1,1,1,1,-2,10,-20,-50,-2,-2,-2,-2,-50,-20,100,-20,10,5,5,10,-20,100];
+const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+let lv='medium', b, turn, over, busy, last=-1;
+let S=store.get('reversiStats',{w:0,l:0,d:0,hard:0});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | تعادل <b>${S.d}</b> | كسبت الصعب <b>${S.hard}</b> مرة`; }
+function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[1]}</button>`).join(''); }
+function setLv(k){ if(busy) return; lv=k; renderLv(); newGame(); }
+function newGame(){ b=Array(64).fill(0); b[27]=b[36]=2; b[28]=b[35]=1; turn=1; over=false; busy=false; last=-1; hideShare(); say(''); msg('دورك ⚫'); draw(); }
+function flips(a,i,p){ if(a[i]) return []; const r=i>>3,c=i&7, out=[];
+  for(const [dr,dc] of D8){ let rr=r+dr,cc=c+dc; const t=[]; while(rr>=0&&rr<8&&cc>=0&&cc<8&&a[rr*8+cc]===3-p){ t.push(rr*8+cc); rr+=dr; cc+=dc; }
+    if(t.length&&rr>=0&&rr<8&&cc>=0&&cc<8&&a[rr*8+cc]===p) out.push(...t); } return out; }
+function moves(a,p){ const m=[]; for(let i=0;i<64;i++) if(!a[i]&&flips(a,i,p).length) m.push(i); return m; }
+function apply(a,i,p){ const n=a.slice(); n[i]=p; for(const f of flips(a,i,p)) n[f]=p; return n; }
+const count=(a,p)=>a.filter(x=>x===p).length;
+function evalB(a){ let s=0; for(let i=0;i<64;i++) if(a[i]) s+=(a[i]===2?1:-1)*W[i]; s+=(moves(a,2).length-moves(a,1).length)*4; return s; }
+function mm(a,p,d,al,be){ const ms=moves(a,p);
+  if(!ms.length){ if(!moves(a,3-p).length){ const df=count(a,2)-count(a,1); return df*1000; } return d?mm(a,3-p,d-1,al,be):evalB(a); }
+  if(!d) return evalB(a);
+  ms.sort((x,y)=>W[y]-W[x]);
+  if(p===2){ let v=-1e9; for(const i of ms){ v=Math.max(v,mm(apply(a,i,2),1,d-1,al,be)); al=Math.max(al,v); if(al>=be) break; } return v; }
+  let v=1e9; for(const i of ms){ v=Math.min(v,mm(apply(a,i,1),2,d-1,al,be)); be=Math.min(be,v); if(al>=be) break; } return v; }
+function cpuPick(){ const ms=moves(b,2); let bi=ms[0],bv=-1e9; const d=LV[lv][0];
+  for(const i of ms){ const v=mm(apply(b,i,2),1,d-1,-1e9,1e9)+(lv==='easy'?Math.random()*80:0); if(v>bv){ bv=v; bi=i; } } return bi; }
+function draw(){ const el=$('board'); const can=new Set(!over&&!busy&&turn===1?moves(b,1):[]); let h='';
+  for(let i=0;i<64;i++) h+=`<div class="sq${can.has(i)?' can':''}${i===last?' last':''}" onclick="tap(${i})">${b[i]?`<div class="dk ${b[i]===1?'b':'w'}"></div>`:''}</div>`;
+  el.innerHTML=h; $('score').innerHTML=`⚫ انت ${count(b,1)} &nbsp;—&nbsp; ${count(b,2)} الكمبيوتر ⚪`; }
+function tap(i){ if(over||busy||turn!==1) return; if(!flips(b,i,1).length){ sfx('bad'); return; } b=apply(b,i,1); last=i; sfx('click'); draw(); next(2); }
+function next(p){ if(moves(b,p).length){ turn=p; if(p===2) cpu(); else { msg('دورك ⚫'); draw(); } return; }
+  if(moves(b,3-p).length){ msg(p===1?'مفيش مكان تلعب فيه... دورك عدّى 😬':'الكمبيوتر ملوش حركة، العب تاني ⚫'); turn=3-p; if(turn===2) cpu(); else draw(); return; }
+  end(); }
+function cpu(){ busy=true; if(turn===2&&!$('msg').textContent.includes('عدّى')) msg('الكمبيوتر بيفكر... 🤔'); draw();
+  setTimeout(()=>{ const i=cpuPick(); b=apply(b,i,2); last=i; busy=false; sfx('click'); draw(); next(1); },500); }
+function end(){ over=true; busy=false; draw(); const me=count(b,1), cp=count(b,2);
+  if(me>cp){ S.w++; if(lv==='hard') S.hard++; msg(`🏆 كسبت ${me} لـ ${cp}!`); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في ريفيرسي ${me}-${cp} (${LV[lv][1]}) ⚫ تقدر تعملها؟`); }
+  else if(cp>me){ S.l++; msg(`😅 الكمبيوتر كسب ${cp} لـ ${me}`); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في ريفيرسي ${cp}-${me}... تقدر تكسبه انت؟ ⚪`); }
+  else { S.d++; msg('🤝 تعادل'); say(pick(MSG.draw)); gameOver('draw','اتعادلت مع الكمبيوتر في ريفيرسي 🤝 تقدر تكسبه؟'); }
+  store.set('reversiStats',S); showStats(); }
+showStats(); renderLv(); newGame();
+welcome(S.hard,`كسبت الصعب ${S.hard} مرة`,'ريفيرسي: كل حجر ممكن يتقلب في أي لحظة 😏 خلي بالك من الأركان');
+
+</script>
+</body>
+</html>

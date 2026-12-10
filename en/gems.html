@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gems | Games World</title>
+<link rel="alternate" hreflang="ar" href="../gems.html">
+<link rel="alternate" hreflang="en" href="gems.html">
+<meta name="description" content="Gems online: swap gems to match 3 or more of the same kind, and make chains and big clears in 25 moves.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💎 Gems</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="gm" id="board"></div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Swap any two neighboring gems (tap one then its neighbor, or swipe).</li>
+      <li>A swap must make <b>3 or more gems of the same kind</b> in a row, vertically or horizontally, or it’s undone.</li>
+      <li>Matched gems disappear and new ones fall from the top; chains earn multiplied points.</li>
+      <li>4 in a row clears the whole line 💥, and 5 clears every gem of that kind 🌈.</li>
+      <li>You have <b>25 moves</b>; score as many points as you can.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Gems: a match-3 game</h2>
+    <p>Match-3 games are among the most popular mobile games in the world. The idea is simple: swap, match and watch the screen fill with color. This version has colorful gems and 25 moves, and the goal is to beat your record every time.</p>
+    <h3>How to score more</h3>
+    <p><b>1.</b> Start at the bottom: matches in lower rows make the gems above fall and can trigger chains on their own.<br><b>2.</b> Look for 4 and 5 matches; they score big and clear large areas.<br><b>3.</b> Don’t rush: moves are limited, so scan the whole board before swapping.</p>
+    <h3>Why it’s good for you</h3>
+    <p>The game trains quick observation, pattern recognition and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const N=8, T=['💎','❤️','⭐','🍀','🔶','🟣'], MOVES=25;
+let g, sel=-1, score, moves, busy, over, best=store.get('gemsBest',0);
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=`Score <b>${score||0}</b> | Moves left <b>${moves??MOVES}</b> | Best score <b>${best}</b>`; }
+const rnd=()=>Math.floor(Math.random()*T.length);
+function fill(){ g=[]; for(let i=0;i<N*N;i++){ let t; do{ t=rnd(); }while((i%N>=2&&g[i-1]===t&&g[i-2]===t)||(i>=2*N&&g[i-N]===t&&g[i-2*N]===t)); g.push(t); } if(!hasMove()) fill(); }
+function runs(a){ const out=[]; // [cells, length]
+  for(let r=0;r<N;r++){ let s=0; for(let c=1;c<=N;c++){ if(c<N&&a[r*N+c]===a[r*N+s]&&a[r*N+c]>=0) continue; if(c-s>=3&&a[r*N+s]>=0) out.push(Array.from({length:c-s},(_,k)=>r*N+s+k)); s=c; } }
+  for(let c=0;c<N;c++){ let s=0; for(let r=1;r<=N;r++){ if(r<N&&a[r*N+c]===a[s*N+c]&&a[r*N+c]>=0) continue; if(r-s>=3&&a[s*N+c]>=0) out.push(Array.from({length:r-s},(_,k)=>(s+k)*N+c)); s=r; } }
+  return out; }
+function swap(a,i,j){ [a[i],a[j]]=[a[j],a[i]]; }
+function hasMove(){ for(let i=0;i<N*N;i++) for(const j of [i+1,i+N]){ if(j>=N*N||(j===i+1&&i%N===N-1)) continue; const a=g.slice(); swap(a,i,j); if(runs(a).length) return true; } return false; }
+const adj=(i,j)=>(Math.abs(i-j)===1&&Math.floor(i/N)===Math.floor(j/N))||Math.abs(i-j)===N;
+function newGame(){ score=0; moves=MOVES; sel=-1; busy=false; over=false; fill(); hideShare(); say(''); msg('Swap two gems to match 3 💎'); draw(); showStats(); }
+function draw(pop){ const el=$('board'); el.innerHTML=g.map((t,i)=>`<div class="g${i===sel?' sel':''}${pop&&pop.has(i)?' pop':''}" data-i="${i}">${t>=0?T[t]:''}</div>`).join(''); }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function tryMove(i,j){ if(busy||over) return; busy=true; swap(g,i,j); sel=-1; draw();
+  if(!runs(g).length){ await sleep(180); swap(g,i,j); draw(); sfx('bad'); busy=false; return; }
+  moves--; let chain=0;
+  while(true){ const rs=runs(g); if(!rs.length) break; chain++; const kill=new Set();
+    for(const r of rs){ r.forEach(k=>kill.add(k)); const t=g[r[0]];
+      if(r.length>=5){ g.forEach((v,k)=>{ if(v===t) kill.add(k); }); msg('🌈 Five! Cleared every '+T[t]); }
+      else if(r.length===4){ const row=r[1]-r[0]===1; const line=row?Math.floor(r[0]/N):r[0]%N; for(let k=0;k<N;k++) kill.add(row?line*N+k:k*N+line); msg('💥 Four! Cleared the '+(row?'row':'column')); } }
+    score+=kill.size*10*chain; kill.forEach(k=>g[k]=-1); sfx(chain>1?'win':'ok'); draw(); showStats(); await sleep(200);
+    const pop=new Set();
+    for(let c=0;c<N;c++){ let w=N-1; for(let r=N-1;r>=0;r--){ const v=g[r*N+c]; if(v>=0){ g[w*N+c]=v; if(w!==r) pop.add(w*N+c); w--; } } for(;w>=0;w--){ g[w*N+c]=rnd(); pop.add(w*N+c); } }
+    draw(pop); await sleep(230); if(chain>1) msg(`🔥 Chain x${chain}!`); }
+  if(!hasMove()){ msg('No moves... reshuffling the gems 🔀'); fill(); draw(); }
+  showStats(); busy=false; if(moves<=0) end(); }
+function end(){ over=true; const j=judge(score,store.get('gemsBest',null),true,'points'); if(j.rec&&score>0){ best=score; store.set('gemsBest',best); } showStats(); say(j.msg);
+  msg(`No moves left! Your score ${score}`); gameOver(score>=1500?'win':'lose',`I scored ${score} points in Gems 💎 Can you score more?`); }
+let sx=0, sy=0, si=-1;
+$('board').addEventListener('pointerdown',e=>{ const d=e.target.closest('.g'); if(!d) return; si=+d.dataset.i; sx=e.clientX; sy=e.clientY; });
+$('board').addEventListener('pointerup',e=>{ if(si<0) return; const dx=e.clientX-sx, dy=e.clientY-sy, i=si; si=-1;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>20){ const j=Math.abs(dx)>Math.abs(dy)?i+(dx>0?1:-1):i+(dy>0?N:-N); if(j>=0&&j<N*N&&adj(i,j)) tryMove(i,j); return; }
+  if(sel>=0&&adj(sel,i)){ tryMove(sel,i); return; } sel=sel===i?-1:i; sfx('click'); draw(); });
+newGame();
+welcome(best,`Your best score is ${best}`,'Let’s match some gems! Only 25 moves 💎');
+
+</script>
+</body>
+</html>

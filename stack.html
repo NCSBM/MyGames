@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>البرج | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="stack.html">
+<link rel="alternate" hreflang="en" href="en/stack.html">
+<meta name="description" content="لعبة البرج أونلاين: نزّل البلوكات فوق بعض في الوقت الصح وابني أعلى برج. لعبة توقيت بضغطة واحدة للموبايل والكمبيوتر.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- Google Analytics: حط الكود هنا -->
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏗️ البرج</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"><!-- كود الإعلان هنا --></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>البلوكة بتتحرك يمين وشمال فوق البرج. دوس على الشاشة أو اضغط <b>مسافة</b> عشان تنزّلها.</li>
+      <li>الحتة اللي طالعة برة البلوكة اللي تحتها بتتقص وتقع، فالبرج بيضيق.</li>
+      <li>لو نزّلتها فوق اللي تحتها بالظبط بتاخد <b>✨ نزلة مظبوطة</b>، ولو عملت كذا واحدة ورا بعض البلوكة بتكبر شوية.</li>
+      <li>كل بلوكة بنقطة، واللعبة بتخلص لما تنزّل بلوكة برة البرج خالص.</li>
+      <li>البلوكات بتسرع كل ما البرج يعلى.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>البرج: لعبة التوقيت</h2>
+    <p>البرج لعبة توقيت بسيطة بزرار واحد: كل اللي عليك إنك تختار اللحظة الصح. بس كل غلطة صغيرة بتقص من البلوكة، فالبرج بيضيق والصعوبة بتزيد لوحدها، وده اللي بيخليها لعبة "مرة كمان" مثالية.</p>
+    <h3>إزاي تبني برج عالي</h3>
+    <p><b>1.</b> بص على حرف البلوكة اللي تحت مش على نصها.<br><b>2.</b> متستعجلش: البلوكة بترجع تاني، استنى اللحظة الصح.<br><b>3.</b> النزلات المظبوطة ورا بعض بتكبّر البلوكة، فحاول تحافظ على السلسلة.<br><b>4.</b> لما السرعة تزيد، اعتمد على الإيقاع: عدّ في دماغك مع حركة البلوكة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>البرج بيدرّب التركيز والتوقيت الدقيق والصبر.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const cv=$('cv'), x=cv.getContext('2d'), W=360, H=540, BH=24;
+let tower, cur, st, score, combo, best=store.get('stackBest',0), cam=0, fall=[], last=0, flash=0;
+function showStats(){ $('stats').innerHTML=`الارتفاع <b>${score||0}</b> | أحسن برج <b>${best}</b>`; }
+const hue=i=>`hsl(${(i*9+190)%360} 75% 58%)`;
+function reset(){ tower=[{x:80,w:200}]; score=0; combo=0; cam=0; fall=[]; st='ready'; spawn(); hideShare(); $('msg').textContent='دوس عشان تبدأ 👆'; showStats(); }
+function spawn(){ const top=tower[tower.length-1]; cur={x:-top.w,w:top.w,dir:1,sp:150+Math.min(220,score*7)}; if(tower.length%2===0){ cur.x=W; cur.dir=-1; } }
+function drop(){
+  if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; $('msg').textContent=''; }
+  const top=tower[tower.length-1], l=Math.max(cur.x,top.x), r=Math.min(cur.x+cur.w,top.x+top.w), ov=r-l;
+  if(ov<=0){ fall.push({x:cur.x,w:cur.w,y:tower.length,vy:0,c:hue(tower.length)}); return die(); }
+  if(Math.abs(cur.x-top.x)<5){ combo++; flash=1; sfx('ok'); let w=top.w; if(combo>=3) w=Math.min(220,w+8); tower.push({x:top.x-(w-top.w)/2,w}); }
+  else { combo=0; sfx('click'); if(cur.x<top.x) fall.push({x:cur.x,w:top.x-cur.x,y:tower.length,vy:0,c:hue(tower.length)}); else fall.push({x:r,w:cur.x+cur.w-r,y:tower.length,vy:0,c:hue(tower.length)}); tower.push({x:l,w:ov}); }
+  score++; showStats(); spawn(); }
+function die(){ st='over'; sfx('bad'); const j=judge(score,store.get('stackBest',null),true,'دور'); if(j.rec&&score>0){ best=score; store.set('stackBest',best); } showStats(); say(j.msg);
+  $('msg').textContent=`البرج وقع عند ${score} — دوس عشان تبني من الأول`; gameOver(score>=20?'win':'lose',`بنيت برج ${score} دور في لعبة البرج 🏗️ تقدر تبني أعلى؟`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); drop(); });
+addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); drop(); } });
+function step(dt){ if(st==='play'){ cur.x+=cur.dir*cur.sp*dt; if(cur.x>W-cur.w*0.2&&cur.dir>0) cur.dir=-1; if(cur.x<-cur.w*0.8&&cur.dir<0) cur.dir=1; }
+  const tgt=Math.max(0,(tower.length-12)*BH); cam+=(tgt-cam)*Math.min(1,dt*5);
+  for(const f of fall){ f.vy+=900*dt; f.y-=f.vy*dt/BH; } fall=fall.filter(f=>f.y>-30); flash=Math.max(0,flash-dt*2); }
+const Y=i=>H-40-(i+1)*BH+cam;
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0f172a'); g.addColorStop(1,'#1e3a8a'); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.fillStyle='#334155'; x.fillRect(0,H-40+cam,W,40);
+  tower.forEach((t,i)=>{ const y=Y(i); if(y>H||y<-BH) return; x.fillStyle=hue(i); x.fillRect(t.x,y,t.w,BH-2); x.fillStyle='rgba(255,255,255,.18)'; x.fillRect(t.x,y,t.w,5); });
+  fall.forEach(f=>{ x.fillStyle=f.c; x.globalAlpha=.8; x.fillRect(f.x,Y(f.y),f.w,BH-2); x.globalAlpha=1; });
+  if(st!=='over'){ const y=Y(tower.length); x.fillStyle=hue(tower.length); x.fillRect(cur.x,y,cur.w,BH-2); x.fillStyle='rgba(255,255,255,.25)'; x.fillRect(cur.x,y,cur.w,5); }
+  x.textAlign='center'; x.fillStyle='#fff'; x.font='bold 46px sans-serif'; x.fillText(score,W/2,70);
+  if(flash>0){ x.globalAlpha=flash; x.font='bold 22px sans-serif'; x.fillStyle='#fde047'; x.fillText(LG('✨ مظبوطة!','✨ Perfect!')+(combo>1?' x'+combo:''),W/2,110); x.globalAlpha=1; }
+  if(st==='ready'){ x.font='bold 20px sans-serif'; x.fillStyle='#fff'; x.fillText(LG('دوس عشان تنزّل البلوكة 👆','Tap to drop the block 👆'),W/2,200); }
+  if(st==='over'){ x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(30,190,300,110); x.fillStyle='#fff'; x.font='bold 24px sans-serif'; x.fillText(LG(`البرج: ${score} دور`,`Tower: ${score} floors`),W/2,232); x.font='17px sans-serif'; x.fillText(LG('دوس عشان تعيد','Tap to retry'),W/2,270); } }
+function loop(t){ const dt=Math.min(.033,(t-last)/1000||.016); last=t; step(dt); render(); requestAnimationFrame(loop); }
+reset(); requestAnimationFrame(loop);
+welcome(best,`أعلى برج ليك ${best} دور`,'يلا نبني أعلى برج! التوقيت هو كل حاجة 🏗️');
+
+</script>
+</body>
+</html>
