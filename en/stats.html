@@ -41,7 +41,7 @@
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
-const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN','chessStats','damaStats','flyBest','flyPlays','dotsStats','koomiStats','mancalaStats','reversiStats','hockeyStats','stackBest','gemsBest','wsBest','wsWins'];
+const KEYS=['xoStats','snakeBest','memBest','best2048','max2048','msStats','sdkBest','bestGuess','rpsStats','bestMole','bestReaction','reactLast','quizBest','daily','wordsStats','wordsLast','sound','solStats','domStats','blockBest','sortStats','fawazeer','c4Stats','mathBest','stroopBest','ladderStats','wlProg','typeBest','breakBest','bubbleBest','tilesBest','tilesLv','parkProg','bgStats','mazeBest','mazeLv','simonBest','lcStats','lcN','chessStats','damaStats','flyBest','flyPlays','dotsStats','koomiStats','mancalaStats','reversiStats','hockeyStats','stackBest','gemsBest','wsBest','wsWins','ludoStats','ludoN','basraStats','shayebStats','seegaStats','shipsStats','slideBest','slideN','pipesStats','pipesN','lightsStats','lightsLv','codeStats','penStats'];
 const G=(k,d)=>store.get(k,d);
 const xo=G('xoStats',{w:0,l:0,d:0,streak:0,best:0});
 const snake=G('snakeBest',0), mem=G('memBest',{moves:null,time:null});
@@ -53,7 +53,7 @@ const quiz=G('quizBest',{}), daily=G('daily',{days:{},streak:0,best:0,last:null}
 const words=G('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
 const sol=G('solStats',{wins:0,games:0,best:null}), dom=G('domStats',{w:0,l:0,mw:0,ml:0});
 const blk=G('blockBest',0), srt=G('sortStats',{wins:0,best:{}});
-const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0}), chs=G('chessStats',{w:0,l:0,d:0,hard:0}), dms=G('damaStats',{w:0,l:0,d:0,hard:0}), fly=G('flyBest',0), dts=G('dotsStats',{w:0,l:0,d:0,hard:0}), kms=G('koomiStats',{w:0,l:0,hard:0}), mnc=G('mancalaStats',{w:0,l:0,d:0,hard:0}), rvs=G('reversiStats',{w:0,l:0,d:0,hard:0}), hks=G('hockeyStats',{w:0,l:0,hard:0}), stk=G('stackBest',0), gms=G('gemsBest',0), wsb=G('wsBest',{}), wsw=G('wsWins',0);
+const c4=G('c4Stats',{w:0,l:0,d:0,hard:0}), mth=G('mathBest',{}), stp=G('stroopBest',0), lad=G('ladderStats',{w:0,l:0}), wl=G('wlProg',{done:0}), typ=G('typeBest',0), brk=G('breakBest',0), bub=G('bubbleBest',0), til=G('tilesBest',{}), prk=G('parkProg',{done:0}), bgs=G('bgStats',{w:0,l:0}), mz=G('mazeBest',{}), sim=G('simonBest',0), lcs=G('lcStats',{w:0,l:0}), chs=G('chessStats',{w:0,l:0,d:0,hard:0}), dms=G('damaStats',{w:0,l:0,d:0,hard:0}), fly=G('flyBest',0), dts=G('dotsStats',{w:0,l:0,d:0,hard:0}), kms=G('koomiStats',{w:0,l:0,hard:0}), mnc=G('mancalaStats',{w:0,l:0,d:0,hard:0}), rvs=G('reversiStats',{w:0,l:0,d:0,hard:0}), hks=G('hockeyStats',{w:0,l:0,hard:0}), stk=G('stackBest',0), gms=G('gemsBest',0), wsb=G('wsBest',{}), wsw=G('wsWins',0), ldo=G('ludoStats',{w:0,l:0}), bsr=G('basraStats',{w:0,l:0,basra:0}), shy=G('shayebStats',{w:0,l:0}), sga=G('seegaStats',{w:0,l:0,d:0}), shp=G('shipsStats',{w:0,l:0,best:0}), sld=G('slideBest',{}), pps=G('pipesStats',{wins:0,best:{}}), lts=G('lightsStats',{wins:0,best:{}}), cds=G('codeStats',{w:0,l:0,best:0}), pen=G('penStats',{w:0,l:0,goals:0});
 
 const t=s=>s==null?'-':fmt(s);
 const perfect=Object.entries(quiz).filter(([k,s])=>s===+k.split('|')[2]);
@@ -105,7 +105,17 @@ const BADGES=[
   ['🏒','Top Scorer','Beat Hard level at Air Hockey',hks.hard>=1],
   ['🏗️','Engineer','Build a 30-floor tower',stk>=30],
   ['💎','Jeweler','Score 2000 points in Gems',gms>=2000],
-  ['🔎','Eagle Eye','Find all the words 5 times',wsw>=5]
+  ['🔎','Eagle Eye','Find all the words 5 times',wsw>=5],
+  ['🎲','Ludo King','Win Ludo 3 times',ldo.w>=3],
+  ['🧹','Sweeper','Score 10 Basras',bsr.basra>=10],
+  ['👴','Not the King','Escape the King 5 times',shy.w>=5],
+  ['🪨','True Southerner','Win Seega 3 times',sga.w>=3],
+  ['🚢','Admiral','Sink the computer’s fleet 3 times',shp.w>=3],
+  ['🔢','Slider','Solve Sliding Numbers 4×4',!!sld[4]],
+  ['💧','Master Plumber','Connect the pipes 7×7',pps.best&&pps.best[7]!==undefined],
+  ['💡','Power Saver','Solve Lights Off 10 times',lts.wins>=10],
+  ['🔐','Detective','Crack the code in 5 tries or fewer',cds.best>0&&cds.best<=5],
+  ['⚽','Spot-Kick Ace','Score 25 penalty goals',pen.goals>=25]
 ];
 $('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
   `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
@@ -156,6 +166,16 @@ const CARDS=[
   ['🏒 Air Hockey','hockey',[['Wins / losses',`${hks.w} / ${hks.l}`],['Hard wins',hks.hard]]],
   ['🏗️ Stack Tower','stack',[['Tallest tower',stk||'-']]],
   ['💎 Gems','gems',[['High score',gms||'-']]],
+  ['🎲 Ludo','ludo',[['Wins / losses',`${ldo.w} / ${ldo.l}`]]],
+  ['🂡 Basra','basra',[['Matches won / lost',`${bsr.w} / ${bsr.l}`],['Basras',bsr.basra]]],
+  ['👴 Old King','shayeb',[['Escaped / stuck',`${shy.w} / ${shy.l}`]]],
+  ['🪨 Seega','seega',[['Wins / losses / draws',`${sga.w} / ${sga.l} / ${sga.d}`]]],
+  ['🚢 Sea Battle','ships',[['Wins / losses',`${shp.w} / ${shp.l}`],['Fewest shots',shp.best||'-']]],
+  ['🔢 Sliding Numbers','slide',[['3×3',sld[3]?sld[3].m+' moves':'-'],['4×4',sld[4]?sld[4].m+' moves':'-'],['5×5',sld[5]?sld[5].m+' moves':'-']]],
+  ['💧 Connect the Pipes','pipes',[['Times solved',pps.wins],['Fewest turns 7×7',pps.best&&pps.best[7]!==undefined?pps.best[7]:'-']]],
+  ['💡 Lights Off','lights',[['Times solved',lts.wins]]],
+  ['🔐 Code Breaker','code',[['Won / Lost',`${cds.w} / ${cds.l}`],['Fewest moves',cds.best||'-']]],
+  ['⚽ Penalty Shootout','penalty',[['Matches won / lost',`${pen.w} / ${pen.l}`],['Goals',pen.goals]]],
   ['🔎 Word Search','wordsearch',[['Times solved',wsw],['Best time (hard)',t(wsb.hard)]]],
   ['🟢 Color Memory','simon',[['High score',sim?sim+' rounds':'-']]],
   ['📅 Arabic Daily Challenge','daily',[['Days played',Object.keys(daily.days).length],['Longest day streak',daily.best]]]

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seega Online: a Traditional Egyptian Game | Games World</title>
+<link rel="alternate" hreflang="ar" href="../seega.html">
+<link rel="alternate" hreflang="en" href="seega.html">
+<meta name="description" content="Play Seega online for free: the traditional Egyptian game on a 5×5 board against the computer. Place your stones, then trap and capture your rival’s stones.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪨 Seega</h1>
+  <div class="stats" id="stats"></div>
+  <div class="escore" id="score"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="sg" id="board"></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn alt" id="endTurn" style="display:none" onclick="endChain()">✋ End turn</button><button class="btn" onclick="newGame()">New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The board is 5×5and each player has 12 stones. You are <b>white</b> and the computer is <b>black</b>.</li>
+      <li><b>Placing:</b> each player places two stones per turn on any empty square except <b>the center</b>, until the board is full.</li>
+      <li><b>Moving:</b> tap one of your stones, then an empty square next to it (up, down, left or right).</li>
+      <li><b>Capturing:</b> if your move traps a rival stone between the moved stone and another of yours in a straight line, you capture it. The stone in the center can’t be captured.</li>
+      <li>After a capture you may keep moving the same stone if it can capture again, or tap "End turn".</li>
+      <li>If a player can’t move, the opponent plays again. Capture all rival stones to win; after 40 moves without a capture, whoever has more stones wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Seega: a game from Upper Egypt’s heritage</h2>
+    <p>Seega is a very old Egyptian game played in villages on the ground: people drew squares in the sand and used pebbles or date pits as stones. It is still played today in Upper Egypt and Sudan, and needs planning and patience like chess, with simpler rules.</p>
+    <h3>Tricks to win</h3>
+    <p><b>1.</b> When placing, keep your stones in groups so they protect each other.<br><b>2.</b> Stones on corners and edges are harder to trap.<br><b>3.</b> Before moving, check the square you leave: it may open a capture for your rival.<br><b>4.</b> Try to leave your rival with no moves so you get extra turns.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Seega builds strategic thinking and planning ahead, and connects us with folk heritage.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+
+const N=5, C=12, DIRS=[[0,1],[0,-1],[1,0],[-1,0]];
+let B, phase, turn, placed, pend, sel, chain, quiet, over=true, busy=false, last=-1;
+let S=store.get('seegaStats',{w:0,l:0,d:0});
+const msg=t=>$('msg').textContent=t;
+const cnt=(b,p)=>b.filter(x=>x===p).length;
+function showStats(){ $('stats').innerHTML=`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b>`; }
+function newGame(){ B=Array(25).fill(0); phase='place'; turn=1; placed=[0,0,0]; pend=0; sel=-1; chain=-1; quiet=0; over=false; busy=false; last=-1; hideShare(); msg('Place two stones on any empty square (not the center) 👇'); draw(); }
+window.newGame=newGame;
+function movesOf(b,p,only){ const m=[]; for(let i=0;i<25;i++){ if(b[i]!==p||(only>=0&&i!==only)) continue; const r=Math.floor(i/5), c=i%5;
+  for(const [dr,dc] of DIRS){ const nr=r+dr, nc=c+dc; if(nr<0||nr>4||nc<0||nc>4) continue; const j=nr*5+nc; if(!b[j]) m.push([i,j]); } } return m; }
+function caps(b,j,p){ const out=[], r=Math.floor(j/5), c=j%5, o=3-p;
+  for(const [dr,dc] of DIRS){ const r1=r+dr,c1=c+dc,r2=r+2*dr,c2=c+2*dc; if(r2<0||r2>4||c2<0||c2>4) continue;
+    const k=r1*5+c1, k2=r2*5+c2; if(b[k]===o&&b[k2]===p&&k!==12) out.push(k); } return out; }
+function apply(b,[i,j],p){ const nb=b.slice(); nb[j]=p; nb[i]=0; const cp=caps(nb,j,p); cp.forEach(k=>nb[k]=0); return [nb,cp.length]; }
+function draw(){
+  const tg=new Set(); if(phase==='move'&&turn===1&&sel>=0) movesOf(B,1,sel).forEach(([,j])=>tg.add(j));
+  $('board').innerHTML=B.map((v,i)=>`<div class="q${i===12?' ctr':''}${tg.has(i)?' tg':''}${i===last?' last':''}" onclick="tap(${i})">${v?`<span class="pc2 ${v===1?'w':'b'}${i===sel?' sel':''}"></span>`:''}</div>`).join('');
+  $('score').innerHTML=`<span>⚪ You: <b>${cnt(B,1)}</b></span><span>⚫ Computer: <b>${cnt(B,2)}</b></span>${phase==='move'?`<span>Without capture: ${quiet}/40</span>`:''}`;
+  $('endTurn').style.display=chain>=0&&turn===1&&!over?'inline-block':'none';
+}
+window.tap=i=>{ if(over||busy||turn!==1) return;
+  if(phase==='place'){ if(B[i]||i===12) return; B[i]=1; placed[1]++; pend++; last=i; sfx('click'); draw();
+    if(pend===2||placed[1]===C){ pend=0; turn=2; afterPlace(); } return; }
+  if(B[i]===1&&(chain<0||i===chain)){ sel=i; sfx('click'); draw(); return; }
+  if(sel>=0&&!B[i]&&movesOf(B,1,sel).some(([,j])=>j===i)) doMove(1,[sel,i]); };
+function afterPlace(){ if(placed[1]===C&&placed[2]===C){ phase='move'; turn=2; msg('The board is full! The computer moves first...'); draw(); return setTimeout(cpu,700); }
+  if(turn===2){ busy=true; msg('The computer is placing...'); setTimeout(()=>{ for(let k=0;k<2&&placed[2]<C;k++){ const i=cpuPlace(); B[i]=2; placed[2]++; last=i; } busy=false; turn=1; sfx('click'); draw();
+    if(placed[1]===C&&placed[2]===C) return afterPlace(); msg('Your turn: place two stones 👇'); },600); } }
+function cpuPlace(){ const free=[]; for(let i=0;i<25;i++) if(!B[i]&&i!==12) free.push(i);
+  let best=free[0], bs=-1e9; for(const i of free){ const r=Math.floor(i/5), c=i%5; let s=Math.random();
+    if(r===0||r===4) s+=1; if(c===0||c===4) s+=1; DIRS.forEach(([dr,dc])=>{ const nr=r+dr,nc=c+dc; if(nr>=0&&nr<5&&nc>=0&&nc<5&&B[nr*5+nc]===2) s+=.8; });
+    if(s>bs){ bs=s; best=i; } } return best; }
+function doMove(p,mv){
+  const [nb,n]=apply(B,mv,p); B=nb; last=mv[1]; sel=-1; sfx(n?(p===1?'win':'bad'):'click');
+  if(n){ quiet=0; msg(p===1?`You captured ${n} stones! 💥`:`The computer captured ${n} of your stones 😱`); if(p===2) say(pick(['You got trapped, {n} 😂','the computer is sharp today 😏'])); } else quiet++;
+  draw(); if(finished()) return;
+  if(n&&movesOf(B,p,mv[1]).some(m=>apply(B,m,p)[1]>0)){ chain=mv[1]; if(p===1){ sel=chain; msg(msg_()+' You can capture again with the same stone or end your turn'); draw(); return; } else return setTimeout(()=>cpu(chain),700); }
+  chain=-1; pass(p);
+}
+const msg_=()=>$('msg').textContent;
+window.endChain=()=>{ if(turn!==1||chain<0) return; chain=-1; sel=-1; pass(1); };
+function pass(p){ const o=3-p;
+  if(movesOf(B,o,-1).length){ turn=o; } else if(movesOf(B,p,-1).length){ turn=p; msg((o===1?'You can’t move':'The computer can’t move')+'... the turn comes back'); }
+  else return endGame();
+  draw(); if(turn===2) setTimeout(cpu,650); else if(!/captured|can’t move/.test(msg_())) msg('Your turn: pick a stone and move it 👆'); }
+function finished(){ if(!cnt(B,1)||!cnt(B,2)||quiet>=40){ endGame(); return true; } return false; }
+function evalB(b){ return (cnt(b,2)-cnt(b,1))*10+(movesOf(b,2,-1).length-movesOf(b,1,-1).length)*.3; }
+function cpu(only){ if(over) return; busy=true;
+  const ms=movesOf(B,2,only>=0?only:-1); if(!ms.length){ busy=false; chain=-1; return pass(2); }
+  let best=ms[0], bs=-1e9;
+  for(const m of ms){ const [nb,n]=apply(B,m,2); let s=n*12;
+    let worst=0; for(const r of movesOf(nb,1,-1)){ const [,k]=apply(nb,r,1); if(k>worst) worst=k; }
+    s-=worst*11; s+=evalB(nb)*.1+Math.random()*.5; if(s>bs){ bs=s; best=m; } }
+  busy=false; doMove(2,best); }
+function endGame(){ over=true; chain=-1; const a=cnt(B,1), b=cnt(B,2); draw();
+  if(a>b){ S.w++; msg(`🏆 You won! ${a} stones to ${b}`); say(pick(MSG.win)); gameOver('win',`I beat the computer at Seega ${a}-${b} ⚪⚫ Can you do it?`); }
+  else if(b>a){ S.l++; msg(`😅 The computer won ${b} to ${a}`); say(pick(MSG.lose)); gameOver('lose',`The computer beat me at Seega ${b}-${a} ⚫ Can you beat it?`); }
+  else { S.d++; msg('🤝 Draws'); say(pick(MSG.draw)); gameOver('draw','I drew with the computer at Seega 🤝'); }
+  store.set('seegaStats',S); showStats(); }
+showStats(); newGame();
+welcome(S.w,`I won ${S.w} times`,'Seega, the game of our grandparents! Place your stones wisely 🪨');
+
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Old King Online: a Card Game | Games World</title>
+<link rel="alternate" hreflang="ar" href="../shayeb.html">
+<link rel="alternate" hreflang="en" href="shayeb.html">
+<meta name="description" content="Play Old King online for free: a light Egyptian card game against 3 computer players. Discard pairs, draw a card, and don’t get stuck with the King at the end.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>👴 Old King</h1>
+  <div class="stats" id="stats"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div id="opps"></div>
+  <div class="elbl" id="pickLbl"></div>
+  <div class="erow" id="pickRow"></div>
+  <div class="elbl">🫵 Your cards</div>
+  <div class="erow" id="hand"></div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You and 3 computer players. The deck has 3 Kings removed (K), so there is <b>only one King</b> that nobody wants 👴.</li>
+      <li>All cards are dealt, and everyone discards any pairs (same rank) right away.</li>
+      <li>On your turn, draw a face-down card from the next player. If it matches a card you hold, both are discarded.</li>
+      <li>Whoever runs out of cards is safe. And the<b>last player left holding the King loses</b> 😂</li>
+      <li>Careful: if you hold the King, the computer may draw it from you... and if you don’t, hope it never comes to you!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Old King: a game of luck and bluffing</h2>
+    <p>"El Shayeb" is a light Egyptian card game loved by young and old. It is a version of an old classic called "Old Maid" (Old Maid). There is little math, it is all luck and acting: whoever holds the King tries to keep a straight face, and the others try not to draw it.</p>
+    <h3>Tricks to win</h3>
+    <p><b>1.</b> In real life, if you hold the King, put it where it is easy to draw and don’t look nervous 😏.<br><b>2.</b> The fewer cards you hold, the better your chance to get out early.<br><b>3.</b> Count the discarded cards to guess where the King might be.</p>
+    <h3>Why it’s good for you</h3>
+    <p>An easy game for families and kids that teaches matching numbers and losing with good spirit.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+
+const SU=['♠','♥','♦','♣'], RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const PN=['You','🤖 Sam','🤖 Nadia','🤖 Hamada'];
+let H, turn, over=true, busy=false, outOrder=[];
+let S=store.get('shayebStats',{w:0,l:0});
+const msg=t=>$('msg').textContent=t;
+const cardH=(c,cls='',on='')=>`<span class="ec${c.s===1||c.s===2?' red':''}${c.r===13?' k':''} ${cls}" ${on}><span>${RK[c.r]}</span><span class="cs">${c.r===13?'👴':SU[c.s]}</span></span>`;
+function showStats(){ $('stats').innerHTML=`Safe <b>${S.w}</b> times | Stuck with the King <b>${S.l}</b> times`; }
+function dropPairs(h){ const by={}; h.forEach(c=>(by[c.r]=by[c.r]||[]).push(c)); const out=[]; for(const r in by){ const l=by[r]; if(l.length%2) out.push(l[l.length-1]); } return out; }
+const active=()=>[0,1,2,3].filter(i=>H[i].length);
+function nextActive(i){ for(let k=1;k<=4;k++){ const j=(i+k)%4; if(H[j].length) return j; } return -1; }
+function newGame(){
+  const d=[]; for(let s=0;s<4;s++) for(let r=1;r<=13;r++) if(r!==13||s===0) d.push({r,s}); shuffle(d);
+  H=[[],[],[],[]]; d.forEach((c,i)=>H[i%4].push(c)); H=H.map(h=>shuffle(dropPairs(h)));
+  outOrder=[]; over=false; busy=false; turn=0; hideShare(); checkOut(); msg('Pairs discarded 🃏 your turn to draw a card'); draw(); maybeCpu();
+}
+window.newGame=newGame;
+function sortH(h){ return h.slice().sort((a,b)=>a.r-b.r||a.s-b.s); }
+function draw(){
+  $('opps').innerHTML=[1,2,3].map(i=>`<div class="elbl">${PN[i]} ${H[i].length?`(${H[i].length} cards)`:'✅ out'}${turn===i&&!over?' ⏳':''}</div><div class="erow" style="min-height:0">${H[i].map(()=>'<span class="ec back small"></span>').join('')}</div>`).join('');
+  const from=nextActive(0), mine=turn===0&&!over&&!busy&&from>0;
+  $('pickLbl').textContent=mine?`👇 Draw a card from ${PN[from]}`:'';
+  $('pickRow').innerHTML=mine?H[from].map((_,k)=>`<span class="ec back play" onclick="drawFrom(${k})"></span>`).join(''):'';
+  $('hand').innerHTML=H[0].length?sortH(H[0]).map(c=>cardH(c)).join(''):'<span class="elbl">You are out of cards 🎉</span>';
+}
+window.drawFrom=k=>{ if(over||busy||turn!==0) return; take(0,k); };
+function take(p,k){
+  busy=true; const from=nextActive(p); if(from<0) return;
+  const c=H[from].splice(k,1)[0], twin=H[p].findIndex(x=>x.r===c.r);
+  let t;
+  if(twin>=0){ H[p].splice(twin,1); t=p===0?`You drew ${RK[c.r]} and found its pair 👌 discarded`:`${PN[p]} drew a card and made a pair`; sfx('ok'); }
+  else { H[p].push(c); shuffle(H[p]);
+    if(p===0) t=c.r===13?'Oh no! You drew the King 👴😱':`You drew ${RK[c.r]}... no pair`;
+    else t=`${PN[p]} drew a card from ${from===0?'You have':PN[from]}`; sfx(p===0&&c.r===13?'bad':'click');
+    if(p===0&&c.r===13) say(pick(['The King came to you, {n} 😂 hide it well','Yikes! 👴 someone needs to draw it fast']));
+    if(from===0&&c.r===13) say(pick(['Phew! The King left your hand 😅','You got rid of the King! 🎉 don’t let it come back'])); }
+  msg(t); checkOut(); draw();
+  setTimeout(()=>{ busy=false; if(endCheck()) return; turn=nextActive(turn); draw(); maybeCpu(); },p===0?500:800);
+}
+function checkOut(){ [0,1,2,3].forEach(i=>{ if(!H[i].length&&!outOrder.includes(i)){ outOrder.push(i); if(i===0) { msg('You’re out of cards! 🎉 you escaped the King'); } } }); }
+function endCheck(){
+  const a=active(); if(a.length>1) return false;
+  over=true; const loser=a[0]; draw();
+  if(loser===0){ S.l++; msg('👴 Stuck! The King stayed with you'); say(pick(MSG.lose)); gameOver('lose','I got stuck with the King at the end 👴😂 Can you escape it?'); }
+  else { S.w++; msg(`🎉 You’re safe! ${PN[loser]} got stuck with the King 👴`); say(pick(MSG.win)); gameOver('win',`I escaped the King and${PN[loser].replace('🤖 ','')} got stuck with the King 😂 try your luck`); }
+  store.set('shayebStats',S); showStats(); return true;
+}
+function maybeCpu(){ if(over) return; if(!H[turn].length){ turn=nextActive(turn); draw(); return maybeCpu(); } if(turn===0) return;
+  busy=true; draw(); setTimeout(()=>{ const from=nextActive(turn); take(turn,Math.floor(Math.random()*H[from].length)); },700); }
+showStats(); newGame();
+welcome(S.w,`Safe ${S.w} times`,'Old King! Don’t be the one left holding it 👴😂');
+
+</script>
+</body>
+</html>

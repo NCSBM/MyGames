@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sliding Numbers Puzzle Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../slide.html">
+<link rel="alternate" hreflang="en" href="slide.html">
+<meta name="description" content="Play the sliding numbers puzzle online for free: put the numbers in order by sliding them into the empty space. 3×3 and4×4 and5×5.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔢 Sliding Numbers</h1>
+  <div class="stats" id="stats"></div>
+  <div class="opts" id="sizes" style="justify-content:center;margin:6px 0"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="sl" id="board"></div>
+  <button class="btn" onclick="newGame()">New game</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The numbers are shuffled and there is one empty space.</li>
+      <li>Tap a number next to the empty space to slide it in. Tap a number in the same row or column to slide the whole line.</li>
+      <li>Order the numbers from 1 up, with the empty space at the bottom right.</li>
+      <li>A number in its correct place turns <b>green</b>. Try to finish in as few moves and as little time as possible.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>The sliding numbers puzzle</h2>
+    <p>The sliding puzzle (the 15 puzzle) was invented in the 19th century and became a worldwide craze. Boards here are shuffled with legal moves, so they are always solvable.</p>
+    <h3>Tricks to win</h3>
+    <p><b>1.</b> Solve the first row, then the second, and leave the last two rows for the end.<br><b>2.</b> Place the last two numbers of a row together: the last one first below its spot, then rotate them in.<br><b>3.</b> Don’t worry about messing up unsolved numbers, just keep the solved ones in place.</p>
+    <h3>Why it’s good for you</h3>
+    <p>It teaches step-by-step planning and breaking a big problem into small ones.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+
+let n=+store.get('slideN',4); if(![3,4,5].includes(n)) n=4;
+let B, empty, moves, t0, timer=null, over=true;
+let S=store.get('slideBest',{});
+const msg=t=>$('msg').textContent=t;
+function showStats(){ $('stats').innerHTML=[3,4,5].map(k=>`${k}×${k}: <b>${S[k]?S[k].m+' moves':'-'}</b>`).join(' | '); }
+function renderSizes(){ $('sizes').innerHTML=[3,4,5].map(k=>`<button class="opt${k===n?' sel':''}" onclick="setN(${k})">${k}×${k}</button>`).join(''); }
+window.setN=k=>{ n=k; store.set('slideN',k); renderSizes(); newGame(); };
+function nb(e){ const r=Math.floor(e/n), c=e%n, o=[]; if(r>0) o.push(e-n); if(r<n-1) o.push(e+n); if(c>0) o.push(e-1); if(c<n-1) o.push(e+1); return o; }
+function newGame(){ B=[...Array(n*n).keys()].map(i=>(i+1)%(n*n)); empty=n*n-1; let prev=-1;
+  
+  for(let k=0;k<n*n*40;k++){ const o=nb(empty).filter(x=>x!==prev); const j=o[Math.floor(Math.random()*o.length)]; B[empty]=B[j]; B[j]=0; prev=empty; empty=j; }
+  if(solved()) return newGame();
+  moves=0; t0=0; over=false; clearInterval(timer); timer=null; hideShare(); msg('Put the numbers in order from 1 🔢'); draw(); }
+window.newGame=newGame;
+const solved=()=>B.every((v,i)=>v===(i+1)%(n*n));
+function draw(){ const b=$('board'); b.className='sl n'+n; b.style.gridTemplateColumns=`repeat(${n},1fr)`;
+  b.innerHTML=B.map((v,i)=>v?`<div class="t${v===i+1?' ok':''}" onclick="tap(${i})">${v}</div>`:'<div class="t e"></div>').join(''); }
+function secs(){ return t0?Math.round((Date.now()-t0)/1000):0; }
+function status(){ msg(`Moves: ${moves} | Time: ${secs()} s`); }
+window.tap=i=>{ if(over) return; const r=Math.floor(i/n), c=i%n, er=Math.floor(empty/n), ec=empty%n;
+  if(r!==er&&c!==ec) return; if(i===empty) return;
+  if(!t0){ t0=Date.now(); timer=setInterval(status,1000); }
+  const step=r===er?(c<ec?-1:1):(r<er?-n:n);   
+  while(empty!==i){ const j=empty+step; B[empty]=B[j]; B[j]=0; empty=j; moves++; }
+  sfx('click'); draw(); status();
+  if(solved()){ over=true; clearInterval(timer); const s=secs(); const best=S[n];
+    if(!best||moves<best.m) S[n]={m:moves,t:s}; store.set('slideBest',S); showStats();
+    msg(`🏆 Solved in ${moves} moves and${s} seconds!`); say(pick(MSG.win)); gameOver('win',`I solved Sliding Numbers ${n}×${n} in ${moves} moves 🔢 Can you do it in fewer?`); } };
+renderSizes(); showStats(); newGame();
+welcome(S[4],S[4]?`Your best on 4×4: ${S[4].m} moves`:'','Put them in order, {n}! Easy? Try it 😏');
+
+</script>
+</body>
+</html>

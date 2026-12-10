@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basra Online vs the Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../basra.html">
+<link rel="alternate" hreflang="en" href="basra.html">
+<link rel="alternate" hreflang="ar" href="basra.html">
+<link rel="alternate" hreflang="en" href="en/basra.html">
+<meta name="description" content="Play Basra online for free: the famous Egyptian card game against the computer. Capture cards by adding them up, sweep the table for a Basra and reach 101 first.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🃏 Basra</h1>
+  <div class="stats" id="stats"></div>
+  <div class="escore" id="score"></div>
+  <div class="status" id="msg"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="elbl">🤖 Computer <span id="cpuInfo"></span></div>
+  <div class="erow" id="cpu"></div>
+  <div class="etable"><div class="elbl" style="color:#bbf7d0">Table</div><div class="erow" id="table"></div></div>
+  <div class="elbl">🫵 Your cards (tap a card to play it)</div>
+  <div class="erow" id="hand"></div>
+  <button class="btn" onclick="newGame()">New match</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each player gets 4 cards and 4 cards are dealt face up on the table. When your hands are empty, 4 more are dealt until the deck runs out.</li>
+      <li>On your turn, play a card. If it matches a card on the table, you <b>capture it</b>, and if two or more cards add up to its value you capture them too (Ace = 1).</li>
+      <li><b>The Jack (J)</b> takes the whole table. The<b>Queen (Q)</b> and<b>King (K)</b> only take matching cards.</li>
+      <li><b>The 7 of diamonds ♦</b> takes the whole table and counts as a Basra if it sweeps it.</li>
+      <li><b>Basra:</b> If you sweep the whole table with a non-Jack card you get <b>10 points</b>.</li>
+      <li>At the end, whoever has the most cards gets <b>30 points</b>, and the first to reach <b>101</b> wins the match.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Basra: the Egyptian card game</h2>
+    <p>Basra is one of the most popular card games in Egypt, played in cafés and homes for generations. Its name comes from "Basra (the city)", and the whole game is about quick math: combining two or three cards that add up to the card in your hand, and waiting for the right moment to sweep the table.</p>
+    <h3>Tricks to win</h3>
+    <p><b>1.</b> Keep your Jack until the table is full.<br><b>2.</b> Don’t leave a single card on the table if your rival may hold a match, or they will score a Basra.<br><b>3.</b> Count the cards played: if the other three of a rank are gone, the fourth is safe to throw.<br><b>4.</b> If you can’t capture, throw a high card (Queen or King) that is hard to combine.</p>
+    <h3>Why it’s good for you</h3>
+    <p>Basra builds quick addition and memory, and teaches you to think in probabilities.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+
+const SU=['♠','♥','♦','♣'], RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let deck, hand, chand, table, mine, cmine, mb, cb, total=[0,0], last=-1, turn, busy=false, over=true;
+let S=store.get('basraStats',{w:0,l:0,basra:0});
+const msg=t=>$('msg').textContent=t;
+const isSevenD=c=>c.r===7&&c.s===2;
+const cardH=(c,cls='',on='')=>`<span class="ec${c.s===1||c.s===2?' red':''} ${cls}" ${on}><span>${RK[c.r]}</span><span class="cs">${SU[c.s]}</span></span>`;
+function showStats(){ $('stats').innerHTML=`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Basras <b>${S.basra}</b>`; }
+function mkDeck(){ const d=[]; for(let s=0;s<4;s++) for(let r=1;r<=13;r++) d.push({r,s}); return shuffle(d); }
+
+function capture(c,tb){
+  if(!tb.length) return [];
+  if(c.r===11||isSevenD(c)) return tb.slice();
+  if(c.r>10) return tb.filter(x=>x.r===c.r);
+  const same=tb.filter(x=>x.r===c.r), rest=tb.filter(x=>x.r<c.r&&x.r<=10);
+  let best=[];
+  (function rec(i,pool,taken){ if(taken.length>best.length) best=taken.slice();
+    if(i>=pool.length) return;
+    
+    const others=pool.slice(i+1).map((x,k)=>i+1+k);
+    const n=others.length;
+    for(let m=0;m<(1<<Math.min(n,10));m++){ let sum=pool[i].r, idx=[i];
+      for(let b=0;b<Math.min(n,10);b++) if(m&(1<<b)){ sum+=pool[others[b]].r; idx.push(others[b]); if(sum>c.r) break; }
+      if(sum===c.r){ const left=pool.filter((_,k)=>!idx.includes(k)); rec(0,left,taken.concat(idx.map(k=>pool[k]))); } }
+    rec(i+1,pool,taken);
+  })(0,rest,[]);
+  return same.concat(best);
+}
+const isBasra=(c,cap,tb)=>tb.length>0&&cap.length===tb.length&&c.r!==11;
+function newGame(){ total=[0,0]; over=false; hideShare(); newHand(); }
+window.newGame=newGame;
+function newHand(){
+  deck=mkDeck(); table=[];
+  while(table.length<4){ const c=deck.pop(); if(c.r===11||isSevenD(c)){ deck.unshift(c); continue; } table.push(c); }
+  hand=[]; chand=[]; mine=0; cmine=0; mb=0; cb=0; last=-1; turn=0; busy=false; deal(); msg('Your turn! Play a card 🃏'); draw();
+}
+function deal(){ for(let i=0;i<4;i++){ hand.push(deck.pop()); chand.push(deck.pop()); } }
+function draw(hit){
+  $('score').innerHTML=`<span>🫵 You: <b>${total[0]}</b> points · ${mine} Paper · ${mb} Basra</span><span>🤖 Computer: <b>${total[1]}</b> points · ${cmine} Paper · ${cb} Basra</span><span>🂠 Left ${deck.length}</span>`;
+  $('cpu').innerHTML=chand.map(()=>'<span class="ec back small"></span>').join('');
+  $('cpuInfo').textContent=`(${chand.length} cards)`;
+  $('table').innerHTML=table.length?table.map(c=>cardH(c,hit&&hit.includes(c)?'hit':'')).join(''):'<span class="elbl" style="color:#bbf7d0">The table is empty</span>';
+  $('hand').innerHTML=hand.map((c,i)=>cardH(c,!busy&&turn===0&&!over?'play':'',`onclick="playCard(${i})"`)).join('');
+}
+window.playCard=i=>{ if(busy||turn!==0||over||!hand[i]) return; play(0,i); };
+function play(p,i){
+  busy=true; const h=p===0?hand:chand, c=h.splice(i,1)[0], tb=table.slice(), cap=capture(c,tb);
+  table.push(c); draw(cap.length?cap.concat([c]):null); sfx('click');
+  setTimeout(()=>{
+    if(cap.length){ const basra=isBasra(c,cap,tb); table=table.filter(x=>x!==c&&!cap.includes(x)); last=p;
+      if(p===0){ mine+=cap.length+1; if(basra){ mb++; S.basra++; store.set('basraStats',S); msg(`Basra! 🔥 +10`); say(pick(['Basra, boss! 🔥','You swept the table! 🧹 Basra'])); sfx('win'); } else { msg(`You took ${cap.length} Paper 😋`); sfx('ok'); } }
+      else { cmine+=cap.length+1; if(basra){ cb++; msg('The computer scored a Basra! 😱'); say(pick(['You got Basra’d, {n} 😂','The computer swept the table! 🧹'])); sfx('bad'); } else msg(`The computer took ${cap.length} Paper`); } }
+    else msg(p===0?'You played a card on the table':'The computer played a card');
+    draw(); setTimeout(()=>step(p),450); },650);
+}
+function step(p){
+  if(!hand.length&&!chand.length){ if(deck.length){ deal(); msg('New cards dealt 🃏'); } else return endHand(); }
+  turn=1-p; busy=false; draw();
+  if(turn===1){ busy=true; setTimeout(()=>play(1,cpuPick()),700); } else if(!/Basra|You took/.test($('msg').textContent)) msg('Your turn! Play a card 🃏');
+}
+function cpuPick(){
+  let best=0, bs=-1e9;
+  chand.forEach((c,i)=>{ const cap=capture(c,table); let s=cap.length*3;
+    if(isBasra(c,cap,table)) s+=60;
+    if(c.r===11) s-=table.length<4?12:0;
+    if(!cap.length){ const after=table.concat([c]); const sum=after.reduce((a,x)=>a+(x.r<=10?x.r:0),0);
+      if(after.length===1) s-=20; if(after.every(x=>x.r<=10)&&sum<=10) s-=15; if(c.r>=12) s+=4; if(c.r===11||isSevenD(c)) s-=25; }
+    s+=Math.random(); if(s>bs){ bs=s; best=i; } });
+  return best;
+}
+function endHand(){
+  if(table.length&&last>=0){ if(last===0) mine+=table.length; else cmine+=table.length; table=[]; }
+  const pts=[mb*10+(mine>cmine?30:0), cb*10+(cmine>mine?30:0)]; total[0]+=pts[0]; total[1]+=pts[1]; draw();
+  let t=`Round over: you ${mine} cards and ${mb} Basra (+${pts[0]}) · Computer ${cmine} cards and ${cb} Basra (+${pts[1]})`;
+  if(Math.max(...total)>=101&&total[0]!==total[1]){ over=true; busy=false;
+    if(total[0]>total[1]){ S.w++; msg('🏆 '+t+' · You won the match!'); say(pick(MSG.win)); gameOver('win',`I beat the computer at Basra ${total[0]}-${total[1]} 🃏 Can you do it?`); }
+    else { S.l++; msg('😅 '+t+' · the computer won the match'); say(pick(MSG.lose)); gameOver('lose',`The computer beat me at Basra ${total[1]}-${total[0]} 🃏 Can you beat it?`); }
+    store.set('basraStats',S); showStats(); draw(); return; }
+  msg(t); busy=true; setTimeout(newHand,2600);
+}
+showStats(); newGame();
+welcome(S.w,`I won ${S.w} matches`,'Basra time! Do the math and sweep the table 🧹');
+
+</script>
+</body>
+</html>
