@@ -299,6 +299,9 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
 const GAME_CATS=EN?{action:'⚡ Action',puzzle:'🧩 Puzzles',brain:'🧠 Brain & Memory',words:'🔤 Words & Trivia',board:'🎲 Board & Cards'}:{action:'⚡ أكشن وسرعة',puzzle:'🧩 ألغاز وتفكير',brain:'🧠 ذاكرة وتركيز',words:'🔤 كلمات ومعلومات',board:'🎲 ألعاب الترابيزة'};
 const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'action','reaction':'action','2048':'puzzle','sudoku':'puzzle','minesweeper':'puzzle','sort':'puzzle','blocks':'puzzle','parking':'puzzle','tiles':'puzzle','maze':'puzzle','guess':'puzzle','memory':'brain','simon':'brain','math':'brain','stroop':'brain','quiz':'words','words':'words','wordlink':'words','typing':'words','daily':'words','fawazeer':'words','backgammon':'board','lastcard':'board','dominoes':'board','solitaire':'board','ladder':'board','connect4':'board','xo':'board','rps':'board','chess':'board','dama':'board','koomi':'board','dots':'board','fly':'action','mancala':'board','reversi':'board','hockey':'action','stack':'action','gems':'puzzle','wordsearch':'words'};
 (function(){
+  if(GAMES.some(g=>g[0]===PAGE) && !ROOM && !EMBED && !EN){   /* زرار ثابت: كمّل اللعبة دي جوه سيرفر الصحاب والصوت جنبك */
+    const f=document.createElement('a'); f.className='voice-fab'; f.href='hangout.html?play='+PAGE; f.title='العب وانت بتكلم صحابك في الصوت';
+    f.innerHTML='🎧 <span>العب مع صحابك بالصوت</span>'; document.body.appendChild(f); }
   if(GAMES.some(g=>g[0]===PAGE) && !ROOM){ const r=store.get('recent',[]).filter(k=>k!==PAGE); r.unshift(PAGE); store.set('recent',r.slice(0,8)); }
   const box=$('others'); if(!box) return;
   const mine=GAME_CAT[PAGE], link=([f,ic,name])=>`<a href="${f}.html"><span class="ic">${ic}</span><span>${name}</span></a>`;

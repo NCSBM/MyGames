@@ -72,6 +72,7 @@ function enter(c,n){
   try{ history.replaceState(null,'','?s='+c); }catch(e){}
   $('home').style.display='none'; $('srv').style.display='block'; $('msgs').innerHTML=''; $('codeShow').textContent=c;
   $('meAv').innerHTML=avatar(PLAYER.c); $('meName').textContent=PLAYER.name;
+  if(PLAY0){ const g=PLAY0; PLAY0=''; $('playHint').style.display='none'; setTimeout(()=>{ tab('play'); playGame(g); },0); }
   if(c===PUB){ meta={name:n,owner:''}; $('srvTitle').textContent=n; $('ownerBox').style.display='none'; }
   else subs.push(onValue(ref(db,`servers/${c}/meta`),s=>{ const v=s.val(); if(!v){ if(code) bye('صاحب السيرفر مسحه 🗑️',true); return; } meta=v; $('srvTitle').textContent=v.name; $('ownerBox').style.display=isOwner()?'block':'none'; render(); }));
   subs.push(onValue(ref(db,`servers/${c}/members`),s=>{
@@ -244,6 +245,8 @@ setInterval(()=>{
 
 /* ===== لو داخل من لينك ===== */
 const S0=new URLSearchParams(location.search).get('s');
+let PLAY0=new URLSearchParams(location.search).get('play')||''; if(!GAMES.some(g=>g[0]===PLAY0)) PLAY0='';
 renderMine();
+if(PLAY0){ const b=$('playHint'); if(b){ b.innerHTML=`🎮 هتلعب <b>${gameName(PLAY0)}</b> هنا والصوت شغال جنبك. ادخل سيرفر شلتك أو القنوات العامة 👇`; b.style.display='block'; } }
 if(S0){ $('codeIn').value=S0.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6); say('صاحبك عازمك على السيرفر بتاعه! 🎧 اختار شخصيتك ودوس "ادخل السيرفر"'); }
 else say('اعمل سيرفر لشلتك، وادخلوا قنوات الصوت واتكلموا وانتو بتلعبوا 🎧');

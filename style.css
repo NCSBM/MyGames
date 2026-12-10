@@ -629,3 +629,9 @@ canvas{background:#020617;border-radius:12px;border:2px solid #334155;width:100%
 .bell{width:130px;height:130px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fde047,#f59e0b 60%,#b45309);color:#1f2937;font:inherit;font-size:1.4rem;font-weight:800;cursor:pointer;box-shadow:0 8px 0 #92400e;transition:transform .08s}
 .bell:active{transform:translateY(6px);box-shadow:0 2px 0 #92400e}
 .party .stats svg,.jboard svg{width:28px;height:28px;vertical-align:middle}
+.voice-fab{position:fixed;bottom:16px;right:16px;z-index:40;display:flex;align-items:center;gap:6px;background:#16a34a;color:#fff;text-decoration:none;font-weight:700;padding:10px 14px;border-radius:30px;box-shadow:0 6px 18px rgba(0,0,0,.45);font-size:.95rem}
+.voice-fab:hover{background:#15803d}
+@media(max-width:600px){.voice-fab{padding:10px 12px;bottom:12px;right:12px}.voice-fab span{display:none}.voice-fab{font-size:1.3rem}}
+.jsegs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.jsegs .opt{padding:6px 10px;font-size:.9rem}
+@media(min-width:721px){.hg-side{position:sticky;top:10px}}
