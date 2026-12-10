@@ -607,3 +607,25 @@ canvas{background:#020617;border-radius:12px;border:2px solid #334155;width:100%
   .hg.playing .hg-chtog{display:inline-block}
   .hg-frame{min-height:70vh}
 }
+/* الحكم الظالم */
+.jann{background:linear-gradient(90deg,#7c3aed33,#0000);border-right:4px solid var(--accent);border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:700;animation:jpop .35s}
+.jann.good{border-color:#22c55e;background:linear-gradient(90deg,#22c55e2a,#0000)}
+.jann.bad{border-color:#ef4444;background:linear-gradient(90deg,#ef44442a,#0000)}
+@keyframes jpop{from{transform:scale(.94);opacity:.3}to{transform:none;opacity:1}}
+.jboard .lp{flex-wrap:wrap}
+.jboard .lp small{color:var(--muted);font-size:.8rem}
+.jboard .lp.jturn{outline:2px solid #facc15;border-radius:10px}
+.jadj{display:flex;gap:4px;flex-wrap:wrap;width:100%;justify-content:flex-end}
+.jadj button{background:var(--card);color:var(--text);border:1px solid var(--muted);border-radius:8px;padding:4px 8px;font:inherit;font-size:.85rem;cursor:pointer;min-width:38px}
+.jadj button:hover{border-color:var(--accent)}
+.jcompose{background:var(--card);border-radius:14px;padding:12px;margin:12px 0}
+.jcompose h3{margin:0 0 6px}
+.jcompose textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid var(--muted);background:var(--bg);color:var(--text);resize:vertical}
+.jline{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.jline select,.jline input[type=text],#jAns{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--muted);background:var(--bg);color:var(--text)}
+#jAns{flex:1;min-width:0;max-width:320px}
+.jopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:1rem}
+.jopts span{background:var(--bg);border-radius:8px;padding:4px 8px}
+.bell{width:130px;height:130px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fde047,#f59e0b 60%,#b45309);color:#1f2937;font:inherit;font-size:1.4rem;font-weight:800;cursor:pointer;box-shadow:0 8px 0 #92400e;transition:transform .08s}
+.bell:active{transform:translateY(6px);box-shadow:0 2px 0 #92400e}
+.party .stats svg,.jboard svg{width:28px;height:28px;vertical-align:middle}
