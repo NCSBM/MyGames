@@ -93,7 +93,7 @@ const GAMES_AR=[
   ['lightup','💡','نوّر الأوضة'],
   ['minisudoku','6️⃣','سودوكو صغير'],
   ['rotatepic','🔃','لف الصورة'],
-  ['make10','🔟','اعمل 10'],
+  ['make10','🔟','جمع 10'],
   ['flowlink','🔗','وصّل الألوان'],
   ['samegame','🟪','كسّر المجموعات'],
   ['capitals','🏛️','العواصم'],
@@ -453,8 +453,11 @@ const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'a
   if(GAMES.some(g=>g[0]===PAGE) && !ROOM){ const r=store.get('recent',[]).filter(k=>k!==PAGE); r.unshift(PAGE); store.set('recent',r.slice(0,8)); }
   const box=$('others'); if(!box) return;
   const mine=GAME_CAT[PAGE], link=([f,ic,name])=>`<a href="${f}.html"><span class="ic">${ic}</span><span>${name}</span></a>`;
-  const same=GAMES.filter(g=>g[0]!==PAGE&&mine&&GAME_CAT[g[0]]===mine), rest=GAMES.filter(g=>g[0]!==PAGE&&!same.includes(g));
-  box.innerHTML=(same.length?`<div class="oh">${LG('من نفس النوع','Similar games')}: ${GAME_CATS[mine]}</div>`+same.map(link).join('')+`<div class="oh">${LG('ألعاب تانية','More games')}</div>`:'')+rest.map(link).join('');
+  /* 8 ألعاب بس: 4 من نفس النوع و4 من الباقي، بتتغير عشوائي كل زيارة */
+  const sameAll=GAMES.filter(g=>g[0]!==PAGE&&mine&&GAME_CAT[g[0]]===mine), same=shuffle(sameAll.slice()).slice(0,4);
+  const rest=shuffle(GAMES.filter(g=>g[0]!==PAGE&&!sameAll.includes(g))).slice(0,8-same.length);
+  box.innerHTML=(same.length?`<div class="oh">${LG('من نفس النوع','Similar games')}: ${GAME_CATS[mine]}</div>`+same.map(link).join('')+`<div class="oh">${LG('ألعاب تانية','More games')}</div>`:'')+rest.map(link).join('')
+    +`<a class="oall" href="index.html">${LG('كل الألعاب ⬅️','All games ➡️')}</a>`;
 })();
 
 /* ===== أول زيارة: اختار شخصيتك ===== */
@@ -465,6 +468,14 @@ if(!PLAYER && !ROOM && ['index','rooms','hangout'].includes(PAGE)) openPicker();
 let idleT=null;
 function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(()=>{ if(!$('pickOv')) say(pick(IDLE)); },30000); }
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,resetIdle));
+
+/* ===== جوه صفحة لعبة: Space والأسهم للعبة بس، مش لتحريك الصفحة ===== */
+if(GAMES.some(g=>g[0]===PAGE)||ROOM||EMBED) window.addEventListener('keydown',e=>{
+  if(!['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.code)&&e.key!==' ') return;
+  const t=e.target, tag=t&&t.tagName; if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable)) return;
+  if(e.key===' '&&(tag==='BUTTON'||tag==='A')) return;   /* Space على زرار = دوسة عليه */
+  e.preventDefault();
+},{passive:false});
 resetIdle();
 
 /* ===== إعلانات الألعاب (Google H5 Games Ads) =====

@@ -21,17 +21,27 @@
 </header>
 <div class="layout">
 <main>
-  <h1>سودوكو</h1>
-  <div>
-    <button class="btn alt" onclick="newGame(38)">سهل</button>
-    <button class="btn alt" onclick="newGame(46)">متوسط</button>
-    <button class="btn alt" onclick="newGame(52)">صعب</button>
-  </div>
+  <h1>🧩 سودوكو</h1>
+  <div class="opts sk-lv" id="lvls"></div>
   <div class="stats" id="stats"></div>
-  <div class="status">المستوى: <b id="lvl"></b> &nbsp;|&nbsp; ⏱️ <b id="time">0:00</b></div>
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
-  <div class="sdk" id="board"></div>
+  <div class="sk-wrap">
+    <div class="sk-left">
+      <div class="sk-info"><span>الغلطات <b id="mis">0/3</b></span><span>المستوى <b id="lvl"></b></span><span>⏱️ <b id="time">0:00</b> <button class="sk-pause" id="pauseBtn" onclick="togglePause()" aria-label="إيقاف مؤقت">⏸</button></span></div>
+      <div class="sk-board-box"><div class="sk-board" id="board"></div><div class="sk-paused" id="paused" onclick="togglePause()">▶️ كمّل</div></div>
+    </div>
+    <div class="sk-side">
+      <div class="sk-tools">
+        <button onclick="undo()"><i>↶</i><span>رجوع</span></button>
+        <button onclick="erase()"><i>⌫</i><span>امسح</span></button>
+        <button onclick="toggleNotes()" id="notesBtn"><i>✏️</i><span>ملاحظات</span><b class="sk-badge" id="notesBadge">OFF</b></button>
+        <button onclick="hint()" id="hintBtn"><i>💡</i><span>تلميح</span><b class="sk-badge on" id="hintBadge">3</b></button>
+      </div>
+      <div class="sk-pad" id="pad"></div>
+      <button class="btn sk-new" onclick="newGame()">لعبة جديدة</button>
+    </div>
+  </div>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
     <h2>طريقة اللعب</h2>
@@ -39,8 +49,9 @@
       <li>الشبكة فيها 9 صفوف و9 أعمدة، ومتقسمة لـ 9 مربعات صغيرة (3×3).</li>
       <li>املا كل الخانات الفاضية بأرقام من 1 لـ 9.</li>
       <li>الرقم ميتكررش في نفس <b>الصف</b> أو نفس <b>العمود</b> أو نفس <b>المربع الصغير</b>.</li>
-      <li>الأرقام البرتقاني ثابتة ومتتغيرش. ولو حطيت رقم متكرر، الخانة هتنوّر أحمر.</li>
-      <li>الوقت بيتحسب، وبيتحفظ أسرع وقت ليك في كل مستوى.</li>
+      <li>اختار خانة، والصف والعمود والمربع بتوعها هيتلوّنوا، وكل الخانات اللي فيها نفس الرقم هتتعلّم. وبعدين دوس الرقم من الأرقام اللي تحت (أو من الكيبورد على الكمبيوتر).</li>
+      <li>✏️ <b>الملاحظات</b>: شغّلها عشان تكتب أرقام صغيرة محتملة في الخانة. ⌫ تمسح، ↶ ترجع خطوة، و💡 عندك 3 تلميحات.</li>
+      <li>الرقم الغلط بيتعلّم أحمر وبيتحسب غلطة، و3 غلطات = الجولة تخلص. الوقت بيتحسب، وبيتحفظ أسرع وقت ليك في كل مستوى.</li>
     </ul>
   </section>
   <section class="howto article">
@@ -63,75 +74,100 @@
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
-const el=$('board');
-const LV={38:['easy','سهل'],46:['medium','متوسط'],52:['hard','صعب']};
-let inputs=[], lv='easy', lvName='سهل', tick=null, t0=0, secs=0, solved=false;
+/* ===== سودوكو: تحديد الصف/العمود/المربع، أرقام، ملاحظات، رجوع، تلميحات، 3 غلطات، إيقاف مؤقت ===== */
+const LV={easy:[36,LG('سهل','Easy')],medium:[44,LG('متوسط','Medium')],hard:[50,LG('صعب','Hard')],expert:[56,LG('خبير','Expert')]};
+const ROOM_LV={38:'easy',46:'medium',52:'hard'};
+let lv=store.get('sdkLv','easy'); if(!LV[lv]) lv='easy'; if(ROOM&&ROOM_LV[ROOM.lvl]) lv=ROOM_LV[ROOM.lvl];
+let sol,given,val,notes,sel,hist,mis,hints,notesOn,paused,solved,lost,tick=null,secs=0;
 let B=store.get('sdkBest',{});
 const msg=t=>$('msg').textContent=t;
+const MAXM=ROOM?Infinity:3;
 const sh=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(RND()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-
-function showStats(){
-  const t=k=>B[k]==null?'-':fmt(B[k]);
-  $('stats').innerHTML=`أسرع وقت ⏱️ سهل: <b>${t('easy')}</b> | متوسط: <b>${t('medium')}</b> | صعب: <b>${t('hard')}</b>`;
-}
+const rc=i=>[Math.floor(i/9),i%9], bx=i=>Math.floor(i/27)*3+Math.floor((i%9)/3);
+const PEERS=[...Array(81).keys()].map(i=>{ const [r,c]=rc(i); return [...Array(81).keys()].filter(j=>j!==i&&(rc(j)[0]===r||rc(j)[1]===c||bx(j)===bx(i))); });
+function showStats(){ const t=k=>B[k]==null?'-':fmt(B[k]); $('stats').innerHTML=LG('أسرع وقت','Best time')+' ⏱️ '+Object.entries(LV).map(([k,[,n]])=>`${n}: <b>${t(k)}</b>`).join(' | '); }
+function renderLv(){ $('lvls').innerHTML=ROOM?'':Object.entries(LV).map(([k,[,n]])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${n}</button>`).join(''); }
+window.setLv=k=>{ if(!LV[k]) return; lv=k; store.set('sdkLv',k); renderLv(); newGame(); };
 function makeSolution(){
-  const pat=(r,c)=>(3*(r%3)+Math.floor(r/3)+c)%9;
-  const rows=[], cols=[];
+  const pat=(r,c)=>(3*(r%3)+Math.floor(r/3)+c)%9, rows=[], cols=[];
   sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(r=>rows.push(b*3+r)));
   sh([0,1,2]).forEach(b=>sh([0,1,2]).forEach(c=>cols.push(b*3+c)));
-  const nums=sh([1,2,3,4,5,6,7,8,9]);
-  return rows.flatMap(r=>cols.map(c=>nums[pat(r,c)]));
+  const nums=sh([1,2,3,4,5,6,7,8,9]); return rows.flatMap(r=>cols.map(c=>nums[pat(r,c)]));
 }
-function newGame(holes){
-  [lv,lvName]=LV[holes]; $('lvl').textContent=lvName;
-  clearInterval(tick); solved=false; secs=0; t0=Date.now(); $('time').textContent=fmt(0);
-  tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs); },1000);
-  const sol=makeSolution();
-  const empty=new Set(sh([...Array(81).keys()]).slice(0,holes));
-  el.innerHTML=''; inputs=[];
-  sol.forEach((v,i)=>{
-    const inp=document.createElement('input');
-    inp.setAttribute('inputmode','numeric'); inp.autocomplete='off';
-    if(!empty.has(i)){ inp.value=v; inp.readOnly=true; inp.className='given'; }
-    inp.addEventListener('input',()=>{
-      inp.value=inp.value.replace(/[١-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[^1-9]/g,'').slice(-1);
-      check();
-    });
-    el.appendChild(inp); inputs.push(inp);
-  });
-  msg('املا الخانات الفاضية');
-  welcome(B[lv],`أسرع وقت ليك في ${lvName} ${B[lv]==null?'':fmt(B[lv])}`,`مستوى ${lvName}... يلا نشوف 🧩`);
+/* عدد الحلول (بيقف عند 2): عشان اللغز يبقى ليه حل واحد بس */
+function countSol(g){ const a=g.slice(); let n=0;
+  (function rec(){ if(n>1) return; let best=-1, bm=0, bc=10;
+    for(let i=0;i<81;i++) if(!a[i]){ let m=0; for(const j of PEERS[i]) if(a[j]) m|=1<<a[j]; const cnt=9-popc(m>>1&511); if(cnt<bc){ bc=cnt; best=i; bm=m; if(!cnt) return; } }
+    if(best<0){ n++; return; }
+    for(let v=1;v<=9;v++) if(!(bm&(1<<v))){ a[best]=v; rec(); a[best]=0; if(n>1) return; } })();
+  return n; }
+function popc(x){ let c=0; while(x){ x&=x-1; c++; } return c; }
+function newGame(){
+  clearInterval(tick); secs=0; paused=false; solved=false; lost=false; mis=0; hints=ROOM?0:3; notesOn=false; hist=[]; sel=-1; hideShare();
+  sol=makeSolution(); const g=sol.slice(), want=LV[lv][0];
+  let holes=0; for(const i of sh([...Array(81).keys()])){ if(holes>=want) break; const v=g[i]; g[i]=0; if(countSol(g)===1) holes++; else g[i]=v; }
+  given=g.map(v=>v>0); val=g.slice(); notes=Array.from({length:81},()=>new Set());
+  $('lvl').textContent=LV[lv][1]; $('time').textContent=fmt(0); $('paused').classList.remove('on');
+  tick=setInterval(()=>{ if(!paused&&!solved&&!lost){ secs++; $('time').textContent=fmt(secs); } },1000);
+  msg(LG('اختار خانة وبعدين الرقم 👇','Pick a cell, then a number 👇')); draw();
 }
+window.newGame=newGame;
+function draw(){
+  const sv=sel>=0?val[sel]:0, [sr,scc]=sel>=0?rc(sel):[-1,-1], sb=sel>=0?bx(sel):-1;
+  $('board').innerHTML=val.map((v,i)=>{ const [r,c]=rc(i); let cls='sk-c';
+    if(c%3===2&&c<8) cls+=' br'; if(r%3===2&&r<8) cls+=' bb';
+    if(given[i]) cls+=' gv'; else if(v&&v!==sol[i]) cls+=' wr'; else if(v) cls+=' us';
+    if(i===sel) cls+=' sel'; else if(sv&&v===sv) cls+=' same'; else if(sel>=0&&(r===sr||c===scc||bx(i)===sb)) cls+=' hl';
+    const inner=v?v:notes[i].size?`<span class="sk-n">${[1,2,3,4,5,6,7,8,9].map(n=>`<i>${notes[i].has(n)?n:''}</i>`).join('')}</span>`:'';
+    return `<div class="${cls}" onclick="selCell(${i})">${inner}</div>`; }).join('');
+  const cnt=Array(10).fill(0); val.forEach((v,i)=>{ if(v&&v===sol[i]) cnt[v]++; });
+  $('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="put(${n})"${cnt[n]>=9?' class="done" disabled':''}>${n}<small>${9-cnt[n]||''}</small></button>`).join('');
+  $('mis').textContent=MAXM===Infinity?mis:`${mis}/${MAXM}`; $('notesBadge').textContent=notesOn?'ON':'OFF'; $('notesBadge').classList.toggle('on',notesOn); $('notesBtn').classList.toggle('act',notesOn);
+  $('hintBadge').textContent=hints; $('hintBtn').disabled=!hints||solved||lost; $('hintBtn').style.display=ROOM?'none':'';
+}
+const busy=()=>solved||lost||paused;
+window.selCell=i=>{ if(busy()) return; sel=i; draw(); };
+function setVal(i,v,isHint){
+  hist.push({i,v:val[i],n:new Set(notes[i]),peers:PEERS[i].filter(j=>notes[j].has(v)).map(j=>j)});
+  val[i]=v; notes[i].clear();
+  if(v===sol[i]){ PEERS[i].forEach(j=>notes[j].delete(v)); sfx(isHint?'ok':'click'); }
+  else { mis++; sfx('bad'); buzz('lose'); msg(LG(`❌ غلط! (${mis}${MAXM===Infinity?'':'/'+MAXM})`,`❌ Wrong! (${mis}${MAXM===Infinity?'':'/'+MAXM})`)); }
+  draw(); check();
+}
+window.put=n=>{ if(busy()||sel<0||given[sel]) return; if(val[sel]&&val[sel]===sol[sel]) return;
+  if(notesOn){ hist.push({i:sel,v:val[sel],n:new Set(notes[sel]),peers:[]}); if(val[sel]) val[sel]=0; notes[sel].has(n)?notes[sel].delete(n):notes[sel].add(n); sfx('click'); draw(); return; }
+  if(val[sel]===n) return; setVal(sel,n); };
+window.erase=()=>{ if(busy()||sel<0||given[sel]) return; if(val[sel]&&val[sel]===sol[sel]) return; if(!val[sel]&&!notes[sel].size) return;
+  hist.push({i:sel,v:val[sel],n:new Set(notes[sel]),peers:[]}); val[sel]=0; notes[sel].clear(); sfx('click'); draw(); };
+window.undo=()=>{ if(busy()||!hist.length) return; const h=hist.pop(); if(val[h.i]&&val[h.i]===sol[h.i]&&h.v!==val[h.i]){ /* الرقم الصح مبيترجعش */ }
+  const placed=val[h.i]; val[h.i]=h.v; notes[h.i]=h.n; (h.peers||[]).forEach(j=>notes[j].add(placed)); sel=h.i; sfx('click'); draw(); };
+window.toggleNotes=()=>{ if(busy()) return; notesOn=!notesOn; draw(); };
+window.hint=()=>{ if(busy()||!hints) return; let i=sel>=0&&!given[sel]&&val[sel]!==sol[sel]?sel:-1;
+  if(i<0){ const e=[...Array(81).keys()].filter(k=>val[k]!==sol[k]); if(!e.length) return; i=e[Math.floor(Math.random()*e.length)]; }
+  hints--; sel=i; if(val[i]&&val[i]!==sol[i]) mis=Math.max(0,mis); setVal(i,sol[i],true); hist.pop(); msg(LG('💡 دي هدية!','💡 Here you go!')); };
+window.togglePause=()=>{ if(solved||lost) return; paused=!paused; $('paused').classList.toggle('on',paused); $('pauseBtn').textContent=paused?'▶':'⏸'; };
 function check(){
-  if(solved) return;
-  const v=inputs.map(i=>+i.value||0);
-  let full=true, bad=false;
-  inputs.forEach((inp,i)=>{
-    const r=Math.floor(i/9), c=i%9, x=v[i];
-    let conflict=false;
-    if(x){
-      for(let j=0;j<81;j++){
-        if(j===i || v[j]!==x) continue;
-        const rr=Math.floor(j/9), cc=j%9;
-        if(rr===r || cc===c || (Math.floor(rr/3)===Math.floor(r/3) && Math.floor(cc/3)===Math.floor(c/3))){ conflict=true; break; }
-      }
-    } else full=false;
-    inp.classList.toggle('bad',conflict);
-    if(conflict) bad=true;
-  });
-  if(full && !bad){
-    solved=true; clearInterval(tick);
-    secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs);
-    inputs.forEach(i=>i.readOnly=true);
-    const r=judge(secs,B[lv]??null,false,'ثانية');
-    if(r.rec){ B[lv]=secs; store.set('sdkBest',B); }
-    showStats();
-    msg(`🎉 برافو! حليتها في ${fmt(secs)}`); say(r.msg);
-    gameOver('win', `حليت سودوكو ${lvName} في ${fmt(secs)} 🧩 تقدر تغلبني؟`);
-    roomFinish(secs, `حلّها`);
-  } else msg(bad?'فيه رقم متكرر ❌':'املا الخانات الفاضية');
+  if(mis>=MAXM){ lost=true; clearInterval(tick); msg(LG('😅 خلصت الـ 3 غلطات! جرّب لعبة جديدة','😅 Out of mistakes! Try a new game')); say(pick(MSG.lose)); gameOver('lose',LG(`السودوكو ${LV[lv][1]} غلبتني 🧩 تقدر تحلها؟`,`${LV[lv][1]} Sudoku beat me 🧩 Can you solve it?`)); draw(); return; }
+  if(val.every((v,i)=>v===sol[i])){ solved=true; clearInterval(tick); sel=-1; draw();
+    const r=judge(secs,B[lv]??null,false,LG('ثانية','seconds')); if(r.rec){ B[lv]=secs; store.set('sdkBest',B); } showStats();
+    msg(LG(`🎉 برافو! حليتها في ${fmt(secs)}`,`🎉 Well done! Solved in ${fmt(secs)}`)); say(r.msg);
+    gameOver('win',LG(`حليت سودوكو ${LV[lv][1]} في ${fmt(secs)} 🧩 تقدر تغلبني؟`,`I solved a ${LV[lv][1]} Sudoku in ${fmt(secs)} 🧩 Can you beat me?`));
+    roomFinish(secs,LG('حلّها','solved')); }
 }
-showStats(); newGame(ROOM && LV[ROOM.lvl] ? ROOM.lvl : 38);
+document.addEventListener('keydown',e=>{ if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const d=e.key.replace(/[١-٩]/,x=>String(x.charCodeAt(0)-1632));
+  if(/^[1-9]$/.test(d)) put(+d);
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0') erase();
+  else if(e.key==='n'||e.key==='N') toggleNotes();
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); }
+  else if(e.key.startsWith('Arrow')&&!busy()){ if(sel<0) sel=0; const [r,c]=rc(sel), rtl=document.dir==='rtl'||document.documentElement.dir==='rtl';
+    const dc=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0, dr=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;
+    sel=((r+dr+9)%9)*9+(c+(rtl?-dc:dc)+9)%9; draw(); } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&!paused&&!solved&&!lost&&!ROOM) togglePause(); });
+showStats(); renderLv(); newGame();
+/* على الموبايل: انزل للوحة على طول عشان اللوحة والأرقام يبقوا في شاشة واحدة */
+if(innerWidth<760&&!ROOM) setTimeout(()=>{ const w=document.querySelector('.sk-wrap'); if(w&&scrollY<10) w.scrollIntoView({behavior:'smooth',block:'start'}); },700);
+welcome(B[lv],LG(`أسرع وقت ليك ${B[lv]==null?'':fmt(B[lv])}`,`Your best time ${B[lv]==null?'':fmt(B[lv])}`),LG('سودوكو! ركّز وابدأ بالسهل 🧩','Sudoku time! Focus and start easy 🧩'));
 </script>
 </body>
 </html>

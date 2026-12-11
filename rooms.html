@@ -47,13 +47,15 @@
   </section>
 
   <section id="lobby" style="display:none">
-    <h3>اللعبة</h3>
-    <div class="opts" id="gameGrid" style="justify-content:center"></div>
-    <h3 style="margin-top:12px">الصعوبة <small class="stats">(في سؤال وجواب وأسرع إجابة والسودوكو)</small></h3>
+    <div class="lobby-top">
+      <button class="btn" id="startBtn" onclick="startGame()">ابدأ الجولة 🚀</button>
+      <p class="stats" id="waitHost">استنى صاحب الأوضة 👑 يختار اللعبة ويبدأ ⏳</p>
+      <button class="linkbtn" onclick="leaveRoom()">🚪 اخرج من الأوضة</button>
+    </div>
+    <h3 style="margin-top:8px">الصعوبة <small class="stats">(في سؤال وجواب وأسرع إجابة والسودوكو)</small></h3>
     <div class="opts" id="lvlGrid" style="justify-content:center"></div>
-    <button class="btn" id="startBtn" onclick="startGame()">ابدأ الجولة 🚀</button>
-    <p class="stats" id="waitHost">استنى صاحب الأوضة 👑 يختار اللعبة ويبدأ ⏳</p>
-    <button class="linkbtn" onclick="leaveRoom()">🚪 اخرج من الأوضة</button>
+    <h3 style="margin-top:12px">اللعبة</h3>
+    <div class="opts" id="gameGrid" style="justify-content:center"></div>
   </section>
 
   <section id="stage" style="display:none">
