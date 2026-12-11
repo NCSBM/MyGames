@@ -109,7 +109,7 @@ const jKey=()=>num(meta.round)*1000+num(meta.qn);
 const jContestants=()=>order().filter(id=>id!==meta.host);
 function jScores(){ const s=jParse(meta.sc,{}), o={}; jContestants().forEach(id=>o[id]=num(s[id])); return o; }
 function jQ(){ const q=jParse(meta.q,null); if(!q||typeof q.t!=='string') return null;
-  return {t:q.t.slice(0,300), o:Array.isArray(q.o)?q.o.filter(x=>typeof x==='string').slice(0,4):[], v:1, d:q.d===1, s:typeof q.s==='string'?q.s.slice(0,30):'', g:J_RACE[q.g]?q.g:'', gs:num(q.gs)}; }
+  return {t:q.t.slice(0,300), o:Array.isArray(q.o)?q.o.filter(x=>typeof x==='string').slice(0,4):[], v:1, n:num(q.n), d:q.d===1, s:typeof q.s==='string'?q.s.slice(0,30):'', g:J_RACE[q.g]?q.g:'', gs:num(q.gs)}; }
 const jOut=()=>String(meta.out||'').split(',').filter(Boolean);
 function jBuzzOf(id){ const v=players[id]&&players[id].vote; return v&&v.round===jKey()&&typeof v.v==='string'?v:null; }
 function jBuzzers(){ return jContestants().filter(jBuzzOf).sort((a,b)=>num(jBuzzOf(a).ts)-num(jBuzzOf(b).ts)); }
@@ -152,8 +152,8 @@ function renderJudge(box){
   const judge=isHost(), key=num(meta.round)+(judge?'j':'c');
   if(box.dataset.j!==key){
     box.dataset.j=key; jBank=null;
-    box.innerHTML=`<div id="jAnn"></div><div id="jRole"></div><div class="jtop"><span class="jpill" id="jRound"></span><span class="jpill" id="jTarget"></span><span class="jpill jtimer" id="jTimer">⏱️ <b id="jT">0</b><i><em id="jBar"></em></i></span></div><div id="jBoard" class="jboard"></div><div id="jTools"></div><div id="jQ"></div><div id="jMe"></div>`+
-      (judge?`<div class="jcompose"><h3>📝 السؤال الجاي</h3>
+    box.innerHTML=`<div class="jgrid${judge?' is-judge':''}"><div class="jmain"><div id="jAnn"></div><div id="jRole"></div><div class="jtop"><span class="jpill" id="jRound"></span><span class="jpill" id="jTarget"></span><span class="jpill jtimer" id="jTimer">⏱️ <b id="jT">0</b><i><em id="jBar"></em></i></span><span id="jTools"></span></div><div id="jQ"></div><div id="jMe"></div>`+
+      (judge?`<div id="jCtl"></div><div id="jBoard" class="jboard"></div></div><aside class="jside"><div class="jcompose"><h3>📝 السؤال الجاي <small class="stats">(انت بس اللي شايفه)</small></h3>
         <div class="jsegs" id="jSegs"></div>
         <p class="stats" id="jHow"></p>
         <div class="vbtns"><button class="btn alt" onclick="jFromBank()">💡 اقترح عليا سؤال</button></div>
@@ -161,8 +161,8 @@ function renderJudge(box){
         <div id="jKeyAns" class="stats"></div>
         <label class="jline" id="jOptsL" style="display:none"><input type="checkbox" id="jOpts" checked> وريهم الاختيارات</label>
         <input type="hidden" id="jVal" value="1">
-        <button class="btn" onclick="jAsk()">📢 اسأل</button></div><div id="jCtl"></div>`
-      :`<iframe id="jFrame" class="jframe" title="السباق" style="display:none"></iframe><div id="jAnsBox" class="jline" style="display:none"><input id="jAns" maxlength="38" autocomplete="off" placeholder="اكتب إجابتك (أو قولها في المايك 🎤)"><button class="btn" onclick="jSend()">ارسل</button></div>`);
+        <button class="btn" onclick="jAsk()">📢 اسأل</button></div></aside></div>`
+      :`<iframe id="jFrame" class="jframe" title="السباق" style="display:none"></iframe><div id="jAnsBox" class="jline" style="display:none"><input id="jAns" maxlength="38" autocomplete="off" placeholder="اكتب إجابتك (أو قولها في المايك 🎤)"><button class="btn" onclick="jSend()">ارسل</button></div><div id="jBoard" class="jboard"></div></div></div>`)+'<div class="jmini" id="jMini"></div>';
     if(judge) jSegsUI();
     if(judge){ const t=$('jText'); t.addEventListener('input',()=>{ if(jBank&&t.value.trim()!==jBank.t){ jBank=null; $('jKeyAns').textContent=''; $('jOptsL').style.display='none'; } }); }
   }
@@ -179,7 +179,7 @@ function renderJudge(box){
   $('jRole').innerHTML=judge?`<div class="pcard">⚖️ <b>انت الحكم!</b><br><small>اسأل، واحكم، وادّي وخد نقط براحتك... وممكن تظلم بهزار 😈</small></div>`
     :`<p class="stats">⚖️ الحكم: ${avatar(players[meta.host]?players[meta.host].c:'')} <b>${nameOf(meta.host)}</b> | كلامه نهائي 🔨</p>`;
   const tg=jTarget(), cds=jCards();
-  $('jRound').innerHTML=`السؤال <b>${num(meta.qn)}</b>`;
+  $('jRound').innerHTML=`السؤال <b>${q?q.n||1:0}</b>`;
   $('jTarget').innerHTML=judge?`الهدف <select onchange="jSetTarget(this.value)">${[5,10,15,20,30].map(n=>`<option${n===tg?' selected':''}>${n}</option>`).join('')}</select>`:`الهدف <b>${tg}</b> نقطة`;
   if(judge) $('jTools').innerHTML=`<div class="vbtns jtimebtns"><span class="stats">⏱️ المؤقت:</span>${[5,10,30].map(n=>`<button class="opt" onclick="jTimer(${n})">${n} ث</button>`).join('')}<button class="opt" onclick="jTimer(0)">⏹️</button></div>`;
   if(judge&&turn&&turn!==jLastTurn&&q&&!q.d){ jLastTurn=turn; jTimer(5); } else if(!turn) jLastTurn='';
@@ -190,6 +190,9 @@ function renderJudge(box){
     return `<div class="jsc${id===turn?' jturn':''}${id===me?' jme':''}">${lead.length===1&&rows.length>1&&id===lead[0]?'<span class="jcrown">👑</span>':''}<div class="jsc-av">${avatar(players[id].c)}</div><div class="jsc-n${sc[id]<0?' neg':''}${bump?' bump':''}" dir="ltr">${sc[id]}</div><div class="jminis">${'<i class="y"></i>'.repeat(cd[0])}${'<i class="r"></i>'.repeat(Math.min(cd[1],5))}</div><div class="jsc-nm">${nameOf(id)}${id===me?' (انت)':''}</div><small class="jsc-st">${st||'&nbsp;'}</small>${judge?
       `<span class="jadj"><button onclick="jAdj('${id}',-1)" class="mn">-1</button><button onclick="jAdj('${id}',1)">+1</button><button onclick="jAdj('${id}',2)">+2</button><button title="إنذار" onclick="jCard('${id}','y')" class="cy">🟨</button><button title="طرد" onclick="jCard('${id}','r')" class="cr">🟥</button><button title="اظلمه" onclick="jUnfair('${id}')">😈</button><button title="اكرمه" onclick="jGift('${id}')">🎁</button></span>`:''}</div>`;
   }).join(''):'<p class="stats">مفيش متسابقين لسه... ابعت الكود لصحابك 📤</p>';
+  /* لوحة النقط الصغيرة تحت على اليمين: ظاهرة للكل طول الوقت */
+  $('jMini').innerHTML=rows.map(id=>{ const bi=q&&!q.d?buzz.indexOf(id):-1, b=id===turn?'🎤':bi>=0?'🔔':'';
+    return `<div class="jm${id===turn?' t':''}${id===me?' me':''}">${b?`<i>${b}</i>`:''}<div class="jm-av">${avatar(players[id].c)}</div><b class="${sc[id]<0?'neg':''}" dir="ltr">${sc[id]}</b></div>`; }).join('');
   rows.forEach(id=>jPrev[id]=sc[id]); jTick();
   /* السؤال */
   if(!q) $('jQ').innerHTML=`<div class="pcard">⏳ ${judge?'اكتب أول سؤال تحت وادوس "اسأل" 👇':'الحكم بيجهّز السؤال...'}</div>`;
@@ -198,7 +201,7 @@ function renderJudge(box){
     let h='';
     if(q&&q.g&&!q.d){
       const fin=jRaceDone(), k=jKey();
-      if(fin.length&&jAwarded!==k){ jAwarded=k; const w=fin[0]; jScore(w,q.v,'g',`🏁 ${players[w].name} خلّص ${J_RACE[q.g]} الأول! ${sign(q.v)}`,{q:JSON.stringify({t:q.t,o:[],v:q.v,s:q.s,g:q.g,gs:q.gs,d:1})}); }
+      if(fin.length&&jAwarded!==k){ jAwarded=k; const w=fin[0]; jScore(w,q.v,'g',`🏁 ${players[w].name} خلّص ${J_RACE[q.g]} الأول! ${sign(q.v)}`,{q:JSON.stringify({t:q.t,o:[],v:q.v,n:q.n,s:q.s,g:q.g,gs:q.gs,d:1})}); }
       const lost=jContestants().filter(jRaceLost).length, all=jContestants().length;
       h+=`<p class="stats">🏁 المتسابقين بيلعبوا ${J_RACE[q.g]} دلوقتي... أول واحد يخلّص ياخد نقطة أوتوماتيك</p>`+(all&&lost===all?'<p class="stats">💥 كلهم خسروا! اقفل السؤال أو ادّي نقط براحتك</p>':'');
       h+='<div class="vbtns"><button class="opt" onclick="jClose()">🙈 اقفل السباق</button></div>';
@@ -280,7 +283,7 @@ window.jAsk=()=>{
   const v=1, o=(jBank&&jBank.t===t&&$('jOpts').checked)?jBank.o.map(s=>String(s).slice(0,60)):[];
   const sg=jBank&&jBank.t===t?jBank.seg.slice(0,30):'';
   const rg=jBank&&jBank.t===t&&jBank.g?{g:jBank.g,gs:jBank.gs}:{};
-  jSet({q:JSON.stringify(Object.assign({t,o,v:1,s:sg},rg)), qn:num(meta.qn)+1, out:'', ann:jStamp('n','',sg?`🎬 ${sg} | سؤال جديد! اضربوا الجرس 🔔`:'📢 سؤال جديد! اضربوا الجرس 🔔')});
+  const pq=jQ(); jSet({q:JSON.stringify(Object.assign({t,o,v:1,n:(pq?pq.n:0)+1,s:sg},rg)), qn:num(meta.qn)+1, out:'', ann:jStamp('n','',sg?`🎬 ${sg} | سؤال جديد! اضربوا الجرس 🔔`:'📢 سؤال جديد! اضربوا الجرس 🔔')});
   $('jText').value=''; $('jKeyAns').innerHTML=jBank?$('jKeyAns').innerHTML:''; $('jOptsL').style.display='none';
 };
 function jScore(id,delta,type,text,extra){
@@ -292,11 +295,12 @@ function jScore(id,delta,type,text,extra){
 }
 const sign=n=>(n>0?'+':'')+n;
 window.jRight=()=>{ const id=jTurn(), q=jQ(); if(!id||!q) return;
-  jScore(id,q.v,'g',`✅ إجابة ${players[id].name} صح! ${sign(q.v)}`,{q:JSON.stringify({t:q.t,o:q.o,v:q.v,s:q.s,d:1})}); };
+  jScore(id,q.v,'g',`✅ إجابة ${players[id].name} صح! ${sign(q.v)}`,{q:JSON.stringify({t:q.t,o:q.o,v:q.v,n:q.n,s:q.s,d:1})}); };
 window.jWrong=()=>{ const id=jTurn(), q=jQ(); if(!id||!q) return;
-  jScore(id,-1,'b',`❌ إجابة ${players[id].name} غلط! -1`,{out:[...jOut(),id].join(',').slice(0,600)}); };
+  /* الإجابة غلط: الجرس بيفتح تاني للكل (حتى اللي غلط يقدر يضرب تاني) */
+  jScore(id,-1,'b',`❌ إجابة ${players[id].name} غلط! -1 · 🔔 الجرس اتفتح تاني`,{qn:num(meta.qn)+1,out:''}); };
 window.jReopen=()=>{ if(isHost()&&jOk()&&jQ()) jSet({qn:num(meta.qn)+1, out:'', ann:jStamp('n','','🔁 الحكم فتح الجرس تاني!')}); };
-window.jClose=()=>{ const q=jQ(); if(isHost()&&jOk()&&q) jSet({q:JSON.stringify({t:q.t,o:q.o,v:q.v,s:q.s,g:q.g,gs:q.gs,d:1}), ann:jStamp('n','','🙈 الحكم قفل السؤال... محدش خد حاجة')}); };
+window.jClose=()=>{ const q=jQ(); if(isHost()&&jOk()&&q) jSet({q:JSON.stringify({t:q.t,o:q.o,v:q.v,n:q.n,s:q.s,g:q.g,gs:q.gs,d:1}), ann:jStamp('n','','🙈 الحكم قفل السؤال... محدش خد حاجة')}); };
 window.jAdj=(id,d)=>{ if(players[id]) jScore(id,d,d>0?'g':'b',`${d>0?'🎁':'🔨'} الحكم ${d>0?'ادّى':'خصم من'} ${players[id].name} ${sign(d)} ${pick(d>0?J_GOOD:J_BAD)}`); };
 window.jUnfair=id=>{ if(!players[id]) return; const d=-(1+Math.floor(Math.random()*2)); jScore(id,d,'b',`😈 ظلم رسمي! ${players[id].name} ${sign(d)} ${pick(J_BAD)}`); };
 window.jGift=id=>{ if(!players[id]) return; const d=1+Math.floor(Math.random()*2); jScore(id,d,'g',`🎁 هدية من الحكم! ${players[id].name} ${sign(d)} ${pick(J_GOOD)}`); };

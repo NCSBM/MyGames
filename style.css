@@ -1142,3 +1142,63 @@ body.voice-lock .vlock-note{display:block}
 
 .share-wrap{text-align:center;margin:10px 0}
 .share-wrap .btn.share{margin:0}
+
+/* ===== كازينو الألعاب: كله في شاشة واحدة ===== */
+.party:has(.jgrid.is-judge){max-width:1200px}
+.party:has(.jgrid){margin-top:0}
+.jgrid .jann{margin:4px 0;padding:6px 10px}
+.jgrid #jRole .pcard{padding:6px 10px;margin:4px 0}
+.jgrid #jRole .pcard small{display:none}
+.jgrid .jtop{margin:4px 0}
+.jgrid #jQ .pcard{margin:6px 0}
+.jgrid:not(.is-judge) .jboard{display:none}
+.jgrid.is-judge .jboard{gap:6px;margin:6px 0}
+.jgrid.is-judge .jsc{width:96px;padding:6px 4px;border-radius:12px}
+.jgrid.is-judge .jsc-av{width:38px;height:38px}
+.jgrid.is-judge .jsc-n{font-size:1.5rem}
+.jgrid.is-judge .jsc .jadj button{min-width:24px;padding:2px 4px;font-size:.75rem}
+.jside .jcompose{margin:0}
+.jside .jcompose textarea{min-height:64px}
+.jside .jsegs .opt{padding:4px 8px;font-size:.82rem}
+.jmini{position:fixed;right:14px;bottom:14px;z-index:45;display:flex;gap:8px;direction:rtl;background:#0b1220e6;border:1px solid #334155;border-radius:16px;padding:8px 10px;box-shadow:0 6px 24px #000a;backdrop-filter:blur(6px)}
+.jmini:empty{display:none}
+.jm{position:relative;display:flex;flex-direction:column;align-items:center;min-width:48px}
+.jm-av{width:46px;height:46px;border-radius:50%;overflow:hidden;background:#1e293b;border:2px solid #334155}
+.jm.t .jm-av{border-color:#facc15;box-shadow:0 0 10px #facc1588}
+.jm.me .jm-av{border-color:var(--accent)}
+.jm-av svg{width:100%;height:100%;display:block}
+.jm b{font-size:1.6rem;font-weight:900;line-height:1;color:#fff;text-shadow:0 2px 0 #000;margin-top:2px;font-variant-numeric:tabular-nums}
+.jm b.neg{color:#ef4444}
+.jm i{position:absolute;top:-6px;left:-4px;font-style:normal;font-size:.9rem}
+main:has(.jgrid) > h1{font-size:1.3rem;margin:2px 0}
+main:has(.jgrid) .countdown-big{min-height:0}
+@media(min-width:1000px){
+  .jgrid.is-judge{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;align-items:start}
+  .jgrid.is-judge .jside{grid-column:1;grid-row:1;position:sticky;top:10px;max-height:calc(100vh - 150px);overflow-y:auto}
+  .jgrid.is-judge .jmain{grid-column:2;grid-row:1;min-width:0}
+}
+@media(max-width:999px){
+  body.rb-on .jmini{bottom:112px;right:8px;padding:6px 8px}
+  .jm-av{width:36px;height:36px}.jm b{font-size:1.25rem}
+}
+
+.jgrid.is-judge #jRole{display:none}
+.jgrid #jTools .vbtns{display:inline-flex;margin:0;gap:4px;align-items:center}
+.jgrid #jTools .opt{padding:3px 8px;font-size:.8rem}
+.jgrid .pcard{padding:8px 12px}
+.jgrid #jQ .pcard b{font-size:1.15rem}
+.jgrid .jopts span{padding:6px 8px}
+.jgrid #jCtl .vbtns{margin:6px 0}
+.jgrid #jCtl .btn{padding:8px 16px}
+.jgrid #jCtl .opt{padding:4px 10px;font-size:.85rem}
+@media(min-width:1000px){ .jgrid.is-judge .jside{max-height:calc(100vh - 200px)} main:has(.jgrid.is-judge) .mascot:not(.float){margin:2px auto} }
+.jgrid.is-judge .jboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px}
+.jgrid.is-judge .jsc{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px;padding:4px 8px}
+.jgrid.is-judge .jsc-av{width:32px;height:32px}
+.jgrid.is-judge .jsc-n{font-size:1.3rem;min-width:2ch}
+.jgrid.is-judge .jsc-nm{font-size:.85rem;max-width:90px}
+.jgrid.is-judge .jsc-st{font-size:.7rem;min-height:0}
+.jgrid.is-judge .jsc .jadj{max-width:none;margin:0;flex-wrap:nowrap}
+.jgrid.is-judge .jcrown{top:-8px}
+main:has(.jgrid.is-judge) > h1{display:none}
+.jgrid #jCtl .pcard{padding:6px 10px;margin:4px 0}
