@@ -1139,3 +1139,6 @@ body.voice-lock .vlock-note{display:block}
   .sk-pad button small{display:none}
   .sk-tools button{padding:5px 2px}
 }
+
+.share-wrap{text-align:center;margin:10px 0}
+.share-wrap .btn.share{margin:0}

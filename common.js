@@ -289,8 +289,10 @@ function share(text,url){
   if(!b){
     b=document.createElement('button'); b.id='shareBtn'; b.type='button'; b.className='btn share';
     b.textContent=LG('📤 شارك نتيجتك','📤 Share your score');
-    const t=$('taunt'), anchor=t && t.closest('.mascot:not(.float)');
-    if(anchor) anchor.insertAdjacentElement('afterend',b); else document.querySelector('main').appendChild(b);
+    /* الزرار بييجي في آخر منطقة اللعب (بعد "لعبة جديدة")، قبل الإعلان وطريقة اللعب */
+    const m=document.querySelector('main'), wrap=document.createElement('div'); wrap.className='share-wrap'; wrap.appendChild(b);
+    const before=m&&m.querySelector(':scope > .ad-slot, :scope > section.howto, :scope > .howto');
+    if(before) before.insertAdjacentElement('beforebegin',wrap); else if(m) m.appendChild(wrap);
   }
   b.style.display='inline-block';
   b.onclick=async()=>{
