@@ -1202,3 +1202,10 @@ main:has(.jgrid) .countdown-big{min-height:0}
 .jgrid.is-judge .jcrown{top:-8px}
 main:has(.jgrid.is-judge) > h1{display:none}
 .jgrid #jCtl .pcard{padding:6px 10px;margin:4px 0}
+
+.jkey{margin-top:6px;padding-top:6px;border-top:1px dashed #475569;font-size:.95rem}
+.jkey b{color:#22c55e}
+.jv{display:inline-block;margin-inline-start:6px;padding:2px 8px;border-radius:8px;font-weight:800;font-size:.85rem}
+.jv.ok{background:#14532d;color:#bbf7d0}.jv.no{background:#7f1d1d;color:#fecaca}
+.btn.jsug{box-shadow:0 0 0 3px #facc15,0 0 16px #facc15aa;transform:scale(1.06)}
+.pchip b .neg{color:#ef4444}
