@@ -1209,3 +1209,14 @@ main:has(.jgrid.is-judge) > h1{display:none}
 .jv.ok{background:#14532d;color:#bbf7d0}.jv.no{background:#7f1d1d;color:#fecaca}
 .btn.jsug{box-shadow:0 0 0 3px #facc15,0 0 16px #facc15aa;transform:scale(1.06)}
 .pchip b .neg{color:#ef4444}
+/* casino round 5: options clickable + describe hints + sound toggle */
+.jopts button{background:var(--bg);color:inherit;border:2px solid var(--accent,#f59e0b);border-radius:8px;padding:10px 8px;font:inherit;font-size:1.05rem;cursor:pointer;transition:transform .1s,background .15s}
+.jopts button:hover{background:var(--accent,#f59e0b);color:#111}
+.jopts button:active{transform:scale(.97)}
+.jopts.can{animation:jpulse 1.2s ease-in-out 2}
+@keyframes jpulse{50%{transform:scale(1.02)}}
+.jopts span.sel{outline:2px solid var(--accent,#f59e0b)}
+.jhint{margin-top:8px;background:rgba(245,158,11,.1);border:1px dashed var(--accent,#f59e0b);border-radius:10px;padding:6px 10px;text-align:right}
+.jhint ul{margin:4px 0 0;padding-inline-start:18px}
+.jhint li{margin:3px 0;font-size:.95rem;color:var(--text,#f3f4f6)}
+.jsndb{cursor:pointer;border:0;font:inherit;color:inherit}
