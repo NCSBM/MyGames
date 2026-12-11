@@ -57,7 +57,7 @@ const hue=i=>`hsl(${(i*9+190)%360} 75% 58%)`;
 function reset(){ tower=[{x:80,w:200}]; score=0; combo=0; cam=0; fall=[]; st='ready'; spawn(); hideShare(); $('msg').textContent='Tap to start 👆'; showStats(); }
 function spawn(){ const top=tower[tower.length-1]; cur={x:-top.w,w:top.w,dir:1,sp:150+Math.min(220,score*7)}; if(tower.length%2===0){ cur.x=W; cur.dir=-1; } }
 function drop(){
-  if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; $('msg').textContent=''; }
+  if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; $('msg').textContent=''; return; }
   const top=tower[tower.length-1], l=Math.max(cur.x,top.x), r=Math.min(cur.x+cur.w,top.x+top.w), ov=r-l;
   if(ov<=0){ fall.push({x:cur.x,w:cur.w,y:tower.length,vy:0,c:hue(tower.length)}); return die(); }
   if(Math.abs(cur.x-top.x)<5){ combo++; flash=1; sfx('ok'); let w=top.w; if(combo>=3) w=Math.min(220,w+8); tower.push({x:top.x-(w-top.w)/2,w}); }
