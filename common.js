@@ -141,6 +141,9 @@ const ROOM=RQ.has('room')?{seed:+RQ.get('seed')||1,cat:RQ.get('cat')||'all',diff
 const RND=ROOM?seeded(ROOM.seed):Math.random;   /* نفس الأرقام العشوائية عند كل اللي في الأوضة */
 function roomFinish(score,label){ if(ROOM && window.parent!==window) parent.postMessage({type:'gw-finish',score:score,label:label},'/'); }
 if(ROOM) document.body.classList.add('in-room');
+/* وضع السباق (كازينو الألعاب): نفس صفحة اللعبة الأصلية بهدف قصير، وأول ما يوصل للهدف بيبعت الوقت للأوضة */
+const RACE=ROOM&&RQ.has('race')?Math.max(1,+RQ.get('race')||1):0, RACE_T0=performance.now();
+function raceDone(){ if(!RACE||raceDone.d) return; raceDone.d=1; const s=(performance.now()-RACE_T0)/1000; roomFinish(Math.round(s*10),'⏱️ '+s.toFixed(1)+' ث'); }
 const EMBED=!ROOM&&RQ.has('embed')&&window.parent!==window;   /* اللعبة مفتوحة جوه سيرفر الصحاب */
 if(EMBED) document.body.classList.add('in-embed');
 
@@ -416,8 +419,12 @@ document.querySelectorAll('.howto').forEach(sec=>{
   const vs=$('vside'); if(!vs||EN||EMBED) return;
   document.body.classList.add('has-vside');
   const fr=$('vframe'), load=()=>{ if(!fr.getAttribute('src')) fr.src='hangout.html?embed=1&side=1'; };
-  window.openVside=()=>{ load(); document.body.classList.toggle('vopen'); };
-  if(window.matchMedia('(min-width:1000px)').matches) load();
+  const DESK=window.matchMedia('(min-width:1000px)');
+  window.openVside=()=>{ load(); if(DESK.matches&&document.body.classList.contains('vhide')) return toggleVpin(); document.body.classList.toggle('vopen'); };
+  /* زرار التثبيت: يخفي/يظهر عمود الرومات على الكمبيوتر، والاختيار بيتحفظ */
+  window.toggleVpin=()=>{ const h=document.body.classList.toggle('vhide'); try{ localStorage.setItem('gw-vhide',h?'1':''); }catch(e){} if(!h) load(); };
+  try{ if(localStorage.getItem('gw-vhide')==='1') document.body.classList.add('vhide'); }catch(e){}
+  if(DESK.matches) load();
   window.addEventListener('message',e=>{ if(e.origin!==location.origin||e.source!==fr.contentWindow||!e.data||e.data.type!=='gw-voice') return;
     document.body.classList.toggle('voice-lock',!!e.data.on); });
   /* طول ما انت في روم: العب مع صحابك وسيرفر الصحاب والكازينو مقفولين، وباقي الألعاب بتفتح جوه الصفحة عشان الصوت ميقطعش */

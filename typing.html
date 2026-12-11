@@ -62,7 +62,7 @@ let best=store.get('typeBest',0);
 function showStats(){ $('stats').innerHTML=`أعلى سرعة: <b>${best||'-'}</b> كلمة في الدقيقة`; }
 function newGame(){
   clearInterval(tick); tick=null; running=false; done=false; idx=0; ok=0; bad=0; left=60;
-  const start=Math.floor(Math.random()*WORDS.length); words=[]; for(let i=0;i<120;i++) words.push(WORDS[(start+i)%WORDS.length]);
+  const start=Math.floor(RND()*WORDS.length); words=[]; for(let i=0;i<120;i++) words.push(WORDS[(start+i)%WORDS.length]);
   $('time').textContent=60; $('wpm').textContent=0; $('acc').textContent=100;
   const inp=$('inp'); inp.value=''; inp.disabled=false; hideShare(); say(''); render(); inp.focus({preventScroll:true});
 }
@@ -75,13 +75,14 @@ function update(){ const mins=(60-left)/60||1/60; $('wpm').textContent=Math.roun
 $('inp').addEventListener('input',e=>{
   if(done) return;
   const v=e.target.value;
-  if(!running && v.trim()){ running=true; tick=setInterval(()=>{ left--; $('time').textContent=left; update(); if(left<=0) finish(); },1000); }
+  if(!running && v.trim()){ running=true; if(!RACE) tick=setInterval(()=>{ left--; $('time').textContent=left; update(); if(left<=0) finish(); },1000); }
   if(/\s$/.test(v)){
     const typed=v.trim(); e.target.value='';
     if(!typed) return;
     const good=norm(typed)===norm(words[idx]);
     words[idx]=Object.assign(new String(words[idx]),{_ok:good});
     good?ok++:bad++; if(!good) sfx('bad');
+    if(RACE&&ok>=RACE){ idx++; render(); finish(); raceDone(); return; }
     idx++; if(idx>=words.length-10) words.push(...WORDS.slice(0,40));
     render(); update();
   } else {
@@ -96,7 +97,7 @@ function finish(){
   showStats(); say(r.msg+` (الدقة ${acc}%)`);
   gameOver(r.rec?'win':'lose',`سرعتي في الكتابة بالعربي ${wpm} كلمة في الدقيقة ⌨️ (دقة ${acc}%) تقدر تكتب أسرع؟`);
 }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden && running) finish(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && running && !RACE) finish(); });
 showStats(); newGame();
 welcome(best,`أعلى سرعة ليك ${best} كلمة في الدقيقة`,'صوابعك سريعة قد إيه على الكيبورد؟ ⌨️');
 

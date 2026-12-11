@@ -119,7 +119,10 @@ const J_RACE={schulte:'🔢 رتّب الأرقام',math:'➕ حساب سريع
 function jRaceDone(){ return jBuzzers().filter(id=>jBuzzOf(id).v.startsWith('f:')); }
 function jRaceLost(id){ const b=jBuzzOf(id); return !!b&&b.v==='x'; }
 let jFrameKey='', jAwarded='';
-function jRaceUrl(q){ return (q.g==='guess'||q.g==='words')?`${q.g}.html?room=1&seed=${q.gs||1}`:`race.html?room=1&seed=${q.gs||1}&m=${q.g}`; }
+/* السباق بيفتح صفحة اللعبة الأصلية نفسها (مكتوبة مرة واحدة) بهدف قصير */
+const RACE_PAGES={schulte:['schulte',1],math:['math',12],odd:['emojiodd',8],stroop:['stroop',15],memo:['memory',0],reflex:['reaction',5],type:['typing',12]};
+function jRaceUrl(q){ const sd=q.gs||1; if(q.g==='guess'||q.g==='words') return `${q.g}.html?room=1&seed=${sd}`;
+  const [pg,goal]=RACE_PAGES[q.g]||RACE_PAGES.schulte; return `${pg}.html?room=1&seed=${sd}`+(goal?`&race=${goal}`:''); }
 let jPrev={}, jLastTurn='';
 const jTarget=()=>[5,10,15,20,30].includes(meta.tg)?meta.tg:10;
 function jCards(){ const c=jParse(meta.cd,{}), o={}; for(const id in c) if(Array.isArray(c[id])) o[id]=[num(c[id][0])%2,Math.min(9,num(c[id][1]))]; return o; }
@@ -757,7 +760,7 @@ window.joinRoom=async(cIn)=>{
 function enter(c){
   code=c; joinedAt=now(); round=0; myRes=null; shownRes=0;
   try{ history.replaceState(null,'','?join='+c); }catch(e){}
-  $('codeShow').textContent=c; $('roomBar').style.display='block'; show('lobby');
+  $('codeShow').textContent=c; $('roomBar').style.display='flex'; document.body.classList.add('rb-on'); show('lobby');
   subs.push(onValue(ref(db,`rooms/${c}/meta`),s=>{ const v=s.val(); if(!v){ closed(); return; } meta=v; onMeta(); }));
   subs.push(onValue(ref(db,`rooms/${c}/players`),s=>{
     players=s.val()||{}; renderPlayers(); announce(); renderLive(); syncVoice(); renderParty(); maybeFinalize();
@@ -773,7 +776,7 @@ function cleanup(){
   subs.forEach(u=>{ try{ u(); }catch(e){} }); subs=[];
   stopVoiceInner(true); clearInterval(cdTimer);
   code=null; meta=null; players={};
-  $('roomBar').style.display='none'; $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false); partyUI(false);
+  $('roomBar').style.display='none'; document.body.classList.remove('rb-on'); $('frame').src='about:blank'; $('frame').style.display='none'; lettersUI(false); partyUI(false);
   try{ history.replaceState(null,'',location.pathname); }catch(e){}
 }
 function closed(){ if(!code) return; cleanup(); show('home'); err('الأوضة اتقفلت 🚪 صاحبها خرج'); say('الأوضة اتقفلت يا {n}... اعمل واحدة جديدة وبقى انت الريّس 👑'); }
@@ -809,7 +812,7 @@ function renderPlayers(){
   const arr=Object.entries(players).sort((a,b)=>num(b[1].pts)-num(a[1].pts));
   $('plist').innerHTML=arr.map(([id,p])=>
     `<div class="pchip${id===me?' me-chip':''}">${avatar(p.c)}<span>${esc(p.name)}${meta&&meta.host===id?' 👑':''}${p.voice===true?' 🎤':''}</span><b>${num(p.pts)} نقطة</b></div>`
-  ).join('')+`<div class="stats" style="width:100%">${arr.length} من ${MAX} لاعبين</div>`;
+  ).join('')+`<div class="stats rb-count">${arr.length} من ${MAX} لاعبين</div>`;
 }
 window.pickGame=g=>{ if(isHost() && ROOM_GAMES[g]) update(ref(db,`rooms/${code}/meta`),{game:g}); };
 window.pickLvl=l=>{ if(isHost() && LEVELS[l]) update(ref(db,`rooms/${code}/meta`),{lvl:+l}); };

@@ -57,7 +57,7 @@ let score=0, left=30, tick=null, ink=0, running=false;
 let best=store.get('stroopBest',0);
 function showStats(){ $('stats').innerHTML=`أعلى نتيجة: <b>${best||'-'}</b>`; }
 function next(){
-  const w=Math.floor(Math.random()*4); let k; do{ k=Math.floor(Math.random()*4); }while(k===w && Math.random()<.8);
+  const w=Math.floor(RND()*4); let k; do{ k=Math.floor(RND()*4); }while(k===w && RND()<.8);
   ink=k; const el=$('word'); el.textContent=C[w][0]; el.style.color=C[k][1];
 }
 function buildOpts(){
@@ -67,12 +67,13 @@ function buildOpts(){
 function pickC(i){
   if(!running) return;
   if(i===ink){ score++; sfx('ok'); } else { score=Math.max(0,score-1); sfx('bad'); buzz('lose'); }
-  $('score').textContent=score; next();
+  $('score').textContent=score; if(RACE&&score>=RACE){ stop(); raceDone(); return; } next();
 }
 function start(){
   if(running) return;
   running=true; score=0; left=30; $('score').textContent=0; $('time').textContent=30; $('startBtn').style.display='none';
   $('ask').textContent='اختار لون الكتابة 👇'; hideShare(); say(''); buildOpts(); next();
+  if(RACE){ $('time').textContent='🏁'; return; }
   tick=setInterval(()=>{ left--; $('time').textContent=left; if(left<=0) stop(); },1000);
 }
 function stop(){
@@ -83,7 +84,8 @@ function stop(){
   showStats(); say(r.msg);
   gameOver(r.rec?'win':'lose',`جبت ${score} نقطة في لون ولا كلمة 🎨 مخك يقدر يغلبني؟`);
 }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden && running) stop(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && running && !RACE) stop(); });
+if(RACE) start();
 showStats();
 welcome(best,`أعلى نتيجة ليك ${best}`,'مخك هيقرا الكلمة... بس انت لازم تختار اللون 😏🎨');
 

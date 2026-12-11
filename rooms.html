@@ -18,15 +18,20 @@
   <div class="taunt" id="taunt"></div>
 
   <section id="roomBar" style="display:none">
-    <div class="room-code">كود الأوضة: <b id="codeShow"></b>
-      <button class="btn alt sm" onclick="shareRoom()">📤 ابعت الكود لصحابك</button></div>
-    <div>
-      <button class="btn alt sm" id="micBtn" onclick="toggleVoice()">🎤 شغّل المايك</button>
-      <button class="btn alt sm" id="spkBtn" onclick="toggleSpk()">🔈 صوت صحابك شغال</button>
-      <button class="btn alt sm" id="stopV" onclick="stopVoice()" style="display:none">✖️ اقفل الصوت</button>
+    <div class="rb-top">
+      <div class="room-code">كود الأوضة: <b id="codeShow"></b></div>
+      <button class="btn alt sm" onclick="shareRoom()">📤 ابعت الكود لصحابك</button>
     </div>
-    <div class="reacts" id="reacts"></div>
+    <div class="rb-title">👥 الأعضاء</div>
     <div class="plist" id="plist"></div>
+    <div class="rb-bottom">
+      <div class="reacts" id="reacts"></div>
+      <div class="rb-voice">
+        <button class="btn alt sm" id="micBtn" onclick="toggleVoice()">🎤 شغّل المايك</button>
+        <button class="btn alt sm" id="spkBtn" onclick="toggleSpk()">🔈 صوت صحابك شغال</button>
+        <button class="btn alt sm" id="stopV" onclick="stopVoice()" style="display:none">✖️ اقفل الصوت</button>
+      </div>
+    </div>
   </section>
 
   <section id="home">

@@ -55,91 +55,66 @@
 <footer></footer>
 <script src="config.js"></script>
 <script src="common.js"></script>
+<script src="egypt.js"></script>
 <script>
-
-/* ===== باصرة: انت ضد الكمبيوتر لحد 101 ===== */
-const SU=['♠','♥','♦','♣'], RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-let deck, hand, chand, table, mine, cmine, mb, cb, total=[0,0], last=-1, turn, busy=false, over=true;
+/* ===== باصرة: انت ضد الكمبيوتر لحد 101. القواعد كلها في egypt.js (BASRA) ونفس المحرك بيشتغل في الأوض ===== */
+let s, total=[0,0], busy=false, over=true;
 let S=store.get('basraStats',{w:0,l:0,basra:0});
 const msg=t=>$('msg').textContent=t;
-const isSevenD=c=>c.r===7&&c.s===2;
-const cardH=(c,cls='',on='')=>`<span class="ec${c.s===1||c.s===2?' red':''} ${cls}" ${on}><span>${RK[c.r]}</span><span class="cs">${SU[c.s]}</span></span>`;
-function showStats(){ $('stats').innerHTML=`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | باصرات <b>${S.basra}</b>`; }
-function mkDeck(){ const d=[]; for(let s=0;s<4;s++) for(let r=1;r<=13;r++) d.push({r,s}); return shuffle(d); }
-/* أحسن أكلة لورقة: بترجع الورق اللي هيتاكل */
-function capture(c,tb){
-  if(!tb.length) return [];
-  if(c.r===11||isSevenD(c)) return tb.slice();
-  if(c.r>10) return tb.filter(x=>x.r===c.r);
-  const same=tb.filter(x=>x.r===c.r), rest=tb.filter(x=>x.r<c.r&&x.r<=10);
-  let best=[];
-  (function rec(i,pool,taken){ if(taken.length>best.length) best=taken.slice();
-    if(i>=pool.length) return;
-    /* جرّب مجموعة فيها الورقة i مجموعها = الرقم */
-    const others=pool.slice(i+1).map((x,k)=>i+1+k);
-    const n=others.length;
-    for(let m=0;m<(1<<Math.min(n,10));m++){ let sum=pool[i].r, idx=[i];
-      for(let b=0;b<Math.min(n,10);b++) if(m&(1<<b)){ sum+=pool[others[b]].r; idx.push(others[b]); if(sum>c.r) break; }
-      if(sum===c.r){ const left=pool.filter((_,k)=>!idx.includes(k)); rec(0,left,taken.concat(idx.map(k=>pool[k]))); } }
-    rec(i+1,pool,taken);
-  })(0,rest,[]);
-  return same.concat(best);
-}
-const isBasra=(c,cap,tb)=>tb.length>0&&cap.length===tb.length&&c.r!==11;
+const R=c=>BASRA.r(c);
+function showStats(){ $('stats').innerHTML=LG(`مكسب <b>${S.w}</b> | خسارة <b>${S.l}</b> | باصرات <b>${S.basra}</b>`,`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Basras <b>${S.basra}</b>`); }
 function newGame(){ total=[0,0]; over=false; hideShare(); newHand(); }
 window.newGame=newGame;
-function newHand(){
-  deck=mkDeck(); table=[];
-  while(table.length<4){ const c=deck.pop(); if(c.r===11||isSevenD(c)){ deck.unshift(c); continue; } table.push(c); }
-  hand=[]; chand=[]; mine=0; cmine=0; mb=0; cb=0; last=-1; turn=0; busy=false; deal(); msg('دورك! ارمي ورقة 🃏'); draw();
+function newHand(){ s=BASRA.start(1+Math.floor(Math.random()*1e9),2); busy=false; msg(LG('دورك! ارمي ورقة 🃏','Your turn! Play a card 🃏')); draw(); }
+function draw(hit,extra){
+  $('score').innerHTML=LG(`<span>🫵 انت: <b>${total[0]}</b> نقطة · ${s.got[0]} ورقة · ${s.bas[0]} باصرة</span><span>🤖 الكمبيوتر: <b>${total[1]}</b> نقطة · ${s.got[1]} ورقة · ${s.bas[1]} باصرة</span><span>🂠 فاضل ${s.deck.length}</span>`,
+    `<span>🫵 You: <b>${total[0]}</b> points · ${s.got[0]} cards · ${s.bas[0]} Basra</span><span>🤖 Computer: <b>${total[1]}</b> points · ${s.got[1]} cards · ${s.bas[1]} Basra</span><span>🂠 Left ${s.deck.length}</span>`);
+  $('cpu').innerHTML=s.hands[1].map(()=>'<span class="ec back small"></span>').join('');
+  $('cpuInfo').textContent=LG(`(${s.hands[1].length} ورقات)`,`(${s.hands[1].length} cards)`);
+  const tb=extra!=null?s.table.concat([extra]):s.table;
+  $('table').innerHTML=tb.length?tb.map(c=>BASRA.html(c,hit&&hit.includes(c)?'hit':'')).join(''):`<span class="elbl" style="color:#bbf7d0">${LG('الأرض فاضية','The table is empty')}</span>`;
+  $('hand').innerHTML=s.hands[0].map(c=>BASRA.html(c,!busy&&s.turn===0&&!over?'play':'',`onclick="playCard(${c})"`)).join('');
 }
-function deal(){ for(let i=0;i<4;i++){ hand.push(deck.pop()); chand.push(deck.pop()); } }
-function draw(hit){
-  $('score').innerHTML=`<span>🫵 انت: <b>${total[0]}</b> نقطة · ${mine} ورقة · ${mb} باصرة</span><span>🤖 الكمبيوتر: <b>${total[1]}</b> نقطة · ${cmine} ورقة · ${cb} باصرة</span><span>🂠 فاضل ${deck.length}</span>`;
-  $('cpu').innerHTML=chand.map(()=>'<span class="ec back small"></span>').join('');
-  $('cpuInfo').textContent=`(${chand.length} ورقات)`;
-  $('table').innerHTML=table.length?table.map(c=>cardH(c,hit&&hit.includes(c)?'hit':'')).join(''):'<span class="elbl" style="color:#bbf7d0">الأرض فاضية</span>';
-  $('hand').innerHTML=hand.map((c,i)=>cardH(c,!busy&&turn===0&&!over?'play':'',`onclick="playCard(${i})"`)).join('');
-}
-window.playCard=i=>{ if(busy||turn!==0||over||!hand[i]) return; play(0,i); };
-function play(p,i){
-  busy=true; const h=p===0?hand:chand, c=h.splice(i,1)[0], tb=table.slice(), cap=capture(c,tb);
-  table.push(c); draw(cap.length?cap.concat([c]):null); sfx('click');
+window.playCard=c=>{ if(busy||s.turn!==0||over||!s.hands[0].includes(c)) return; play(0,c); };
+function play(p,c){
+  busy=true; const cap=BASRA.capture(c,s.table), left=s.deck.length;
+  s.hands[p]=s.hands[p].filter(x=>x!==c); draw(cap.length?cap.concat([c]):null,c); s.hands[p].push(c); sfx('click');
   setTimeout(()=>{
-    if(cap.length){ const basra=isBasra(c,cap,tb); table=table.filter(x=>x!==c&&!cap.includes(x)); last=p;
-      if(p===0){ mine+=cap.length+1; if(basra){ mb++; S.basra++; store.set('basraStats',S); msg(`باصرة! 🔥 +10`); say(pick(['باصرة يا معلم! 🔥','كنست الأرض! 🧹 باصرة'])); sfx('win'); } else { msg(`أكلت ${cap.length} ورقة 😋`); sfx('ok'); } }
-      else { cmine+=cap.length+1; if(basra){ cb++; msg('الكمبيوتر عمل باصرة! 😱'); say(pick(['اتعملت عليك باصرة يا {n} 😂','الكمبيوتر كنس الأرض! 🧹'])); sfx('bad'); } else msg(`الكمبيوتر أكل ${cap.length} ورقة`); } }
-    else msg(p===0?'رميت ورقة على الأرض':'الكمبيوتر رمى ورقة');
-    draw(); setTimeout(()=>step(p),450); },650);
+    BASRA.act(s,p,{t:'p',c}); const L=s.last; let lead=false;
+    if(L.cap.length){
+      if(p===0){ if(L.bas){ S.basra++; store.set('basraStats',S); showStats(); msg(LG('باصرة! 🔥 +10','Basra! 🔥 +10')); say(pick([LG('باصرة يا معلم! 🔥','Basra, boss! 🔥'),LG('كنست الأرض! 🧹 باصرة','You swept the table! 🧹 Basra')])); sfx('win'); } else { msg(LG(`أكلت ${L.cap.length} ورقة 😋`,`You took ${L.cap.length} cards 😋`)); sfx('ok'); } lead=true; }
+      else { if(L.bas){ msg(LG('الكمبيوتر عمل باصرة! 😱','The computer scored a Basra! 😱')); say(pick([LG('اتعملت عليك باصرة يا {n} 😂','You got Basra’d, {n} 😂'),LG('الكمبيوتر كنس الأرض! 🧹','The computer swept the table! 🧹')])); sfx('bad'); } else msg(LG(`الكمبيوتر أكل ${L.cap.length} ورقة`,`The computer took ${L.cap.length} cards`)); } }
+    else msg(p===0?LG('رميت ورقة على الأرض','You played a card on the table'):LG('الكمبيوتر رمى ورقة','The computer played a card'));
+    if(s.deck.length<left){ msg(LG('اتوزع ورق جديد 🃏','New cards dealt 🃏')); lead=true; }
+    draw(); setTimeout(()=>step(lead),450); },650);
 }
-function step(p){
-  if(!hand.length&&!chand.length){ if(deck.length){ deal(); msg('اتوزع ورق جديد 🃏'); } else return endHand(); }
-  turn=1-p; busy=false; draw();
-  if(turn===1){ busy=true; setTimeout(()=>play(1,cpuPick()),700); } else if(!/باصرة|أكلت/.test($('msg').textContent)) msg('دورك! ارمي ورقة 🃏');
+function step(lead){
+  if(s.done) return endHand();
+  busy=false; draw();
+  if(s.turn===1){ busy=true; setTimeout(()=>play(1,cpuPick()),700); } else if(!lead) msg(LG('دورك! ارمي ورقة 🃏','Your turn! Play a card 🃏'));
 }
 function cpuPick(){
-  let best=0, bs=-1e9;
-  chand.forEach((c,i)=>{ const cap=capture(c,table); let s=cap.length*3;
-    if(isBasra(c,cap,table)) s+=60;
-    if(c.r===11) s-=table.length<4?12:0;
-    if(!cap.length){ const after=table.concat([c]); const sum=after.reduce((a,x)=>a+(x.r<=10?x.r:0),0);
-      if(after.length===1) s-=20; if(after.every(x=>x.r<=10)&&sum<=10) s-=15; if(c.r>=12) s+=4; if(c.r===11||isSevenD(c)) s-=25; }
-    s+=Math.random(); if(s>bs){ bs=s; best=i; } });
+  let best=s.hands[1][0], bs=-1e9; const tbl=s.table;
+  s.hands[1].forEach(c=>{ const cap=BASRA.capture(c,tbl); let sc=cap.length*3;
+    if(tbl.length>0&&cap.length===tbl.length&&R(c)!==11) sc+=60;
+    if(R(c)===11) sc-=tbl.length<4?12:0;
+    if(!cap.length){ const after=tbl.concat([c]); const sum=after.reduce((a,x)=>a+(R(x)<=10?R(x):0),0);
+      if(after.length===1) sc-=20; if(after.every(x=>R(x)<=10)&&sum<=10) sc-=15; if(R(c)>=12) sc+=4; if(R(c)===11||BASRA.sevenD(c)) sc-=25; }
+    sc+=Math.random(); if(sc>bs){ bs=sc; best=c; } });
   return best;
 }
 function endHand(){
-  if(table.length&&last>=0){ if(last===0) mine+=table.length; else cmine+=table.length; table=[]; }
-  const pts=[mb*10+(mine>cmine?30:0), cb*10+(cmine>mine?30:0)]; total[0]+=pts[0]; total[1]+=pts[1]; draw();
-  let t=`الجولة خلصت: انت ${mine} ورقة و${mb} باصرة (+${pts[0]}) · الكمبيوتر ${cmine} ورقة و${cb} باصرة (+${pts[1]})`;
+  const pts=s.pts; total[0]+=pts[0]; total[1]+=pts[1]; draw();
+  const t=LG(`الجولة خلصت: انت ${s.got[0]} ورقة و${s.bas[0]} باصرة (+${pts[0]}) · الكمبيوتر ${s.got[1]} ورقة و${s.bas[1]} باصرة (+${pts[1]})`,
+    `Round over: you ${s.got[0]} cards and ${s.bas[0]} Basra (+${pts[0]}) · computer ${s.got[1]} cards and ${s.bas[1]} Basra (+${pts[1]})`);
   if(Math.max(...total)>=101&&total[0]!==total[1]){ over=true; busy=false;
-    if(total[0]>total[1]){ S.w++; msg('🏆 '+t+' · كسبت الماتش!'); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في الباصرة ${total[0]}-${total[1]} 🃏 تقدر تعملها؟`); }
-    else { S.l++; msg('😅 '+t+' · الكمبيوتر كسب الماتش'); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في الباصرة ${total[1]}-${total[0]} 🃏 تقدر تكسبه انت؟`); }
+    if(total[0]>total[1]){ S.w++; msg('🏆 '+t+LG(' · كسبت الماتش!',' · You won the match!')); say(pick(MSG.win)); gameOver('win',LG(`كسبت الكمبيوتر في الباصرة ${total[0]}-${total[1]} 🃏 تقدر تعملها؟`,`I beat the computer at Basra ${total[0]}-${total[1]} 🃏 Can you do it?`)); }
+    else { S.l++; msg('😅 '+t+LG(' · الكمبيوتر كسب الماتش',' · the computer won the match')); say(pick(MSG.lose)); gameOver('lose',LG(`الكمبيوتر غلبني في الباصرة ${total[1]}-${total[0]} 🃏 تقدر تكسبه انت؟`,`The computer beat me at Basra ${total[1]}-${total[0]} 🃏 Can you beat it?`)); }
     store.set('basraStats',S); showStats(); draw(); return; }
   msg(t); busy=true; setTimeout(newHand,2600);
 }
 showStats(); newGame();
-welcome(S.w,`كسبت ${S.w} ماتش`,'يلا باصرة! ركّز في الحساب واكنس الأرض 🧹');
-
+welcome(S.w,LG(`كسبت ${S.w} ماتش`,`I won ${S.w} matches`),LG('يلا باصرة! ركّز في الحساب واكنس الأرض 🧹','Basra time! Do the math and sweep the table 🧹'));
 </script>
 </body>
 </html>

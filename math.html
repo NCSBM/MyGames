@@ -58,29 +58,31 @@ let B=store.get('mathBest',{});
 function showStats(){ const b=k=>B[k]??'-'; $('stats').innerHTML=`أعلى نتيجة ⬅️ أطفال: <b>${b('kids')}</b> | متوسط: <b>${b('mid')}</b> | صعب: <b>${b('hard')}</b>`; }
 function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,n])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${n}</button>`).join(''); }
 function setLv(k){ if(running||!LV[k]) return; lv=k; renderLv(); }
-const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const ri=(a,b)=>a+Math.floor(RND()*(b-a+1));
 function makeQ(){
   let a,b,op;
-  if(lv==='kids'){ op=Math.random()<.5?'+':'−'; a=ri(1,20); b=ri(1,op==='+'?20:a); }
+  if(lv==='kids'){ op=RND()<.5?'+':'−'; a=ri(1,20); b=ri(1,op==='+'?20:a); }
   else if(lv==='mid'){ op=['+','−','×'][ri(0,2)]; if(op==='×'){ a=ri(2,12); b=ri(2,12); } else { a=ri(10,99); b=ri(1,op==='+'?99:a); } }
   else { op=['+','−','×','÷'][ri(0,3)]; if(op==='×'){ a=ri(6,25); b=ri(3,15); } else if(op==='÷'){ b=ri(2,12); a=b*ri(2,15); } else { a=ri(50,499); b=ri(10,op==='+'?499:a); } }
   ans= op==='+'?a+b : op==='−'?a-b : op==='×'?a*b : a/b;
   $('q').textContent=`${a} ${op} ${b} = ؟`;
   const set=new Set([ans]); let guard=0;
-  while(set.size<4 && guard++<50){ const d=ri(1,Math.max(3,Math.round(Math.abs(ans)*.15)))*(Math.random()<.5?-1:1); const v=ans+d; if(v>=0) set.add(v); }
+  while(set.size<4 && guard++<50){ const d=ri(1,Math.max(3,Math.round(Math.abs(ans)*.15)))*(RND()<.5?-1:1); const v=ans+d; if(v>=0) set.add(v); }
   while(set.size<4) set.add(ans+set.size*2);
   $('opts').innerHTML='';
-  shuffle([...set]).forEach(v=>{ const btn=document.createElement('button'); btn.type='button'; btn.className='mopt'; btn.textContent=v; btn.onclick=()=>pickA(v,btn); $('opts').appendChild(btn); });
+  shuffle([...set],RND).forEach(v=>{ const btn=document.createElement('button'); btn.type='button'; btn.className='mopt'; btn.textContent=v; btn.onclick=()=>pickA(v,btn); $('opts').appendChild(btn); });
 }
 function pickA(v,btn){
   if(!running) return;
-  if(v===ans){ score++; $('score').textContent=score; sfx('ok'); makeQ(); }
+  if(v===ans){ score++; $('score').textContent=score; sfx('ok'); if(RACE&&score>=RACE){ stop(); raceDone(); return; } makeQ(); }
+  else if(RACE){ sfx('bad'); btn.classList.add('wrong'); btn.disabled=true; }
   else { left=Math.max(0,left-3); $('time').textContent=left; sfx('bad'); btn.classList.add('wrong'); btn.disabled=true; if(!left) stop(); }
 }
 function start(){
   if(running) return;
   running=true; score=0; left=60; $('score').textContent=0; $('time').textContent=60; $('startBtn').style.display='none'; hideShare(); say('');
   makeQ();
+  if(RACE){ $('time').textContent='🏁'; return; }
   tick=setInterval(()=>{ left--; $('time').textContent=left; if(left<=0) stop(); },1000);
 }
 function stop(){
@@ -90,7 +92,8 @@ function stop(){
   showStats(); say(r.msg);
   gameOver(r.rec?'win':'lose',`حليت ${score} مسألة في 60 ثانية (${LV[lv]}) 🧮 تقدر تحل أكتر؟`);
 }
-document.addEventListener('visibilitychange',()=>{ if(document.hidden && running) stop(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && running && !RACE) stop(); });
+if(RACE) start();
 showStats(); renderLv();
 welcome(B.kids,`أعلى نتيجة ليك في الأطفال ${B.kids}`,'60 ثانية وكام مسألة... مخك سريع قد إيه؟ 🧮');
 

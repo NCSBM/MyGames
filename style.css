@@ -666,8 +666,20 @@ body.hg-sidemode .hg-chs{max-height:none}
 .vside iframe{width:100%;height:100%;border:0;display:block}
 .vside .vtitle{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-weight:800;color:var(--accent);border-bottom:1px solid #1f2937}
 .vside .vtitle button{display:none;background:none;border:0;color:#94a3b8;font-size:1.2rem;cursor:pointer}
+.vside .vtitle .vpin{display:inline-block;font-size:1rem;border-radius:8px;padding:2px 6px}.vside .vtitle .vpin:hover{background:#1f2937}
+@media(min-width:1000px){
+  body.has-vside:not(.vhide) main{max-width:none;width:auto;margin-right:0;padding-inline:clamp(16px,3vw,48px)}
+  body.has-vside main .intro{max-width:900px;margin-inline:auto}
+  body.has-vside.vhide .vside{display:none}
+  body.has-vside.vhide main,body.has-vside.vhide footer,body.has-vside.vhide header{margin-left:auto}
+  body.has-vside.vhide main{max-width:1400px}
+  body.has-vside.vhide .vtog{display:inline-flex}
+  body.has-vside.vhide .vplay{left:0}
+  body.has-vside.vhide .mascot.float{left:24px}
+}
 .vside .vbody{height:calc(100% - 42px)}
 @media(max-width:999px){
+  .vside .vtitle .vpin{display:none}
   body.has-vside.vopen .vside{display:block;position:fixed;inset:0 auto 0 0;width:min(300px,86vw);background:#0b1220;z-index:60;box-shadow:8px 0 30px #000a}
   .vside .vtitle button{display:block}
 }
@@ -1044,3 +1056,36 @@ body.voice-lock .vlock-note{display:block}
 
 /* g:colormix */
 .cmx{display:flex;justify-content:center;gap:14px;margin:10px 0}.cmx div{width:120px;height:120px;max-width:40vw;max-height:40vw;border-radius:50%;border:4px solid #e2e8f0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}.cmr{display:flex;flex-direction:column;gap:8px;max-width:320px;margin:0 auto}.cmr .r{display:flex;align-items:center;gap:8px;justify-content:center;direction:ltr}.cmr .r b{width:28px;height:28px;border-radius:50%}.cmr .r span{min-width:70px;text-align:center;font-size:20px;letter-spacing:2px}.cmr button{width:44px;height:40px;font-size:22px;border-radius:10px;border:0;background:#334155;color:#fff;cursor:pointer}
+
+/* لوحة الأوضة الجانبية: الكود فوق، الأعضاء في النص، المايك تحت، وبتفضل ظاهرة وانت بتلعب */
+#roomBar{flex-direction:column;gap:6px;align-items:center}
+.rb-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.rb-top .room-code{margin:0}.rb-top .btn.sm{margin-top:0}
+.rb-title{display:none}
+.rb-count{width:100%}
+.rb-voice{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.rb-voice .btn.sm{margin-top:0}
+@media(min-width:1000px){
+  body.rb-on main{margin-left:300px;max-width:none;width:auto;margin-right:0;padding-inline:clamp(16px,3vw,48px)}
+  body.rb-on #roomBar{position:fixed;left:0;top:0;bottom:0;width:290px;background:#0b1220;border-inline-start:1px solid #1f2937;z-index:30;padding:14px 12px;align-items:stretch;gap:10px;box-sizing:border-box}
+  body.rb-on header,body.rb-on footer{margin-left:300px}
+  body.rb-on .rb-top{flex-direction:column;border-bottom:1px solid #1f2937;padding-bottom:12px}
+  body.rb-on .rb-title{display:block;font-weight:800;color:var(--accent);text-align:start}
+  body.rb-on .plist{flex:1;overflow-y:auto;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;margin:0;min-height:0}
+  body.rb-on .pchip{border-radius:12px;padding:6px 10px}
+  body.rb-on .pchip span{flex:1;text-align:start}
+  body.rb-on .rb-bottom{border-top:1px solid #1f2937;padding-top:10px}
+  body.rb-on .reacts{margin:0 0 8px;max-height:132px;overflow-y:auto}
+  body.rb-on .rb-voice{flex-direction:column}
+  body.rb-on .rb-voice .btn{width:100%}
+  body.rb-on .mascot.float{left:314px}
+}
+@media(max-width:999px){
+  body.rb-on .rb-bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#0b1220ee;border-top:1px solid #1f2937;padding:6px 8px;backdrop-filter:blur(6px)}
+  body.rb-on .rb-bottom .reacts{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:0 0 4px}
+  body.rb-on .rb-bottom .reacts .opt{flex:none;white-space:nowrap;padding:3px 9px;font-size:.85rem}
+  body.rb-on .rb-voice{flex-wrap:nowrap}
+  body.rb-on .rb-voice .btn.sm{padding:5px 8px;font-size:.8rem;white-space:nowrap}
+  body.rb-on{padding-bottom:110px}
+}
+.in-room #sz{display:none!important}

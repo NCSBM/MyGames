@@ -59,7 +59,7 @@
 <script src="common.js"></script>
 <script>
 const box=$('box');
-let state='idle', t0=0, timer=null;
+let state='idle', t0=0, timer=null, raceN=0;
 let best=store.get('bestReaction',0), last5=store.get('reactLast',[]);
 const EARLY=['بدري! الصبر مفتاح الفرج 😅','استعجلت! الأخضر لسه مجاش 🙈','مش كده! استنى الأخضر 😤'];
 
@@ -80,11 +80,12 @@ box.addEventListener('pointerdown',()=>{
     const r=judge(ms,best||null,false,'ملّي ثانية');
     if(r.rec){ best=ms; store.set('bestReaction',best); }
     say(r.msg); upd();
+    if(RACE){ raceN=(raceN||0)+1; if(raceN>=RACE){ state='done'; set('#15803d','🏁 خلّصت!'); raceDone(); return; } }
     gameOver(r.rec?'win':'draw', `رد فعلي ${ms} ملّي ثانية ⚡ تقدر تبقى أسرع مني؟`);
     set('','⏱️ '+ms+' ملّي ثانية، دوس عشان تحاول تاني');
-  } else {
+  } else if(state!=='done') {
     state='wait'; say(''); set('#991b1b','استنى اللون الأخضر...');
-    timer=setTimeout(()=>{ state='go'; t0=performance.now(); set('#15803d','دوس دلوقتي! ⚡'); }, 1500+Math.random()*2500);
+    timer=setTimeout(()=>{ state='go'; t0=performance.now(); set('#15803d','دوس دلوقتي! ⚡'); }, 1500+RND()*2500);
   }
 });
 upd();
