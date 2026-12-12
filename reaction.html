@@ -80,7 +80,7 @@ box.addEventListener('pointerdown',()=>{
     const r=judge(ms,best||null,false,'ملّي ثانية');
     if(r.rec){ best=ms; store.set('bestReaction',best); }
     say(r.msg); upd();
-    if(RACE){ raceN=(raceN||0)+1; if(raceN>=RACE){ state='done'; set('#15803d','🏁 خلّصت!'); raceDone(); return; } }
+    if(RACE){ raceN=(raceN||0)+1; raceStep(raceN); if(raceN>=RACE){ state='done'; set('#15803d','🏁 خلّصت!'); raceDone(); return; } }
     gameOver(r.rec?'win':'draw', `رد فعلي ${ms} ملّي ثانية ⚡ تقدر تبقى أسرع مني؟`);
     set('','⏱️ '+ms+' ملّي ثانية، دوس عشان تحاول تاني');
   } else if(state!=='done') {

@@ -143,7 +143,21 @@ function roomFinish(score,label){ if(ROOM && window.parent!==window) parent.post
 if(ROOM) document.body.classList.add('in-room');
 /* وضع السباق (كازينو الألعاب): نفس صفحة اللعبة الأصلية بهدف قصير، وأول ما يوصل للهدف بيبعت الوقت للأوضة */
 const RACE=ROOM&&RQ.has('race')?Math.max(1,+RQ.get('race')||1):0, RACE_T0=performance.now();
-function raceDone(){ if(!RACE||raceDone.d) return; raceDone.d=1; const s=(performance.now()-RACE_T0)/1000; roomFinish(Math.round(s*10),'⏱️ '+s.toFixed(1)+' ث'); }
+/* شريط السباق: يوضح للمتسابق المطلوب منه وهو وصل لفين، ويبلّغ الأوضة بالتقدم */
+const RACE_HINT={reaction:'دوس أول ما اللون يقلب أخضر 🟢 (الدوس بدري مش بيتحسب)',math:'جاوب المسائل صح',emojiodd:'لاقي الإيموجي المختلف',stroop:'دوس على لون الحبر مش الكلمة',typing:'اكتب الكلمات صح',schulte:'دوس الأرقام بالترتيب من 1'};
+function racePage(){ return (location.pathname.split('/').pop()||'').replace('.html',''); }
+function raceStep(n,goal){
+  if(!RACE) return; goal=Math.max(1,goal||RACE); n=Math.max(0,Math.min(+n||0,goal));
+  const b=document.getElementById('raceBar'); if(b){ b.querySelector('.rb-n').textContent=n+' من '+goal; b.querySelector('em').style.width=(n*100/goal)+'%'; }
+  if(window.parent!==window) parent.postMessage({type:'gw-progress',n:n,goal:goal},'/');
+}
+if(RACE) document.addEventListener('DOMContentLoaded',()=>{
+  const p=racePage(), h=RACE_HINT[p]; if(!h) return;
+  const b=document.createElement('div'); b.id='raceBar'; b.className='race-bar';
+  b.innerHTML='<b>🏁 سباق!</b> <span>'+h+'</span> <b class="rb-n">'+(p==='schulte'?'':'0 من '+RACE)+'</b><i><em></em></i>';
+  const m=document.querySelector('main')||document.body; m.insertBefore(b,m.firstChild);
+});
+function raceDone(){ if(!RACE||raceDone.d) return; raceDone.d=1; const bb=document.getElementById('raceBar'); if(bb) bb.classList.add('done'); const s=(performance.now()-RACE_T0)/1000; roomFinish(Math.round(s*10),'⏱️ '+s.toFixed(1)+' ث'); }
 const EMBED=!ROOM&&RQ.has('embed')&&window.parent!==window;   /* اللعبة مفتوحة جوه سيرفر الصحاب */
 if(EMBED) document.body.classList.add('in-embed');
 

@@ -81,7 +81,7 @@ $('inp').addEventListener('input',e=>{
     if(!typed) return;
     const good=norm(typed)===norm(words[idx]);
     words[idx]=Object.assign(new String(words[idx]),{_ok:good});
-    good?ok++:bad++; if(!good) sfx('bad');
+    good?ok++:bad++; if(!good) sfx('bad'); else raceStep(ok);
     if(RACE&&ok>=RACE){ idx++; render(); finish(); raceDone(); return; }
     idx++; if(idx>=words.length-10) words.push(...WORDS.slice(0,40));
     render(); update();

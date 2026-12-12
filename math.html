@@ -74,7 +74,7 @@ function makeQ(){
 }
 function pickA(v,btn){
   if(!running) return;
-  if(v===ans){ score++; $('score').textContent=score; sfx('ok'); if(RACE&&score>=RACE){ stop(); raceDone(); return; } makeQ(); }
+  if(v===ans){ score++; raceStep(score); $('score').textContent=score; sfx('ok'); if(RACE&&score>=RACE){ stop(); raceDone(); return; } makeQ(); }
   else if(RACE){ sfx('bad'); btn.classList.add('wrong'); btn.disabled=true; }
   else { left=Math.max(0,left-3); $('time').textContent=left; sfx('bad'); btn.classList.add('wrong'); btn.disabled=true; if(!left) stop(); }
 }

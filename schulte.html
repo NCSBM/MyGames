@@ -70,7 +70,7 @@ function newGame(){ clearInterval(tick); nums=shuffle([...Array(n*n).keys()].map
 window.newGame=newGame;
 function draw(){ const b=$('board'); b.style.gridTemplateColumns=`repeat(${n},1fr)`; b.innerHTML=nums.map((v,k)=>`<div class="t${v<nxt?' ok':' w'}" onclick="tap(${v})">${v}</div>`).join(''); }
 const el=()=>((performance.now()-t0)/1000+pen);
-window.tap=v=>{ if(over) return; if(v!==nxt){ if(t0){ pen+=1; sfx('bad'); } return; } if(v===1){ t0=performance.now(); tick=setInterval(()=>msg(el().toFixed(1)+'s'),100); } nxt++; sfx('click'); draw();
+window.tap=v=>{ if(over) return; if(v!==nxt){ if(t0){ pen+=1; sfx('bad'); } return; } if(v===1){ t0=performance.now(); tick=setInterval(()=>msg(el().toFixed(1)+'s'),100); } nxt++; sfx('click'); draw(); raceStep(nxt-1,n*n);
   if(nxt>n*n){ over=true; clearInterval(tick); const s=Math.round(el()*10)/10; msg(LG(`🎉 خلصت في ${s} ثانية`,`🎉 Done in ${s}s`)); if(RACE) raceDone(); finish(K(),s,'ثانية','s',`خلصت جدول الأرقام ${n}×${n} في ${s} ثانية 🔢`,`I cleared a ${n}×${n} Number Grid in ${s}s 🔢`,true); } };
 newGame();
 welcome(bestOf('schulteBest5',0),LG(`أسرع وقت ليك ${bestOf('schulteBest5','-')} ثانية`,`Your best is ${bestOf('schulteBest5','-')}s`),LG('ركّز يا {n} 🔢','Focus, {n} 🔢'));

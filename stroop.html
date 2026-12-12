@@ -67,7 +67,7 @@ function buildOpts(){
 function pickC(i){
   if(!running) return;
   if(i===ink){ score++; sfx('ok'); } else { score=Math.max(0,score-1); sfx('bad'); buzz('lose'); }
-  $('score').textContent=score; if(RACE&&score>=RACE){ stop(); raceDone(); return; } next();
+  $('score').textContent=score; raceStep(score); if(RACE&&score>=RACE){ stop(); raceDone(); return; } next();
 }
 function start(){
   if(running) return;

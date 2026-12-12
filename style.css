@@ -1233,3 +1233,17 @@ span.jto{cursor:default}
 .jopts span.bad{background:#dc2626;color:#fff;text-decoration:line-through}
 .jrev{margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(22,163,74,.15);border:1px solid #16a34a}
 .pchip.buzz-chip{outline:3px solid #f59e0b;animation:jpulse 1s ease-in-out 3}
+/* شريط السباق جوه الكازينو */
+.race-bar{position:sticky;top:0;z-index:30;background:#fff7d6;border:2px solid #f5b301;border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:.95rem;line-height:1.5;color:#3b2f00}
+.race-bar .rb-n{display:inline-block;margin-inline-start:6px;background:#f5b301;color:#000;border-radius:8px;padding:0 8px}
+.race-bar i{display:block;height:6px;background:#0001;border-radius:4px;margin-top:6px;overflow:hidden}
+.race-bar em{display:block;height:100%;width:0;background:#16a34a;transition:width .2s}
+.race-bar.done{background:#dcfce7;border-color:#16a34a}
+.jrace{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.jrace .jr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card,#fff);border:1px solid #0002;border-radius:10px;padding:6px 8px}
+.jrace .jr.fin{border-color:#16a34a;background:#dcfce755}
+.jrace .jr b{min-width:70px}
+.jrace .jr i{flex:1;min-width:60px;height:6px;background:#8883;border-radius:4px;overflow:hidden}
+.jrace .jr em{display:block;height:100%;background:#f5b301}
+.jrace .jr .opt{margin-inline-start:auto}
+.jrace .jr svg{width:34px;height:34px;flex:none}
