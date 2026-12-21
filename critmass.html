@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الذرّات: تفاعل متسلسل ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="critmass.html">
+<link rel="alternate" hreflang="en" href="en/critmass.html">
+<meta name="description" content="العب الذرّات أونلاين ببلاش ضد الكمبيوتر: حط ذرّات في الخانات، ولما الخانة تتملي بتنفجر وتستولي على جيرانها. 3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚛️ الذرّات</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="cm-l opts" id="cmL"></div>
+  <div class="cm-g" id="cmG" dir="ltr"></div>
+  <button class="btn" onclick="reset()">لعبة جديدة</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>في دورك حط ذرّة في خانة فاضية أو خانة بتاعتك (الأزرق).</li>
+      <li>الركن بينفجر عند 2، والحرف عند 3، والنص عند 4.</li>
+      <li>لما الخانة تنفجر بتبعت ذرّة لكل جار، وبتحوّل ذرّاته للونك.</li>
+      <li>اللي يمسح كل ذرّات التاني يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الذرّات: امسك الأركان</h2>
+    <p>لعبة استراتيجية قواعدها بسيطة ونتايجها مفاجئة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الأركان أأمن مكان وبتنفجر أسرع.<br><b>2.</b> متحطش ذرّة جنب خانة خصم قربت تنفجر.<br><b>3.</b> ساعات الانفجار المتأخر بيكسب أكتر.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التفكير لقدّام.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='critmassWins', C=6, R=7, N=C*R, NB=Array.from({length:N},(_,i)=>{ const c=i%C, r=(i-c)/C, o=[]; if(c) o.push(i-1); if(c<C-1) o.push(i+1); if(r) o.push(i-C); if(r<R-1) o.push(i+C); return o; });
+let n, w, turns, busy, over, lvC=store.get('critmassLvl','m'), last=-1, gid=0;
+function cnt(ow,p){ let k=0; for(const v of ow) if(v===p) k++; return k; }
+/* خطوة: بترجع لوحة جديدة بعد كل الانفجارات، وبتقف لو الخصم خلص */
+function play(n0,w0,i,p){ const a=n0.slice(), b=w0.slice(); a[i]++; b[i]=p; const q=[i]; let g=0; while(q.length&&g++<2000){ const k=q.shift(); if(a[k]<NB[k].length) continue; a[k]-=NB[k].length; if(!a[k]) b[k]=0; for(const m of NB[k]){ a[m]++; b[m]=p; q.push(m); } if(a[k]>=NB[k].length) q.push(k); if(g>10&&!cnt(b,3-p)) break; } return [a,b]; }
+function evalB(a,b,p){ let s=0, me=0, op=0; for(let i=0;i<N;i++){ if(!b[i]) continue; const cr=a[i]===NB[i].length-1; if(b[i]===p){ me++; s+=a[i]+(NB[i].length<4?1:0)+(cr?1.5:0); for(const m of NB[i]) if(b[m]&&b[m]!==p&&a[m]===NB[m].length-1) s-=3; } else { op++; s-=a[i]; } } if(!op&&turns>1) return 9999; if(!me) return -9999; return s; }
+const moves=(b,p)=>{ const o=[]; for(let i=0;i<N;i++) if(!b[i]||b[i]===p) o.push(i); return o; };
+function cpuMove(){ const ms=moves(w,2); if(lvC==='e'&&Math.random()<.6) return ms[Math.floor(Math.random()*ms.length)]; let best=-1e9, bm=ms[0]; for(const m of ms){ const [a,b]=play(n,w,m,2); let v=evalB(a,b,2)+Math.random()*.5; if(lvC==='h'&&v<9000){ let worst=1e9; for(const o of moves(b,1)){ const [c,d]=play(a,b,o,1); worst=Math.min(worst,evalB(c,d,2)); } v=worst+Math.random()*.3; } if(v>best){ best=v; bm=m; } } return bm; }
+function draw(){ $('cmG').innerHTML=n.map((v,i)=>`<button data-i="${i}" class="${w[i]?'cm'+w[i]:''}${i===last?' cmh':''}" aria-label="${i+1}: ${v}">${'●'.repeat(Math.min(4,v))}</button>`).join(''); }
+function lv(){ $('cmL').innerHTML=[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']].map(l=>`<button class="opt ${l[0]===lvC?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); }
+function stat(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; }
+function reset(){ gid++; n=Array(N).fill(0); w=Array(N).fill(0); turns=0; busy=false; over=false; last=-1; hideShare(); stat(); msg(LG('دورك (أزرق)','Your turn (blue)')); draw(); }
+function put(i,p){ const was=n[i]; [n,w]=play(n,w,i,p); turns++; last=i; sfx(was+1>=NB[i].length?'ok':'click'); draw(); if(turns>1&&!cnt(w,3-p)){ over=true; const win=p===1; if(win) store.set(K,bestOf(K,0)+1); stat(); msg(win?LG('كسبت! 🏆','You win! 🏆'):LG('الكمبيوتر كسب','The computer wins')); sfx(win?'win':'lose'); gameOver(win?'win':'lose',LG('لعبت الذرّات ضد الكمبيوتر!','I played Atoms against the computer!')); } }
+$('cmG').addEventListener('click',e=>{ const b=e.target.closest('button[data-i]'); if(!b||busy||over) return; const i=+b.dataset.i; if(w[i]===2) return; put(i,1); if(over) return; busy=true; msg(LG('الكمبيوتر بيفكر...','Computer is thinking...')); const my=gid; setTimeout(()=>{ if(my!==gid) return; put(cpuMove(),2); busy=false; if(!over) msg(LG('دورك (أزرق)','Your turn (blue)')); },450); });
+$('cmL').addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; lvC=b.dataset.l; store.set('critmassLvl',lvC); lv(); reset(); });
+lv(); reset();
+welcome(0,'',LG('فجّرهم يا {n} ⚛️','Blow them up, {n} ⚛️'));
+
+</script>
+</body>
+</html>

@@ -74,7 +74,7 @@ function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H);
   for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const X=ox+c*cs, Y=oy+r*cs; x.fillStyle=free.has(c+','+r)?'#334155':'#0f172a'; x.fillRect(X+2,Y+2,cs-4,cs-4); }
   if(path.length>1){ x.strokeStyle='#facc15'; x.lineWidth=cs*.4; x.lineCap='round'; x.lineJoin='round'; x.beginPath(); path.forEach((p,i)=>{ const X=ox+p[0]*cs+cs/2, Y=oy+p[1]*cs+cs/2; i?x.lineTo(X,Y):x.moveTo(X,Y); }); x.stroke(); }
   x.fillStyle='#22c55e'; x.beginPath(); x.arc(ox+start[0]*cs+cs/2,oy+start[1]*cs+cs/2,cs*.22,0,7); x.fill(); const L=path[path.length-1]; x.fillStyle='#fff'; x.beginPath(); x.arc(ox+L[0]*cs+cs/2,oy+L[1]*cs+cs/2,cs*.17,0,7); x.fill();
-  txt(path.length+' / '+free.size,W/2,H-30,16,'#94a3b8'); }
+  txt('\u2066'+path.length+' / '+free.size+'\u2069',W/2,H-30,16,'#94a3b8'); }
 load(0); runLoop(()=>{},render);
 welcome(bestOf(K,0),LG(`أعلى مرحلة ليك ${bestOf(K,0)}`,`Your best level is ${bestOf(K,0)}`),LG('اسحب يا {n} 🧵','Draw, {n} 🧵'));
 

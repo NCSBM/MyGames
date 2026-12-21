@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة رمية الفضا: استخدم جاذبية الكواكب | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="gravshot.html">
+<link rel="alternate" hreflang="en" href="en/gravshot.html">
+<meta name="description" content="العب رمية الفضا أونلاين ببلاش: اسحب وارمي الكبسولة، وجاذبية الكواكب بتلف مسارها لحد ما توصل للنجمة. كل مرحلة ليها حل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🛰️ رمية الفضا</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب من أي مكان في الشاشة وسيب عشان ترمي. اتجاه السحب هو اتجاه الرمية.</li>
+      <li>كل ما تسحب أبعد الرمية أقوى.</li>
+      <li>الكواكب بتشد الكبسولة وبتغيّر مسارها، ولو خبطت فيها بتضيع.</li>
+      <li>وصّل للنجمة ⭐. عندك 6 رميات ضايعة، وكل نجمة بتزود واحدة.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>رمية الفضا: خلّي الكوكب يساعدك</h2>
+    <p>لعبة ألغاز بتوضح فكرة الجاذبية ومسارات الفضا.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الرمية القوية بتتأثر بالجاذبية أقل.<br><b>2.</b> المسار الأخير بيفضل ظاهر، عدّل عليه بسيط.<br><b>3.</b> ساعات أحسن طريق بيلف ورا الكوكب.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الحس الفيزيائي والتجربة المنظمة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='gravshotBest', SX=180, SY=490, DT=1/120; let pl, star, ball, trail, old, lives, score, st='aim', drag=null, acc=0;
+function adv(b){ let ax=0, ay=0; for(const p of pl){ const dx=p.x-b.x, dy=p.y-b.y, d2=Math.max(100,dx*dx+dy*dy), d=Math.sqrt(d2), f=p.m/d2; ax+=dx/d*f; ay+=dy/d*f; } b.vx+=ax*DT; b.vy+=ay*DT; b.x+=b.vx*DT; b.y+=b.vy*DT; b.t+=DT;
+  if(Math.hypot(star.x-b.x,star.y-b.y)<20) return 'hit'; for(const p of pl) if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+5) return 'miss'; if(b.x<-80||b.x>W+80||b.y<-80||b.y>H+60||b.t>8) return 'miss'; return ''; }
+const mk=(a,v)=>({x:SX,y:SY,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0});
+function sim(a,v){ const b=mk(a,v); let r=''; while(!r) r=adv(b); return r==='hit'; }
+let sol=null;
+function level(){ for(let k=0;k<200;k++){ const n=Math.min(4,1+Math.floor(score/2)); pl=[]; star={x:40+Math.random()*280,y:50+Math.random()*130}; let g=0; while(pl.length<n&&g++<100){ const r=16+Math.random()*16, p={x:40+Math.random()*280,y:130+Math.random()*250,r,m:r*r*2600,h:Math.floor(Math.random()*360)}; if(Math.hypot(p.x-star.x,p.y-star.y)>r+45&&pl.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>p.r+q.r+30)) pl.push(p); }
+    sol=null; let c=0; for(let i=0;i<40;i++) for(const v of [150,220,290]){ const a=-Math.PI+.1+i*(Math.PI-.2)/39; if(sim(a,v)){ c++; sol=[a,v]; } } if(c>=2) break; } ball=null; trail=[]; old=[]; st='aim'; }
+function reset(){ score=0; lives=6; level(); hideShare(); msg(LG('اسحب وسيب عشان ترمي','Drag and release to launch')); showBest(K); }
+function shoot(a,v){ ball=mk(a,v); trail=[]; st='fly'; sfx('click'); msg(''); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st!=='aim') return; const p=pt(e); drag={x0:p.x,y0:p.y,x:p.x,y:p.y}; if(cv.setPointerCapture) try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+cv.addEventListener('pointermove',e=>{ if(drag){ const p=pt(e); drag.x=p.x; drag.y=p.y; } });
+const aim=()=>{ const dx=drag.x-drag.x0, dy=drag.y-drag.y0, d=Math.hypot(dx,dy); return d<12?null:[Math.atan2(dy,dx),Math.min(330,90+d*1.6)]; };
+cv.addEventListener('pointerup',()=>{ if(!drag) return; const a=aim(); drag=null; if(a&&st==='aim') shoot(a[0],a[1]); }); cv.addEventListener('pointercancel',()=>drag=null);
+function step(dt){ if(st!=='fly') return; acc+=dt; while(acc>=DT&&st==='fly'){ acc-=DT; const r=adv(ball); if(!trail.length||Math.hypot(trail[trail.length-1][0]-ball.x,trail[trail.length-1][1]-ball.y)>7) trail.push([ball.x,ball.y]);
+    if(r==='hit'){ score++; lives=Math.min(9,lives+1); sfx('win'); st='wait'; setTimeout(level,700); } else if(r==='miss'){ lives--; old=trail; ball=null; sfx('bad'); if(lives<=0){ st='over'; finish(K,score,'نجمة','stars',`وصلت لـ ${score} نجوم في رمية الفضا!`,`I reached ${score} stars in Space Shot!`); } else st='aim'; } } }
+function render(){ x.fillStyle='#060b1a'; x.fillRect(0,0,W,H); x.fillStyle='#ffffff44'; for(let i=0;i<40;i++) x.fillRect((i*97)%W,(i*61)%H,2,2);
+  for(const p of pl){ x.fillStyle=`hsla(${p.h},70%,60%,.12)`; x.beginPath(); x.arc(p.x,p.y,p.r*2.2,0,7); x.fill(); x.fillStyle=`hsl(${p.h},65%,50%)`; x.beginPath(); x.arc(p.x,p.y,p.r,0,7); x.fill(); } emo('⭐',star.x,star.y,32);
+  x.fillStyle='#64748b'; for(const t of old) x.fillRect(t[0]-1,t[1]-1,3,3); x.fillStyle='#facc15'; for(const t of trail) x.fillRect(t[0]-1,t[1]-1,3,3);
+  if(ball&&st==='fly'){ x.fillStyle='#fff'; x.beginPath(); x.arc(ball.x,ball.y,6,0,7); x.fill(); } else emo('🛰️',SX,SY,28);
+  if(drag){ const a=aim(); if(a){ x.strokeStyle='#38bdf8'; x.lineWidth=4; x.beginPath(); x.moveTo(SX,SY); x.lineTo(SX+Math.cos(a[0])*a[1]*.3,SY+Math.sin(a[0])*a[1]*.3); x.stroke(); } }
+  txt('⭐ '+score,12,24,20,'#fff','left'); txt('🛰️ '+lives,W-12,24,20,'#fff','right'); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,270,22); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('صوّب يا {n} 🛰️','Take aim, {n} 🛰️'));
+
+</script>
+</body>
+</html>
