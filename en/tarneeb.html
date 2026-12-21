@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarneeb Online vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../tarneeb.html">
+<link rel="alternate" hreflang="en" href="tarneeb.html">
+<meta name="description" content="Play Tarneeb online for free: 4 players, you and a partner against a computer team. Bid tricks, choose trump and reach 31 points.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>♠️ Tarneeb</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="trb-t" id="tbT" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="trb-b" id="tbB"></div>
+  <div class="trb-h" id="tbH" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 New game</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each player gets 13 cards. The player opposite is your partner.</li>
+      <li>In the bidding say how many tricks your team will win (7 to 13) or pass. The highest bid picks trump.</li>
+      <li>You must follow the suit of the first card if you can, otherwise play anything.</li>
+      <li>The highest card of the first suit wins, and trump beats other suits.</li>
+      <li>Make your bid to score your tricks. Miss it and you lose the bid while the rivals score their tricks. First team to 31 wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tarneeb: play with your partner</h2>
+    <p>One of the most popular Arab card games, built on good bids and teamwork.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Bid on high cards and long suits.<br><b>2.</b> Do not trump a trick your partner is winning.<br><b>3.</b> Draw the rivals' trumps early if you hold many.</p>
+    <h3>Why play</h3>
+    <p>It builds memory, planning and teamwork.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='tarneebWins', SU='♠♥♣♦', RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A']; let hands, trick, lead, turn, phase, bids, best, trump, won, pts, dealer, gid=0, seen;
+const su=c=>Math.floor(c/13), rk=c=>c%13, nm=p=>[LG('إنت','You'),LG('يمين','Right'),LG('شريكك','Partner'),LG('شمال','Left')][p], tm=p=>p%2;
+/* تقدير عدد لمّات الإيد لو النوع s هو الطرنيب */
+function est(h,s){ let v=0; for(let k=0;k<4;k++){ const a=h.filter(c=>su(c)===k).map(rk), n=a.length; if(a.includes(12)) v+=1; if(a.includes(11)) v+=n>1?.8:.3; if(a.includes(10)) v+=n>2?.45:.1; if(k===s) v+=Math.max(0,n-3)*.95+(a.includes(9)?.3:0); else if(h.filter(c=>su(c)===s).length>2) v+=n===0?1:n===1?.5:0; } return v; }
+const bestSuit=h=>[0,1,2,3].map(s=>[est(h,s),s]).sort((a,b)=>b[0]-a[0])[0];
+function botBid(p){ const mx=Math.floor(bestSuit(hands[p])[0]+3.1), nx=best?best.n+1:7; if(best&&tm(best.p)===tm(p)&&mx<nx+1) return 0; return mx>=nx&&nx<=13?Math.min(nx,13):0; }
+const legal=p=>{ if(!trick.length) return hands[p]; const f=hands[p].filter(c=>su(c)===su(trick[0].c)); return f.length?f:hands[p]; };
+const beats=(a,b,t=trump)=>su(a)===su(b)?rk(a)>rk(b):su(a)===t;
+const winner=()=>trick.reduce((w,q)=>beats(q.c,w.c)?q:w);
+const master=c=>{ for(let r=rk(c)+1;r<13;r++) if(!seen.has(su(c)*13+r)) return false; return true; };
+function botCard(p){ const L=legal(p), low=a=>a.slice().sort((x1,y1)=>(su(x1)===trump)-(su(y1)===trump)||rk(x1)-rk(y1))[0], hi=a=>a.slice().sort((x1,y1)=>rk(y1)-rk(x1))[0]; if(!trick.length){ const T=L.filter(c=>su(c)===trump); if(tm(p)===tm(best.p)&&T.length>=3&&[...seen].filter(c=>su(c)===trump).length+T.length<12) return master(hi(T))?hi(T):low(T); const m=L.filter(c=>su(c)!==trump&&master(c)); if(m.length) return m[0]; const o=L.filter(c=>su(c)!==trump); return low(o.length?o:L); }
+  const w=winner(), W1=L.filter(c=>beats(c,w.c)), last=trick.length===3; if(tm(w.p)===tm(p)&&(last||master(w.c)||rk(w.c)>=10)) return low(L); if(!W1.length) return low(L); if(last) return low(W1); const m=W1.filter(c=>su(c)===su(trick[0].c)); if(m.length){ const h=hi(m); return master(h)||rk(h)>=10?h:trick.length>=2?low(m):low(L); } return low(W1); }
+function reset(){ gid++; pts=[0,0]; dealer=Math.floor(Math.random()*4); hideShare(); deal(); }
+function deal(){ const d=shuffle(Array.from({length:52},(_,i)=>i)); hands=[0,1,2,3].map(p=>d.slice(p*13,p*13+13).sort((a,b)=>su(a)-su(b)||rk(b)-rk(a))); dealer=(dealer+1)%4; trick=[]; won=[0,0]; bids=[]; best=null; trump=-1; seen=new Set(); phase='bid'; turn=dealer; msg(''); draw(); tick(); }
+function bid(p,n){ bids[p]=n; if(n) best={p,n}; if(bids.filter(v=>v!==undefined).length===4){ if(!best){ phase='wait'; msg(LG('الكل قال باص، هنوزّع تاني','Everyone passed, dealing again')); draw(); later(deal,1200); return; } turn=best.p; phase='trump'; } else turn=(turn+1)%4; draw(); tick(); }
+function setTrump(s){ trump=s; phase='play'; lead=turn=best.p; msg(LG(`الطلب ${best.n} (${nm(best.p)}) والطرنيب ${SU[s]}`,`${nm(best.p)}: bid ${best.n}, trump ${SU[s]}`)); draw(); tick(); }
+function play(p,c){ if(phase!=='play'||turn!==p||!legal(p).includes(c)) return false; hands[p].splice(hands[p].indexOf(c),1); trick.push({p,c}); seen.add(c); if(trick.length===4){ phase='wait'; const w=winner().p; won[tm(w)]++; draw(); later(()=>{ trick=[]; turn=w; phase='play'; if(!hands[0].length&&!hands[1].length){ score(); return; } draw(); tick(); },950); return true; } turn=(turn+1)%4; draw(); tick(); return true; }
+function score(){ const t=tm(best.p), ok=won[t]>=best.n; if(ok) pts[t]+=won[t]; else { pts[t]-=best.n; pts[1-t]+=won[1-t]; } phase='wait'; draw(); if((pts[0]>=31||pts[1]>=31)&&pts[0]!==pts[1]){ phase='over'; const w=pts[0]>pts[1]; if(w) store.set(K,bestOf(K,0)+1); msg(w?LG('فريقك كسب! 🏆','Your team wins! 🏆'):LG('فريق الخصم كسب','The rivals win')); sfx(w?'win':'lose'); draw(); gameOver(w?'win':'lose',LG(`${pts[0]} - ${pts[1]} في الطرنيب!`,`${pts[0]} - ${pts[1]} in Tarneeb!`)); return; } msg((t===0)===ok?LG('جولة ليكم! 👏','Round to you! 👏'):LG('جولة للخصم','Round to the rivals')); sfx((t===0)===ok?'ok':'bad'); later(deal,2200); }
+function later(f,ms){ const g=gid; setTimeout(()=>{ if(g===gid) f(); },ms); }
+function tick(){ if(phase==='bid'&&turn!==0) later(()=>bid(turn,botBid(turn)),550); else if(phase==='trump'&&turn!==0) later(()=>setTrump(bestSuit(hands[turn])[1]),600); else if(phase==='play'&&turn!==0) later(()=>play(turn,botCard(turn)),600); else if(phase==='bid') msg(LG('اطلب عدد اللمّات أو باص','Bid your tricks or pass')); else if(phase==='trump') msg(LG('اختار الطرنيب','Choose trump')); }
+const face=c=>RK[rk(c)]+SU[su(c)], rd=c=>su(c)%2?'trb-r':'';
+function draw(){ $('stats').innerHTML=`${LG('فريقك','You')} <b>${pts[0]}</b> · ${LG('الخصم','Rivals')} <b>${pts[1]}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; const lab=p=>nm(p)+(phase==='bid'&&bids[p]!==undefined?'<br>'+(bids[p]||LG('باص','Pass')):best&&best.p===p&&trump>=0?`<br>${best.n} ${SU[trump]}`:'');
+  $('tbT').innerHTML=[0,1,2,3].map(p=>`<div class="trb-n${p} ${turn===p&&phase!=='wait'?'trb-a':''}">${lab(p)}</div>`).join('')+trick.map(q=>`<div class="trb-k trb-c${q.p} ${rd(q.c)}">${face(q.c)}</div>`).join('')+`<div style="left:8px;top:6px;text-align:left">${LG('لمّات','Tricks')}<br>\u2066${won[0]} : ${won[1]}\u2069</div>`;
+  const L=phase==='play'&&turn===0?legal(0):null; $('tbH').innerHTML=hands[0].map(c=>`<button data-k="${c}" class="trb-k ${rd(c)} ${L&&!L.includes(c)?'trb-x':''}">${face(c)}</button>`).join('');
+  $('tbB').innerHTML=turn===0&&phase==='bid'?`<button data-b="0">${LG('باص','Pass')}</button>`+[7,8,9,10,11,12,13].filter(n=>!best||n>best.n).map(n=>`<button data-b="${n}">${n}</button>`).join(''):turn===0&&phase==='trump'?[0,1,2,3].map(s=>`<button data-s="${s}" aria-label="suit ${s}">${SU[s]}</button>`).join(''):''; }
+$('tbB').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||turn!==0) return; msg(''); if(phase==='bid') bid(0,+b.dataset.b); else if(phase==='trump') setTrump(+b.dataset.s); });
+$('tbH').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(!b||phase!=='play'||turn!==0) return; if(!play(0,+b.dataset.k)){ sfx('bad'); msg(LG('لازم تلعب من نفس النوع','You must follow suit')); } else { sfx('click'); msg(''); } });
+reset();
+welcome(0,'',LG('شريكك مستنيك يا {n} ♠️','Your partner is waiting, {n} ♠️'));
+
+</script>
+</body>
+</html>

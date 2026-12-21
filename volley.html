@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة كورة الشبكة: طايرة ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="volley.html">
+<link rel="alternate" hreflang="en" href="en/volley.html">
+<meta name="description" content="العب كورة الشبكة أونلاين ببلاش: كرة طايرة سريعة ضد الكمبيوتر، نط واضرب الكورة لحد 7 نقط. 3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏐 كورة الشبكة</h1>
+  <div class="vly-l opts" id="vlL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>إنت الأزرق على الشمال. اتحرك بـ◀ ▶ ونط بـ⬆ (أو الأسهم).</li>
+      <li>الكورة بترتد من فوقك حسب مكان الخبطة.</li>
+      <li>عندك 3 لمسات بالكتير، ولو الكورة وقعت في ملعب الخصم تاخد نقطة.</li>
+      <li>أول واحد يوصل 7 نقط يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>كورة الشبكة: قف تحت الكورة</h2>
+    <p>لعبة رد فعل بتعتمد على مكان وقوفك.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> خليك ورا الكورة شوية عشان تروح قدام.<br><b>2.</b> النطة وقت الخبطة بتدّي قوة.<br><b>3.</b> ارجع لنص ملعبك بعد كل ضربة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقع ورد الفعل.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+/* أزرار لمس مرسومة على الكانفاس مع دعم أكتر من صباع والكيبورد */
+const held=new Map(), keys=new Set(); let PADS=[]; const on=k=>keys.has(k)||[...held.values()].includes(k);
+const padAt=p=>{ let b=null, bd=1e9; for(const q of PADS){ const d=Math.hypot(p.x-q[1],p.y-q[2]); if(d<q[3]+16&&d<bd){ bd=d; b=q; } } return b&&b[0]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e), k=padAt(p); try{ cv.setPointerCapture(e.pointerId); }catch(_){} held.set(e.pointerId,k); press(k,p); });
+cv.addEventListener('pointermove',e=>{ if(!held.has(e.pointerId)) return; const k=padAt(pt(e)); if(k!==held.get(e.pointerId)){ held.set(e.pointerId,k); if(k) press(k); } });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId)); addEventListener('blur',()=>{ keys.clear(); held.clear(); });
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'F',a:'L',d:'R',w:'U',s:'D'}; addEventListener('keydown',e=>{ const k=KM[e.key]; if(!k||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if(!keys.has(k)){ keys.add(k); press(k); } }); addEventListener('keyup',e=>keys.delete(KM[e.key]));
+function drawPads(){ x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); for(const q of PADS){ x.fillStyle=on(q[0])?'#f59e0b':'#1e293b'; x.beginPath(); x.arc(q[1],q[2],q[3],0,7); x.fill(); x.strokeStyle='#f59e0b'; x.lineWidth=2; x.stroke(); txt(q[4],q[1],q[2]+1,q[3]*.8); } }
+
+const K='volleyWins', GY=380, NX=180, NT=290, PR=30, BR=14; let pl, b, sc, st='ready', wt, serve, lvC=store.get('volleyLvl','m'), err=0, et=0, tc=0, ts=-1, ral=0; PADS=[['L',55,470,38,'◀'],['R',150,470,38,'▶'],['U',300,470,44,'⬆']];
+function place(s){ pl=[{x:90,y:GY,vy:0,vx:0},{x:270,y:GY,vy:0,vx:0}]; b={x:s?270:90,y:150,vx:0,vy:0}; wt=.8; serve=s; tc=0; ts=-1; ral=0; }
+function stat(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; }
+function reset(){ sc=[0,0]; place(0); st='ready'; hideShare(); stat(); msg(LG('دوس عشان تبدأ','Tap to start')); }
+function press(){ if(st==='ready'){ st='play'; msg(''); } else if(st==='over'&&wt<=0) reset(); }
+/* مكان نزول الكورة المتوقع */
+function land(){ let X=b.x,Y=b.y,vx=b.vx,vy=b.vy; for(let i=0;i<260&&Y<GY-PR-6;i++){ vy+=620/60; X+=vx/60; Y+=vy/60; if(X<BR||X>W-BR) vx=-vx; if(Y>NT&&Math.abs(X-NX)<BR+4&&vx) vx=-vx*.8; } return X; }
+function ai(dt){ const L={e:[125,46,0],m:[165,24,.5],h:[225,8,1]}[lvC], q=pl[1]; et-=dt; if(et<=0){ et=.45; err=(Math.random()-.5)*2*L[1]; } const X=land(); let t=b.x>NX-20||X>NX?X+13+err:262; t=Math.max(NX+PR+4,Math.min(W-PR,t)); const d=t-q.x; q.vx=Math.abs(d)<4?0:Math.sign(d)*Math.min(L[0],Math.abs(d)*12); if(q.y>=GY&&b.x>NX&&Math.abs(b.x-q.x)<34&&b.y>205&&b.y<300&&b.vy>0&&Math.random()<L[2]*dt*22) q.vy=-370; }
+function step(dt){ if(st==='over'){ wt-=dt; return; } if(st!=='play') return; pl[0].vx=(on('R')?215:0)-(on('L')?215:0); if(on('U')&&pl[0].y>=GY) pl[0].vy=-370; ai(dt);
+  pl.forEach((p,i)=>{ p.x+=p.vx*dt; p.vy+=950*dt; p.y=Math.min(GY,p.y+p.vy*dt); if(p.y>=GY) p.vy=Math.min(0,p.vy); p.x=Math.max(i?NX+PR+4:PR,Math.min(i?W-PR:NX-PR-4,p.x)); });
+  if(wt>0){ wt-=dt; return; } const n=2, h=dt/n*Math.min(1.5,1+ral*.025); for(let k=0;k<n;k++){ b.vy+=620*h; b.x+=b.vx*h; b.y+=b.vy*h; if(b.x<BR){ b.x=BR; b.vx=Math.abs(b.vx); } if(b.x>W-BR){ b.x=W-BR; b.vx=-Math.abs(b.vx); } if(b.y<BR+30){ b.y=BR+30; b.vy=Math.abs(b.vy)*.8; }
+    if(b.y>NT&&Math.abs(b.x-NX)<BR+4){ const s=b.x<NX?-1:1; b.x=NX+s*(BR+4); b.vx=s*Math.max(40,Math.abs(b.vx)*.8); } else { const dx=b.x-NX, dy=b.y-NT, d=Math.hypot(dx,dy); if(d<BR+4&&d>0){ const nx=dx/d, ny=dy/d, v=b.vx*nx+b.vy*ny; b.x=NX+nx*(BR+4); b.y=NT+ny*(BR+4); if(v<0){ b.vx-=1.7*v*nx; b.vy-=1.7*v*ny; } if(Math.abs(b.vx)<15) b.vx+=(Math.random()<.5?-1:1)*30; } }
+    for(let i=0;i<2;i++){ const p=pl[i], dx=b.x-p.x, dy=b.y-p.y, d=Math.hypot(dx,dy)||1; if(d<PR+BR&&b.y<p.y+4){ const nx=dx/d, ny=dy/d; b.x=p.x+nx*(PR+BR); b.y=p.y+ny*(PR+BR); const v=(b.vx-p.vx)*nx+(b.vy-p.vy)*ny; if(v<0){ b.vx=nx*430+p.vx*.35; b.vy=ny*430+Math.min(0,p.vy)*.3; sfx('click'); if(ts!==i){ ts=i; tc=0; ral++; } if(++tc>3){ msg(LG('أكتر من 3 لمسات!','More than 3 touches!')); point(1-i); return; } if(tc===1) msg(''); } } }
+    if(b.y>GY-BR+6){ point(b.x<NX?1:0); return; } } }
+function point(w){ sc[w]++; sfx(w?'bad':'ok'); if(sc[w]>=7){ st='over'; wt=.6; if(!w) store.set(K,bestOf(K,0)+1); stat(); msg(w?LG('الكمبيوتر كسب','The computer wins'):LG('كسبت! 🏆','You win! 🏆')); sfx(w?'lose':'win'); gameOver(w?'lose':'win',LG(`${sc[0]} - ${sc[1]} في كورة الشبكة!`,`${sc[0]} - ${sc[1]} in Net Ball!`)); return; } place(w); }
+function render(){ x.fillStyle='#7dd3fc'; x.fillRect(0,0,W,402); x.fillStyle='#fcd34d'; x.fillRect(0,GY,W,22); x.fillStyle='#f8fafc'; x.fillRect(NX-4,NT,8,GY-NT); pl.forEach((p,i)=>{ x.fillStyle=i?'#dc2626':'#2563eb'; x.beginPath(); x.arc(p.x,p.y,PR,Math.PI,0); x.fill(); const a=Math.atan2(b.y-p.y+14,b.x-p.x-(i?-10:10)); x.fillStyle='#fff'; x.beginPath(); x.arc(p.x+(i?-11:11),p.y-14,6,0,7); x.fill(); x.fillStyle='#0f172a'; x.beginPath(); x.arc(p.x+(i?-11:11)+Math.cos(a)*3,p.y-14+Math.sin(a)*3,3,0,7); x.fill(); }); emo('🏐',b.x,b.y,28); txt(sc[0],60,30,30,'#bfdbfe'); txt(sc[1],300,30,30,'#fecaca'); if(tc) txt('●'.repeat(Math.min(3,tc)),ts?300:60,58,14,'#fde047'); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,220,22); if(st==='over') txt(LG('دوس للإعادة','Tap to replay'),W/2,220,22); drawPads(); }
+lvUI('vlL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'volleyLvl',v=>{ lvC=v; reset(); });
+reset(); runLoop(step,render);
+welcome(0,'',LG('الشبكة جاهزة يا {n} 🏐','The net is up, {n} 🏐'));
+
+</script>
+</body>
+</html>

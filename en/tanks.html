@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tank Arena: Destroy the Computer's Tanks | Games World</title>
+<link rel="alternate" hreflang="ar" href="../tanks.html">
+<link rel="alternate" hreflang="en" href="tanks.html">
+<meta name="description" content="Play Tank Arena online for free: move between walls, break bricks and destroy computer tanks wave after wave.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💥 Tank Arena</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Move with the on-screen arrows or the keyboard.</li>
+      <li>Fire with 💥 or Space. Hold it to keep firing.</li>
+      <li>Brown bricks break, grey blocks do not.</li>
+      <li>Each tank is 10 points, and every second wave gives a heart (up to 5).</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tank Arena: walls are your friend</h2>
+    <p>Action and tactics in an arena that changes each wave.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Hide behind bricks and open a window for yourself.<br><b>2.</b> Do not stand in line with a tank without firing.<br><b>3.</b> Your shell cancels a rival shell if they meet.</p>
+    <h3>Why play</h3>
+    <p>It trains reactions and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+/* أزرار لمس مرسومة على الكانفاس مع دعم أكتر من صباع والكيبورد */
+const held=new Map(), keys=new Set(); let PADS=[]; const on=k=>keys.has(k)||[...held.values()].includes(k);
+const padAt=p=>{ let b=null, bd=1e9; for(const q of PADS){ const d=Math.hypot(p.x-q[1],p.y-q[2]); if(d<q[3]+16&&d<bd){ bd=d; b=q; } } return b&&b[0]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e), k=padAt(p); try{ cv.setPointerCapture(e.pointerId); }catch(_){} held.set(e.pointerId,k); press(k,p); });
+cv.addEventListener('pointermove',e=>{ if(!held.has(e.pointerId)) return; const k=padAt(pt(e)); if(k!==held.get(e.pointerId)){ held.set(e.pointerId,k); if(k) press(k); } });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId)); addEventListener('blur',()=>{ keys.clear(); held.clear(); });
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'F',a:'L',d:'R',w:'U',s:'D'}; addEventListener('keydown',e=>{ const k=KM[e.key]; if(!k||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if(!keys.has(k)){ keys.add(k); press(k); } }); addEventListener('keyup',e=>keys.delete(KM[e.key]));
+function drawPads(){ x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); for(const q of PADS){ x.fillStyle=on(q[0])?'#f59e0b':'#1e293b'; x.beginPath(); x.arc(q[1],q[2],q[3],0,7); x.fill(); x.strokeStyle='#f59e0b'; x.lineWidth=2; x.stroke(); txt(q[4],q[1],q[2]+1,q[3]*.8); } }
+
+const K='tanksBest', S=30, N=12, OY=40, DV={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]}; let G, T, B, score, lives, wave, st='ready', gap, safe, boom; PADS=[['U',80,436,26,'▲'],['D',80,508,26,'▼'],['L',34,472,26,'◀'],['R',126,472,26,'▶'],['F',295,472,46,'💥']];
+const cell=(c,r)=>c<0||r<0||c>=N||r>=N?2:G[r][c];
+function map(){ while(true){ G=Array.from({length:N},()=>Array.from({length:N},()=>{ const q=Math.random(); return q<.3?1:q<.39?2:0; })); for(const [c,r] of [[5,11],[5,10],[4,11],[6,11],[0,0],[1,0],[0,1],[11,0],[10,0],[11,1],[5,0],[5,1],[6,0]]) G[r][c]=0; const s=new Set(['5,11']), q=[[5,11]]; while(q.length){ const [c,r]=q.pop(); for(const k in DV){ const a=c+DV[k][0], d=r+DV[k][1]; if(cell(a,d)!==2&&!s.has(a+','+d)){ s.add(a+','+d); q.push([a,d]); } } } if(s.size===G.flat().filter(v=>v!==2).length) return; } }
+const tk=(c,r,me)=>({c,r,tc:c,tr:r,t:1,d:me?'U':'D',cd:me?0:1+Math.random(),me,hp:me?1:(wave>=4&&Math.random()<.35?2:1)});
+function start(){ map(); T=[tk(5,11,true)]; B=[]; const n=Math.min(6,2+Math.floor(wave/2)); [[0,0],[11,0],[5,0],[0,5],[11,5],[6,0]].slice(0,n).forEach(([c,r])=>{ G[r][c]=0; T.push(tk(c,r,false)); }); safe=1.5; }
+function reset(){ score=0; lives=3; wave=1; boom=[]; start(); gap=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+function press(){ if(st==='ready'){ st='play'; msg(''); } else if(st==='over'&&gap<=0) reset(); }
+const posT=t=>[t.c+(t.tc-t.c)*t.t,t.r+(t.tr-t.r)*t.t];
+function go(t,d){ t.d=d; const c=t.tc+DV[d][0], r=t.tr+DV[d][1]; if(cell(c,r)||T.some(o=>o!==t&&((o.tc===c&&o.tr===r)||(o.t<1&&o.c===c&&o.r===r)))) return false; t.c=t.tc; t.r=t.tr; t.tc=c; t.tr=r; t.t=0; return true; }
+function fire(t){ if(t.cd>0) return; const p=posT(t); t.cd=t.me?.38:Math.max(.55,1.6-wave*.1); B.push({x:p[0]+.5+DV[t.d][0]*.5,y:p[1]+.5+DV[t.d][1]*.5,d:t.d,me:t.me}); if(t.me) sfx('click'); }
+function sees(t){ const m=T[0]; for(const d in DV) for(let k=1;k<N;k++){ const c=t.tc+DV[d][0]*k, r=t.tr+DV[d][1]*k; if(cell(c,r)===2) break; if(cell(c,r)===1&&Math.random()<.75) break; if(m.tc===c&&m.tr===r) return d; } return null; }
+function step(dt){ if(gap>0) gap-=dt; for(const q of boom) q.t-=dt; boom=boom.filter(q=>q.t>0); if(st!=='play') return; safe-=dt; if(T.length===1){ if(gap<=0){ wave++; if(wave%2) lives=Math.min(5,lives+1); start(); sfx('win'); msg(LG('الموجة ','Wave ')+wave); } }
+  for(const t of T){ t.cd-=dt; if(t.t<1) t.t=Math.min(1,t.t+dt*(t.me?5.2:Math.min(4,2.2+wave*.12))); if(t.t<1) continue; if(t.me){ for(const d of ['U','D','L','R']) if(on(d)){ go(t,d); break; } } else { const d=sees(t); if(d&&Math.random()<.5){ t.d=d; fire(t); if(Math.random()<.5) continue; } const m=T[0], o=[]; for(const k in DV){ const c=t.tc+DV[k][0], r=t.tr+DV[k][1]; if(cell(c,r)===2) continue; let w=1+(k===t.d?2:0); if((m.tc-t.tc)*DV[k][0]>0||(m.tr-t.tr)*DV[k][1]>0) w+=1.5; for(let i=0;i<w*2;i++) o.push(k); } if(o.length){ const k=o[Math.floor(Math.random()*o.length)]; if(!go(t,k)&&cell(t.tc+DV[k][0],t.tr+DV[k][1])===1) fire(t); } } }
+  if(on('F')) fire(T[0]);
+  for(const b of B.slice()){ const v=(b.me?11:6.5)*dt; b.x+=DV[b.d][0]*v; b.y+=DV[b.d][1]*v; const c=Math.floor(b.x), r=Math.floor(b.y), g=cell(c,r); let dead=false; if(g){ dead=true; if(g===1) G[r][c]=0; } if(!dead){ const o=B.find(q=>q.me!==b.me&&Math.hypot(q.x-b.x,q.y-b.y)<.45); if(o){ B.splice(B.indexOf(o),1); dead=true; } } if(!dead) for(const t of T){ if(t.me===b.me) continue; const p=posT(t); if(Math.abs(p[0]+.5-b.x)<.45&&Math.abs(p[1]+.5-b.y)<.45){ dead=true; if(t.me&&safe>0) break; boom.push({x:p[0],y:p[1],t:.4}); if(t.me){ lives--; sfx('bad'); safe=2; if(lives<=0){ st='over'; gap=.7; finish(K,score,'نقطة','points',`جبت ${score} نقطة في ساحة الدبابات!`,`I scored ${score} in Tank Arena!`); return; } } else if(--t.hp<=0){ T.splice(T.indexOf(t),1); score+=10; sfx('ok'); if(T.length===1) gap=1.2; } break; } } if(dead&&B.includes(b)) B.splice(B.indexOf(b),1); } }
+function tank(t){ const p=posT(t); if(t.me&&safe>0&&Math.floor(safe*8)%2) return; x.save(); x.translate(p[0]*S+15,OY+p[1]*S+15); x.rotate({U:0,R:Math.PI/2,D:Math.PI,L:-Math.PI/2}[t.d]); x.fillStyle='#1f2937'; x.fillRect(-13,-12,6,25); x.fillRect(7,-12,6,25); x.fillStyle=t.me?'#22c55e':t.hp>1?'#a855f7':'#ef4444'; x.fillRect(-9,-10,18,21); x.fillStyle='#f8fafc'; x.fillRect(-2,-15,4,14); x.beginPath(); x.arc(0,1,5,0,7); x.fill(); x.restore(); }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); x.fillStyle='#3f3a2c'; x.fillRect(0,OY,360,360); for(let r=0;r<N;r++) for(let c=0;c<N;c++) if(G[r][c]){ const X=c*S, Y=OY+r*S; x.fillStyle=G[r][c]===1?'#b45309':'#94a3b8'; x.fillRect(X+1,Y+1,28,28); x.fillStyle=G[r][c]===1?'#78350f':'#cbd5e1'; if(G[r][c]===1){ x.fillRect(X+1,Y+14,28,2); x.fillRect(X+14,Y+1,2,13); x.fillRect(X+7,Y+16,2,13); x.fillRect(X+21,Y+16,2,13); } else x.fillRect(X+7,Y+7,16,16); }
+  T.forEach(tank); for(const b of B){ x.fillStyle=b.me?'#fde047':'#fca5a5'; x.beginPath(); x.arc(b.x*S,OY+b.y*S,4,0,7); x.fill(); } for(const q of boom) emo('💥',q.x*S+15,OY+q.y*S+15,34); drawPads(); txt(score,12,21,22,'#fff','left'); txt(LG('موجة ','Wave ')+wave,W/2,21,16); txt('❤️'+lives,W-12,21,16,'#fff','right'); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,220,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,220,22); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('جهّز المدفع يا {n} 💥','Load the cannon, {n} 💥'));
+
+</script>
+</body>
+</html>
