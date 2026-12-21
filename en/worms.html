@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worm Arena: Eat and Grow | Games World</title>
+<link rel="alternate" hreflang="ar" href="../worms.html">
+<link rel="alternate" hreflang="en" href="worms.html">
+<meta name="description" content="Play Worm Arena online for free against 9 computer worms: eat dots, grow, and make other worms crash into you.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪱 Worm Arena</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Move your finger or mouse and the worm turns toward it.</li>
+      <li>Eat coloured dots to grow.</li>
+      <li>If your head hits another worm's body or the wall, it is over.</li>
+      <li>A worm that hits you turns into food, so grab it fast.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Worm Arena: cut them off</h2>
+    <p>A wider take on the snake game, with rivals.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Turn in front of small worms so they crash into you.<br><b>2.</b> Stay near the edges while small.<br><b>3.</b> Avoid the crowd.</p>
+    <h3>Why play</h3>
+    <p>It trains anticipation and reactions.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='wormsBest', A=1500, CL=['#f97316','#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#ec4899','#14b8a6','#8b5cf6','#84cc16']; let ws, fd, st='ready', ta, cx, cy;
+function worm(i){ let X,Y; do{ X=150+Math.random()*(A-300); Y=150+Math.random()*(A-300); }while(i&&ws&&ws[0]&&Math.hypot(X-ws[0].p[0][0],Y-ws[0].p[0][1])<380); const a=Math.random()*6.28, n=i?10+Math.floor(Math.random()*25):12; return {i,a,ta:a,g:n,p:Array.from({length:n},(_,k)=>[X-Math.cos(a)*k*6,Y-Math.sin(a)*k*6]),th:0,acc:0}; }
+const food=(X,Y,v)=>({x:X??20+Math.random()*(A-40),y:Y??20+Math.random()*(A-40),v:v||1,c:CL[Math.floor(Math.random()*10)]}), rad=w=>7+Math.min(9,w.p.length*.035);
+function reset(){ ws=[]; ws.push(worm(0)); for(let i=1;i<10;i++) ws.push(worm(i)); fd=Array.from({length:260},()=>food()); ta=ws[0].a; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const aimT=e=>{ const p=pt(e); if(Math.hypot(p.x-W/2,p.y-H/2)>8) ta=Math.atan2(p.y-H/2,p.x-W/2); };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } aimT(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(st==='play') aimT(e); }); addEventListener('keydown',e=>{ const d={ArrowRight:0,ArrowDown:Math.PI/2,ArrowLeft:Math.PI,ArrowUp:-Math.PI/2}[e.key]; if(d!==undefined){ if(st==='ready'){ st='play'; msg(''); } ta=d; } });
+function danger(w,a,L){ const h=w.p[0], X=h[0]+Math.cos(a)*L, Y=h[1]+Math.sin(a)*L; if(X<25||Y<25||X>A-25||Y>A-25) return true; for(const o of ws) if(o!==w){ const r=rad(o)+rad(w)+7, q=o.p; if(Math.hypot(q[0][0]-X,q[0][1]-Y)>q.length*6+r) continue; for(let k=0;k<q.length;k+=2) if(Math.abs(q[k][0]-X)<r&&Math.abs(q[k][1]-Y)<r) return true; } return false; }
+function think(w){ const h=w.p[0]; if(!w.i) return; w.th=.12+Math.random()*.1; let b=null, bd=260; for(const f of fd){ const d=Math.hypot(f.x-h[0],f.y-h[1])/(f.v>1?2:1); if(d<bd&&d>14){ bd=d; b=f; } } let a=b?Math.atan2(b.y-h[1],b.x-h[0]):w.a+(Math.random()-.5); const bad=q=>danger(w,q,28)||danger(w,q,60); if(bad(a)||bad(w.a)){ for(const o of [.7,-.7,1.3,-1.3,2,-2,2.7,-2.7]) if(!bad(w.a+o)){ a=w.a+o; break; } } w.ta=a; }
+function die(w){ for(let k=0;k<w.p.length;k+=3) fd.push(food(w.p[k][0]+(Math.random()-.5)*12,w.p[k][1]+(Math.random()-.5)*12,2)); }
+function step(dt){ if(st!=='play') return; ws[0].ta=ta; for(const w of ws){ w.th-=dt; if(w.th<=0) think(w); let d=w.ta-w.a; d=Math.atan2(Math.sin(d),Math.cos(d)); w.a+=Math.max(-4.2*dt,Math.min(4.2*dt,d)); w.acc+=(w.i?118:135)*dt; while(w.acc>=6){ w.acc-=6; const h=w.p[0]; w.p.unshift([h[0]+Math.cos(w.a)*6,h[1]+Math.sin(w.a)*6]); while(w.p.length>w.g) w.p.pop(); } const h=w.p[0], r=rad(w)+7; for(let i=fd.length-1;i>=0;i--){ const f=fd[i]; if(Math.abs(f.x-h[0])<r&&Math.abs(f.y-h[1])<r){ w.g+=f.v; fd.splice(i,1); if(!w.i) sfx('click'); } } }
+  while(fd.length<240) fd.push(food()); const dead=[]; for(const w of ws){ const h=w.p[0]; let k=h[0]<4||h[1]<4||h[0]>A-4||h[1]>A-4; for(const o of ws){ if(k||o===w) continue; const r=rad(o)+rad(w)*.55; for(let j=0;j<o.p.length;j++) if((o.p[j][0]-h[0])**2+(o.p[j][1]-h[1])**2<r*r){ k=true; break; } } if(k) dead.push(w); }
+  for(const w of dead){ die(w); if(!w.i){ st='over'; const s=w.g; finish(K,s,'طول','length',`دودتي وصلت طول ${s} في ساحة الديدان!`,`My worm reached length ${s} in Worm Arena!`); return; } ws[ws.indexOf(w)]=worm(w.i); } }
+function render(){ const h=ws[0].p[0]; cx=h[0]-W/2; cy=h[1]-H/2; x.fillStyle='#450a0a'; x.fillRect(0,0,W,H); x.save(); x.translate(-cx,-cy); x.fillStyle='#172033'; x.fillRect(0,0,A,A); x.strokeStyle='#26334d'; x.lineWidth=1; x.beginPath(); for(let g=Math.max(0,Math.floor(cx/50)*50);g<=Math.min(A,cx+W);g+=50){ x.moveTo(g,Math.max(0,cy)); x.lineTo(g,Math.min(A,cy+H)); } for(let g=Math.max(0,Math.floor(cy/50)*50);g<=Math.min(A,cy+H);g+=50){ x.moveTo(Math.max(0,cx),g); x.lineTo(Math.min(A,cx+W),g); } x.stroke();
+  for(const f of fd) if(f.x>cx-10&&f.x<cx+W+10&&f.y>cy-10&&f.y<cy+H+10){ x.fillStyle=f.c; x.beginPath(); x.arc(f.x,f.y,f.v>1?6:4,0,7); x.fill(); } for(const w of ws){ const r=rad(w); x.strokeStyle=CL[w.i]; x.lineWidth=r*2; x.lineCap=x.lineJoin='round'; x.beginPath(); w.p.forEach(p=>x.lineTo(p[0],p[1])); x.stroke(); x.strokeStyle='#ffffff40'; x.lineWidth=r*.7; x.stroke(); const q=w.p[0]; for(const s of [-1,1]){ const X=q[0]+Math.cos(w.a+s*.7)*r*.6, Y=q[1]+Math.sin(w.a+s*.7)*r*.6; x.fillStyle='#fff'; x.beginPath(); x.arc(X,Y,r*.36,0,7); x.fill(); x.fillStyle='#000'; x.beginPath(); x.arc(X+Math.cos(w.a)*r*.12,Y+Math.sin(w.a)*r*.12,r*.18,0,7); x.fill(); } } x.lineCap='butt'; x.restore();
+  txt(LG('الطول ','Length ')+ws[0].g,12,22,18,'#fff','left'); txt(LG('الترتيب ','Rank ')+'\u2066'+(1+ws.filter(w=>w.g>ws[0].g).length)+'/10\u2069',W-12,22,16,'#fde047','right'); ovl(180); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('بالهنا والشفا يا {n} 🪱','Enjoy the meal, {n} 🪱'));
+
+</script>
+</body>
+</html>

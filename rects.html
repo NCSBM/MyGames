@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة قسّم المستطيلات: لغز ياباني | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="rects.html">
+<link rel="alternate" hreflang="en" href="en/rects.html">
+<meta name="description" content="العب قسّم المستطيلات أونلاين ببلاش: قسّم الشبكة لمستطيلات، كل مستطيل فيه رقم واحد بيساوي عدد خاناته. كل لغز ليه حل واحد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔲 قسّم المستطيلات</h1>
+  <div class="opts" style="justify-content:center" id="rcL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="rct-g" id="rcG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب من ركن لركن عشان ترسم مستطيل.</li>
+      <li>كل مستطيل لازم يكون جواه رقم واحد بس.</li>
+      <li>الرقم هو عدد خانات المستطيل.</li>
+      <li>دوس على مستطيل عشان تمسحه. المستطيل الصح أخضر والغلط أحمر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>قسّم المستطيلات: ابدأ بالأرقام الكبيرة</h2>
+    <p>لغز منطق بسيط القواعد.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الأرقام الكبيرة ليها أماكن أقل.<br><b>2.</b> الأرقام في الأركان أسهل.<br><b>3.</b> الرقم 5 و7 لازم يكونوا شريط.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي المنطق وجدول الضرب.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+let N, num, sol, rs, t0, t1, pen, won, drag=null, lvC=store.get('rectsLvl','6'); const K='rectsBest';
+const cellsOf=q=>{ const o=[]; for(let r=q.r;r<q.r+q.h;r++) for(let c=q.c;c<q.c+q.w;c++) o.push(r*N+c); return o; };
+function part(){ const g=Array(N*N).fill(-1), o=[]; for(let k=0;k<N*N;k++){ if(g[k]>=0) continue; const r=Math.floor(k/N), c=k%N; let mw=0; while(c+mw<N&&g[r*N+c+mw]<0) mw++; const op=[]; for(let w=1;w<=Math.min(mw,6);w++) for(let h=1;h<=Math.min(N-r,6);h++) if(w*h<=(N>7?12:9)) op.push([w,h,w*h===1?.02:w*h===2?.5:1]); let t=Math.random()*op.reduce((a,b)=>a+b[2],0), p=op[0]; for(const q of op){ t-=q[2]; if(t<=0){ p=q; break; } } const q={r,c,w:p[0],h:p[1]}; cellsOf(q).forEach(j=>g[j]=o.length); o.push(q); } return o; }
+/* بيعد الحلول لحد اتنين بس، ولو البحث طوّل بيرجع 9 ونجرب لغز تاني */
+function count(nm){ const ks=[]; nm.forEach((v,k)=>{ if(v) ks.push(k); }); const at=Array.from({length:N*N},()=>[]); let it=0, f=0; ks.forEach((k,i)=>{ const v=nm[k], R=Math.floor(k/N), C=k%N; for(let w=1;w<=v&&w<=N;w++){ if(v%w) continue; const h=v/w; if(h>N) continue; for(let r=Math.max(0,R-h+1);r<=R&&r+h<=N;r++) for(let c=Math.max(0,C-w+1);c<=C&&c+w<=N;c++){ const cs=cellsOf({r,c,w,h}); if(cs.filter(j=>nm[j]).length===1) at[r*N+c].push([i,cs]); } } }); const g=Array(N*N).fill(0), us=new Set(); (function go(k){ if(f>1||it>6e4) return; it++; while(k<N*N&&g[k]) k++; if(k===N*N){ f++; return; } for(const [i,cs] of at[k]){ if(us.has(i)||cs.some(j=>g[j])) continue; cs.forEach(j=>g[j]=1); us.add(i); go(k+1); cs.forEach(j=>g[j]=0); us.delete(i); } })(0); return it>6e4?9:f; }
+function gen(){ N=+lvC; for(let t=0;t<3000;t++){ sol=part(); let ok=false; for(let q=0;q<4&&!ok;q++){ num=Array(N*N).fill(0); sol.forEach(s=>{ const c=cellsOf(s); num[c[Math.floor(Math.random()*c.length)]]=c.length; }); ok=count(num)===1; } if(ok&&!sol.some(s=>s.w*s.h===1&&Math.random()<.7)) break; } pen=0; t0=0; t1=0; clr(true); hideShare(); msg(LG('اسحب من ركن لركن','Drag from corner to corner')); }
+function clr(q){ if(won&&!q) return; rs=[]; won=false; draw(); }
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0), good=q=>{ const c=cellsOf(q), n=c.filter(j=>num[j]); return n.length===1&&num[n[0]]===c.length; };
+function put(q){ const s=new Set(cellsOf(q)); rs=rs.filter(o=>!cellsOf(o).some(j=>s.has(j))); rs.push(q); if(!t0) t0=Date.now(); sfx(good(q)?'ok':'click'); if(rs.every(good)&&rs.reduce((a,o)=>a+o.w*o.h,0)===N*N){ won=true; t1=Date.now(); const v=secs(), k=K+'_'+N, b=bestOf(k,0); if(!b||v<b) store.set(k,v); if(!bestOf(K,0)||v<bestOf(K,0)) store.set(K,v); sfx('win'); msg(LG(`صح! حليتها في ${v} ثانية 🏆`,`Correct! Solved in ${v} seconds 🏆`)); gameOver('win',LG(`حليت قسّم المستطيلات في ${v} ثانية!`,`I solved Rectangles in ${v} seconds!`)); } draw(); }
+function hint(){ if(won) return; const l=sol.filter(s=>!rs.some(o=>o.r===s.r&&o.c===s.c&&o.w===s.w&&o.h===s.h)); if(!l.length) return; pen+=15; put({...l[Math.floor(Math.random()*l.length)]}); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+N,0)||'-'}</b>`; }
+const box=(a,b)=>({r:Math.min(a[0],b[0]),c:Math.min(a[1],b[1]),h:Math.abs(a[0]-b[0])+1,w:Math.abs(a[1]-b[1])+1});
+function draw(){ stat(); const p=100/N, B=(q,c)=>`<b style="left:${q.c*p}%;top:${q.r*p}%;width:${q.w*p}%;height:${q.h*p}%;background:${c}"></b>`; $('rcG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('rcG').innerHTML=num.map(v=>`<i>${v||''}</i>`).join('')+rs.map(q=>B(q,good(q)?'#86efac':'#fca5a5')).join('')+(drag?B(box(drag.a,drag.b),'#fde04799'):''); }
+const cel=e=>{ const r=$('rcG').getBoundingClientRect(); return [Math.max(0,Math.min(N-1,Math.floor((e.clientY-r.top)/r.height*N))),Math.max(0,Math.min(N-1,Math.floor((e.clientX-r.left)/r.width*N)))]; };
+$('rcG').addEventListener('pointerdown',e=>{ e.preventDefault(); if(won) return; const a=cel(e); drag={a,b:a}; try{ $('rcG').setPointerCapture(e.pointerId); }catch(_){} draw(); }); $('rcG').addEventListener('pointermove',e=>{ if(!drag) return; const b=cel(e); if(b[0]!==drag.b[0]||b[1]!==drag.b[1]){ drag.b=b; draw(); } });
+$('rcG').addEventListener('pointerup',()=>{ if(!drag) return; const q=box(drag.a,drag.b); drag=null; if(q.w*q.h===1){ const k=q.r*N+q.c, o=rs.findIndex(z=>cellsOf(z).includes(k)); if(o>=0){ rs.splice(o,1); sfx('click'); draw(); return; } if(num[k]!==1){ draw(); return; } } put(q); }); $('rcG').addEventListener('pointercancel',()=>{ drag=null; draw(); }); setInterval(()=>{ if(t0&&!won) stat(); },1000);
+lvUI('rcL',[['5','5×5','5×5'],['6','6×6','6×6'],['8','8×8','8×8'],['10','10×10','10×10']],lvC,'rectsLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('قسّمها صح يا {n} 🔲','Split it right, {n} 🔲'));
+
+</script>
+</body>
+</html>
