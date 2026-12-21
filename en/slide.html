@@ -24,6 +24,7 @@
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
   <div class="sl" id="board"></div>
+  <button class="btn alt" id="undoB" onclick="undo()" disabled>↩️ Undo</button>
   <button class="btn" onclick="newGame()">New game</button>
   <div class="ad-slot"></div>
   <section class="howto">
@@ -53,7 +54,7 @@
 
 
 let n=+store.get('slideN',4); if(![3,4,5].includes(n)) n=4;
-let B, empty, moves, t0, timer=null, over=true;
+let B, empty, moves, t0, timer=null, over=true, hist=[];
 let S=store.get('slideBest',{});
 const msg=t=>$('msg').textContent=t;
 function showStats(){ $('stats').innerHTML=[3,4,5].map(k=>`${k}×${k}: <b>${S[k]?S[k].m+' moves':'-'}</b>`).join(' | '); }
@@ -64,16 +65,18 @@ function newGame(){ B=[...Array(n*n).keys()].map(i=>(i+1)%(n*n)); empty=n*n-1; l
   
   for(let k=0;k<n*n*40;k++){ const o=nb(empty).filter(x=>x!==prev); const j=o[Math.floor(Math.random()*o.length)]; B[empty]=B[j]; B[j]=0; prev=empty; empty=j; }
   if(solved()) return newGame();
-  moves=0; t0=0; over=false; clearInterval(timer); timer=null; hideShare(); msg('Put the numbers in order from 1 🔢'); draw(); }
+  moves=0; t0=0; over=false; hist=[]; $('undoB').disabled=true; clearInterval(timer); timer=null; hideShare(); msg('Put the numbers in order from 1 🔢'); draw(); }
 window.newGame=newGame;
 const solved=()=>B.every((v,i)=>v===(i+1)%(n*n));
 function draw(){ const b=$('board'); b.className='sl n'+n; b.style.gridTemplateColumns=`repeat(${n},1fr)`;
   b.innerHTML=B.map((v,i)=>v?`<div class="t${v===i+1?' ok':''}" onclick="tap(${i})">${v}</div>`:'<div class="t e"></div>').join(''); }
 function secs(){ return t0?Math.round((Date.now()-t0)/1000):0; }
 function status(){ msg(`Moves: ${moves} | Time: ${secs()} s`); }
+window.undo=()=>{ if(over||!hist.length) return; const h=hist.pop(); B=h.B; empty=h.empty; $('undoB').disabled=!hist.length; sfx('click'); draw(); msg('Took a move back (it still counts as a move)'); };
 window.tap=i=>{ if(over) return; const r=Math.floor(i/n), c=i%n, er=Math.floor(empty/n), ec=empty%n;
   if(r!==er&&c!==ec) return; if(i===empty) return;
   if(!t0){ t0=Date.now(); timer=setInterval(status,1000); }
+  hist.push({B:B.slice(),empty}); if(hist.length>60) hist.shift(); $('undoB').disabled=false;
   const step=r===er?(c<ec?-1:1):(r<er?-n:n);   
   while(empty!==i){ const j=empty+step; B[empty]=B[j]; B[j]=0; empty=j; moves++; }
   sfx('click'); draw(); status();
