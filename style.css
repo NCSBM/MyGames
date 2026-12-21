@@ -1297,7 +1297,7 @@ header{position:relative}
 .undo-row .btn:disabled{opacity:.5;cursor:not-allowed}
 
 /* زرار الإيقاف المؤقت */
-#pauseB{position:fixed;bottom:16px;inset-inline-start:16px;z-index:60;background:var(--card);color:var(--text);border:2px solid var(--accent);border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px #0006}
+#pauseB{position:fixed;bottom:64px;inset-inline-start:16px;z-index:60;background:var(--card);color:var(--text);border:2px solid var(--accent);border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px #0006}
 .gw-paused canvas{opacity:.55;filter:grayscale(.5)}
 .pp .p.hint{animation:hintGlow .5s ease-in-out 3;outline:3px solid #facc15;outline-offset:-3px}
 @keyframes hintGlow{50%{box-shadow:0 0 18px 6px #facc15}}
@@ -1306,3 +1306,14 @@ header{position:relative}
 /* وضوح الزرار المختار في الثيم الفاتح والمصري */
 html[data-theme="light"] .opt.sel{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
 html[data-theme="egypt"] .opt.sel{background:var(--accent)!important;color:#431407!important;border-color:var(--accent)!important}
+
+#fsB{position:fixed;bottom:16px;inset-inline-start:16px;z-index:60;background:var(--card);color:var(--text);border:2px solid var(--accent);border-radius:999px;padding:8px 14px;font-family:inherit;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px #0006}
+.gw-fs header,.gw-fs footer,.gw-fs .others,.gw-fs .howto,.gw-fs .article,.gw-fs .ad-slot,.gw-fs .share-wrap,.gw-fs .voice-fab{display:none!important}
+.gw-fs{overflow:auto}
+.gw-fs main,.gw-fs .wrap,.gw-fs .container{padding-top:8px;max-width:100%}
+
+/* g:tetro */
+.ctl{display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap}.ctl button{min-width:64px;height:54px;font-size:24px;border-radius:14px;border:2px solid var(--accent);background:var(--card);color:var(--text);cursor:pointer;touch-action:manipulation;font-family:inherit}
+
+/* g:wordguess */
+.wg-cat{text-align:center;font-weight:bold;color:var(--accent);margin:8px 0}.wg-hp{text-align:center;font-size:26px;margin:4px 0;letter-spacing:4px}.wg-word{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0}.wg-word span{width:34px;height:44px;border-bottom:4px solid var(--accent);font-size:28px;font-weight:bold;display:flex;align-items:flex-end;justify-content:center;color:var(--text)}.wg-word span.lost{color:#ef4444}.wg-kb{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;max-width:420px;margin:10px auto}.wg-kb button{width:40px;height:44px;border-radius:10px;border:2px solid var(--accent);background:var(--card);color:var(--text);font-size:18px;font-weight:bold;cursor:pointer;font-family:inherit}.wg-kb button:disabled{opacity:.35;cursor:default}.wg-kb button.ok{background:#16a34a;color:#fff;border-color:#16a34a}.wg-kb button.no{background:#7f1d1d;color:#fff;border-color:#7f1d1d}

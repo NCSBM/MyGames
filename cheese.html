@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الفار والجبنة: اجمع الجبنة واهرب من القطط | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="cheese.html">
+<link rel="alternate" hreflang="en" href="en/cheese.html">
+<meta name="description" content="العب الفار والجبنة أونلاين ببلاش: وجّه الفار في المتاهة، كُل كل الجبنة واهرب من القطط، والجبنة الكبيرة بتخلي القطط تخاف.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐭 الفار والجبنة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ctl"><button id="bL">⬅️</button><button id="bU">⬆️</button><button id="bDn">⬇️</button><button id="bR">➡️</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>وجّه الفار بالأسهم أو الأزرار أو بالسحب على الشاشة.</li>
+      <li>كُل كل حبات الجبنة 🧀 في المتاهة عشان تخلص المرحلة.</li>
+      <li>القطط 🐱 بتطاردك، لو لمستك بتخسر روح (عندك 3).</li>
+      <li>الجبنة الكبيرة بتخلي القطط تخاف لفترة، وقتها تقدر تاكلهم وتاخد نقط.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الفار والجبنة: مطاردة في المتاهة</h2>
+    <p>لعبة مطاردة سريعة بتحتاج توقع لحركة القطط واختيار مسار آمن.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> خد الجبنة الكبيرة لما القطط تقرّب منك.<br><b>2.</b> متدخلش ممر ضيق والقطة وراك.<br><b>3.</b> القطط ساعات بتتحرك عشوائي، استغل ده.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتحسّن رد الفعل والتخطيط للمسار.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='cheeseBest', MAP=["###########", "#o...#...o#", "#.##.#.##.#", "#.........#", "#.##.#.##.#", "#....#....#", "####.#.####", "#...C.C...#", "####.#.####", "#....#....#", "#.##.#.##.#", "#o.......o#", "##.#.#.#.##", "#....P....#", "###########"], CS=32, OX=4, OY=30, NC=11, NR=15;
+let wall, pel, left, M, cats, score, lives, level, scared, st='ready', want={dx:0,dy:0}, comboC=0;
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+function free(c,r){ return r>=0&&r<NR&&c>=0&&c<NC&&!wall[r][c]; }
+function loadLevel(keepScore){ wall=[]; pel=[]; left=0; cats=[]; for(let r=0;r<NR;r++){ wall.push([]); pel.push([]); for(let c=0;c<NC;c++){ const ch=MAP[r][c]; wall[r].push(ch==='#'); pel[r].push(ch==='.'?1:ch==='o'?2:0); if(ch==='.'||ch==='o') left++; if(ch==='P') M={x:c,y:r,tx:c,ty:r,dx:0,dy:0}; if(ch==='C') cats.push({x:c,y:r,tx:c,ty:r,hx:c,hy:r,dx:0,dy:0,dead:0}); } }
+  scared=0; want={dx:0,dy:0}; }
+function respawn(){ M.x=M.tx=6-1; M.y=M.ty=13; M.dx=M.dy=0; want={dx:0,dy:0}; cats.forEach(c=>{ c.x=c.tx=c.hx; c.y=c.ty=c.hy; c.dx=c.dy=0; c.dead=0; }); scared=0; }
+function reset(){ level=1; score=0; lives=3; loadLevel(); st='ready'; hideShare(); msg(LG('حرّك الفار عشان تبدأ','Move the mouse to start')); showBest(K); }
+function end(){ st='over'; finish(K,score,'نقطة','points',`جبت ${score} نقطة في الفار والجبنة!`,`I scored ${score} in Mouse and Cheese!`); }
+function dir(dx,dy){ if(st==='over'){ reset(); return; } want={dx,dy}; if(st==='ready'){ st='play'; msg(''); } }
+function arrive(e,isMouse){ e.x=e.tx; e.y=e.ty;
+  if(isMouse){ const v=pel[e.ty][e.tx]; if(v){ pel[e.ty][e.tx]=0; left--; score+=v===2?50:10; if(v===2){ scared=6; comboC=0; sfx('ok'); } if(left<=0){ level++; score+=100; sfx('win'); const sc=score; loadLevel(); respawn(); } }
+    if(want.dx||want.dy){ if(free(e.tx+want.dx,e.ty+want.dy)){ e.dx=want.dx; e.dy=want.dy; } }
+    if(!free(e.tx+e.dx,e.ty+e.dy)){ e.dx=e.dy=0; } }
+  else { const opts=DIRS.filter(d=>free(e.tx+d[0],e.ty+d[1])&&!(d[0]===-e.dx&&d[1]===-e.dy)); const o=opts.length?opts:DIRS.filter(d=>free(e.tx+d[0],e.ty+d[1]));
+    let pick; if(Math.random()<(scared>0?.15:.3)) pick=o[Math.floor(Math.random()*o.length)]; else { const sgn=scared>0?-1:1; pick=o.slice().sort((a,b)=>sgn*(Math.abs(e.tx+a[0]-M.tx)+Math.abs(e.ty+a[1]-M.ty)-Math.abs(e.tx+b[0]-M.tx)-Math.abs(e.ty+b[1]-M.ty)))[0]; }
+    e.dx=pick[0]; e.dy=pick[1]; }
+  e.tx+=e.dx; e.ty+=e.dy; }
+function mover(e,sp,dt,isMouse){ if(e.dx===0&&e.dy===0&&isMouse){ if(want.dx||want.dy){ arrive(e,true); } return; }
+  const d=Math.abs(e.tx-e.x)+Math.abs(e.ty-e.y), s=sp*dt; if(s>=d){ arrive(e,isMouse); } else { e.x+=Math.sign(e.tx-e.x)*s; e.y+=Math.sign(e.ty-e.y)*s; } }
+function step(dt){ if(st!=='play') return; if(scared>0) scared=Math.max(0,scared-dt);
+  mover(M,5.2,dt,true);
+  const sp=3.2+Math.min(2,level*.25)+(scared>0?-.8:0);
+  for(const c of cats){ if(c.dead>0){ c.dead-=dt; continue; } mover(c,sp,dt,false);
+    if(Math.abs(c.x-M.x)+Math.abs(c.y-M.y)<.7){ if(scared>0){ comboC++; score+=50*comboC; sfx('win'); c.x=c.tx=c.hx; c.y=c.ty=c.hy; c.dx=c.dy=0; c.dead=2; } else { lives--; sfx('bad'); if(lives<=0){ end(); return; } respawn(); st='ready'; msg(LG('حرّك عشان تكمّل','Move to continue')); return; } } } }
+function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H);
+  for(let r=0;r<NR;r++) for(let c=0;c<NC;c++){ const X=OX+c*CS, Y=OY+r*CS; if(wall[r][c]){ x.fillStyle='#1d4ed8'; x.fillRect(X+1,Y+1,CS-2,CS-2); x.fillStyle='#3b82f6'; x.fillRect(X+3,Y+3,CS-6,4); } else if(pel[r][c]===1){ x.fillStyle='#facc15'; x.beginPath(); x.arc(X+CS/2,Y+CS/2,3.5,0,7); x.fill(); } else if(pel[r][c]===2){ emo('🧀',X+CS/2,Y+CS/2,22); } }
+  emo('🐭',OX+M.x*CS+CS/2,OY+M.y*CS+CS/2,26);
+  for(const c of cats){ if(c.dead>0) continue; emo(scared>0?(scared<2&&((scared*6)|0)%2?'😺':'😱'):'🐱',OX+c.x*CS+CS/2,OY+c.y*CS+CS/2,26); }
+  txt(score,12,16,22,'#fff','left'); txt('❤️'.repeat(Math.max(0,lives)),W-12,16,16,'#fff','right'); txt(LG('مرحلة ','Level ')+level,W/2,16,14,'#94a3b8'); }
+const hold=(id,dx,dy)=>$(id).addEventListener('pointerdown',e=>{ e.preventDefault(); dir(dx,dy); });
+hold('bL',-1,0); hold('bR',1,0); hold('bU',0,-1); hold('bDn',0,1);
+let sx=0, sy=0; cv.addEventListener('pointerdown',e=>{ e.preventDefault(); sx=e.clientX; sy=e.clientY; });
+cv.addEventListener('pointerup',e=>{ const dx=e.clientX-sx, dy=e.clientY-sy; if(Math.abs(dx)<12&&Math.abs(dy)<12){ if(st==='over') reset(); return; } if(Math.abs(dx)>Math.abs(dy)) dir(dx>0?1:-1,0); else dir(0,dy>0?1:-1); });
+addEventListener('keydown',e=>{ const m={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[e.key]; if(m) dir(m[0],m[1]); });
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اهرب يا {n} 🐭','Run, {n} 🐭'));
+
+</script>
+</body>
+</html>

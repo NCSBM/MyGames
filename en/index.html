@@ -8,7 +8,7 @@
 <link rel="alternate" hreflang="en" href="index.html">
 <link rel="alternate" hreflang="ar" href="index.html">
 <link rel="alternate" hreflang="en" href="en/index.html">
-<meta name="description" content="150 free online games with no download: Tic Tac Toe, Snake, 2048, Sudoku, Minesweeper, Memory Match, Backgammon and more. Works on phones and computers.">
+<meta name="description" content="156 free online games with no download: Tic Tac Toe, Snake, 2048, Sudoku, Minesweeper, Memory Match, Backgammon and more. Works on phones and computers.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -33,11 +33,14 @@
   <div style="margin:8px 0"><button class="btn" onclick="randomGame()">🎲 Random game</button></div>
   <div class="finder">
     <input id="q" type="search" placeholder="🔎 Search for a game..." autocomplete="off" aria-label="Search for a game">
-    <div class="opts chips" id="chips"><button class="opt sel" data-c="all" onclick="showCat('all')">🎮 All</button><button class="opt" data-c="action" onclick="showCat('action')">⚡ Action & Speed</button><button class="opt" data-c="puzzle" onclick="showCat('puzzle')">🧩 Puzzles & Logic</button><button class="opt" data-c="brain" onclick="showCat('brain')">🧠 Memory & Focus</button><button class="opt" data-c="board" onclick="showCat('board')">🎲 Board & Card Games</button></div>
+    <div class="opts chips" id="chips"><button class="opt sel" data-c="all" onclick="showCat('all')">🎮 All</button><button class="opt" data-c="action" onclick="showCat('action')">⚡ Action & Speed</button><button class="opt" data-c="puzzle" onclick="showCat('puzzle')">🧩 Puzzles & Logic</button><button class="opt" data-c="brain" onclick="showCat('brain')">🧠 Memory & Focus</button><button class="opt" data-c="words" onclick="showCat('words')">🔤 Words & Trivia</button><button class="opt" data-c="board" onclick="showCat('board')">🎲 Board & Card Games</button></div>
   </div>
   <section class="cat" id="action" data-c="action">
-    <h2 class="cat-h">⚡ Action & Speed <small>Games for quick hands and sharp eyes · 41 games</small></h2>
+    <h2 class="cat-h">⚡ Action & Speed <small>Games for quick hands and sharp eyes · 44 games</small></h2>
     <div class="grid cat-grid">
+      <a class="game-card" href="rhythm.html"><div class="icon">🎵</div><h2>Beat Tap</h2><p>Tap the falling notes on the beat</p></a>
+      <a class="game-card" href="defend.html"><div class="icon">☄️</div><h2>City Defense</h2><p>Blast the meteors before they hit your cities</p></a>
+      <a class="game-card" href="cheese.html"><div class="icon">🐭</div><h2>Mouse and Cheese</h2><p>Eat the cheese and dodge the cats</p></a>
       <a class="game-card" href="frogleap.html"><div class="icon">🐸</div><h2>Frog Leap</h2><p>Charge the leap and land on the next pad</p></a>
       <a class="game-card" href="jumprope.html"><div class="icon">🪢</div><h2>Jump Rope</h2><p>Jump on time as the rope speeds up</p></a>
       <a class="game-card" href="sumo.html"><div class="icon">🤼</div><h2>Sumo Push</h2><p>Shove your rival out of the ring</p></a>
@@ -82,8 +85,10 @@
     </div>
   </section>
   <section class="cat" id="puzzle" data-c="puzzle">
-    <h2 class="cat-h">🧩 Puzzles & Logic <small>Use your brain and solve the puzzle · 40 games</small></h2>
+    <h2 class="cat-h">🧩 Puzzles & Logic <small>Use your brain and solve the puzzle · 42 games</small></h2>
     <div class="grid cat-grid">
+      <a class="game-card" href="push.html"><div class="icon">📦</div><h2>Box Pusher</h2><p>Push boxes onto the markers without getting stuck</p></a>
+      <a class="game-card" href="tetro.html"><div class="icon">🧱</div><h2>Falling Blocks</h2><p>Stack falling shapes and clear rows</p></a>
       <a class="game-card" href="kakuro.html"><div class="icon">➕</div><h2>Cross Sums</h2><p>No repeats, every run hits its sum</p></a>
       <a class="game-card" href="waterjugs.html"><div class="icon">🪣</div><h2>Water Jugs</h2><p>Measure the exact amount with the jugs</p></a>
       <a class="game-card" href="klotski.html"><div class="icon">👑</div><h2>Free the King</h2><p>Slide the blocks and free the king</p></a>
@@ -165,6 +170,13 @@
       <a class="game-card" href="stroop.html"><div class="icon">🎨</div><h2>Color or Word</h2><p>Pick the ink color, not the word</p></a>
     </div>
   </section>
+  <section class="cat" id="words" data-c="words">
+    <h2 class="cat-h">🔤 Words & Trivia <small>Words and knowledge · 1 game</small></h2>
+    <div class="grid cat-grid">
+      <a class="game-card" href="wordguess.html"><div class="icon">🔤</div><h2>Guess the Word</h2><p>Uncover the hidden word letter by letter</p></a>
+    </div>
+  </section>
+
   <section class="cat" id="board" data-c="board">
     <h2 class="cat-h">🎲 Board & Card Games <small>Classic table games against the computer · 35 games</small></h2>
     <div class="grid cat-grid">

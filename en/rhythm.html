@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beat Tap: Hit the Notes on Time | Games World</title>
+<link rel="alternate" hreflang="ar" href="../rhythm.html">
+<link rel="alternate" hreflang="en" href="rhythm.html">
+<meta name="description" content="Play Beat Tap online for free: notes fall down 4 lanes, tap the lane when a note reaches the line. Combos and speed keep growing.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎵 Beat Tap</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Notes 🎵 fall down 4 lanes.</li>
+      <li>Tap the lane (or the D F J K keys) the moment a note touches the line.</li>
+      <li>Precise timing is Perfect and scores more. Every unbroken combo multiplies your points.</li>
+      <li>Miss 5 notes and it is over, and the speed rises over time.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Beat Tap: watch the line</h2>
+    <p>A rhythm game that trains eye-hand timing.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Watch the line, not the note as it falls.<br><b>2.</b> Tap steadily instead of mashing.<br><b>3.</b> Tapping early with no note costs nothing, so do not worry.</p>
+    <h3>Why play</h3>
+    <p>It improves eye-hand coordination and sense of rhythm.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='rhythmBest', HY=470, LW=W/4, COLS=['#ef4444','#f59e0b','#22c55e','#3b82f6'], FREQ=[262,330,392,523];
+let notes, t, score, combo, lives, st='ready', spawnT, last1=-1, flash, jud='', judT=0;
+function tn(i){ if(!SOUND.on) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); tone(FREQ[i],.14,'sine',.18,actx.currentTime); }catch(e){} }
+function reset(){ notes=[]; t=0; score=0; combo=0; lives=5; st='ready'; spawnT=1; flash=[0,0,0,0]; jud=''; hideShare(); msg(LG('دوس على أي مسار عشان تبدأ','Tap a lane to start')); showBest(K); }
+function fall(){ return Math.max(.85,1.5-t/100); }
+function spawn(){ let l; do{ l=Math.floor(Math.random()*4); }while(l===last1&&Math.random()<.6); last1=l; notes.push({l,tt:fall()}); if(t>20&&Math.random()<.18){ let l2; do{ l2=Math.floor(Math.random()*4); }while(l2===l); notes.push({l:l2,tt:fall()}); } }
+function end(){ st='over'; finish(K,score,'نقطة','points',`جبت ${score} نقطة في ضربة الإيقاع!`,`I scored ${score} in Beat Tap!`); }
+function hit(l){ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } flash[l]=.15; tn(l);
+  let best=null; for(const n of notes) if(n.l===l&&Math.abs(n.tt)<=.17&&(!best||Math.abs(n.tt)<Math.abs(best.tt))) best=n; if(!best) return;
+  notes.splice(notes.indexOf(best),1); combo++; const perfect=Math.abs(best.tt)<.07; score+=(perfect?100:50)*(1+Math.floor(combo/10)); jud=perfect?LG('ممتاز! ','Perfect! ')+combo+'x':LG('كويس ','Good ')+combo+'x'; judT=.6; }
+function step(dt){ if(st!=='play') return; t+=dt; spawnT-=dt; if(spawnT<=0){ spawn(); const bpm=90+Math.min(90,t*1.2); spawnT=(60/bpm)*(t>30&&Math.random()<.3?.5:1); }
+  for(const n of notes) n.tt-=dt; for(const n of notes.slice()) if(n.tt<-.17){ notes.splice(notes.indexOf(n),1); combo=0; lives--; sfx('bad'); jud=LG('فاتتك','Miss'); judT=.6; if(lives<=0){ end(); return; } }
+  for(let i=0;i<4;i++) flash[i]=Math.max(0,flash[i]-dt); judT-=dt; }
+function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H);
+  for(let i=0;i<4;i++){ x.fillStyle=i%2?'#111c33':'#0f172a'; x.fillRect(i*LW,0,LW,H); if(flash[i]>0){ x.fillStyle=COLS[i]+'44'; x.fillRect(i*LW,0,LW,H); } }
+  x.fillStyle='#fff'; x.fillRect(0,HY-2,W,4);
+  for(let i=0;i<4;i++){ x.fillStyle=COLS[i]; x.beginPath(); x.arc(i*LW+LW/2,HY,26,0,7); x.globalAlpha=.25; x.fill(); x.globalAlpha=1; x.lineWidth=3; x.strokeStyle=COLS[i]; x.stroke(); txt('DFJK'[i],i*LW+LW/2,HY+48,14,'#64748b'); }
+  const f=fall(); for(const n of notes){ const y=HY-n.tt/f*HY; x.fillStyle=COLS[n.l]; x.beginPath(); x.arc(n.l*LW+LW/2,y,22,0,7); x.fill(); x.fillStyle='#fff8'; x.beginPath(); x.arc(n.l*LW+LW/2-6,y-6,6,0,7); x.fill(); }
+  txt(score,12,22,28,'#fff','left'); txt('❤️'.repeat(Math.max(0,lives)),W-12,22,16,'#fff','right'); if(judT>0) txt(jud,W/2,HY-120,26,'#fde047'); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,230,24); if(st==='over') txt(LG('خلصت!','Done!'),W/2,230,34); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e); hit(Math.max(0,Math.min(3,Math.floor(p.x/LW)))); });
+addEventListener('keydown',e=>{ if(e.repeat) return; const i='dfjk'.indexOf(e.key.toLowerCase()); if(i>=0) hit(i); });
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اضرب الإيقاع يا {n} 🎵','Hit the beat, {n} 🎵'));
+
+</script>
+</body>
+</html>

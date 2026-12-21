@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الكتل الساقطة: رتّب الأشكال | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="tetro.html">
+<link rel="alternate" hreflang="en" href="en/tetro.html">
+<meta name="description" content="العب الكتل الساقطة أونلاين ببلاش: حرّك ولفّ الأشكال النازلة وكوّن صفوف كاملة عشان تتمسح. كل ما تمسح أكتر السرعة بتزيد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧱 الكتل الساقطة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ctl"><button id="bL">⬅️</button><button id="bR">➡️</button><button id="bRot">🔄</button><button id="bD">⏬</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الأشكال بتنزل من فوق، حرّكها يمين وشمال بالأزرار أو الأسهم.</li>
+      <li>🔄 (أو السهم لفوق) بتلف الشكل، و⏬ (أو المسافة) بتنزله فورًا.</li>
+      <li>لما تكمّل صف كامل بيتمسح وتاخد نقط، ومسح أكتر من صف مرة واحدة بيدّيك نقط أكتر.</li>
+      <li>اللعبة بتخلص لما الأشكال توصل لفوق.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الكتل الساقطة: فكّر قبل ما تنزّل</h2>
+    <p>لعبة ترتيب كلاسيكية بتقوّي التخيل المكاني والسرعة في اتخاذ القرار.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> بُص على الشكل الجاي قبل ما تنزل الحالي.<br><b>2.</b> سيب عمود فاضي على الحرف عشان تمسح 4 صفوف مرة واحدة.<br><b>3.</b> متسيبش فجوات تحت الأشكال.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتنمّي التركيز والتخطيط السريع.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='tetroBest', COLS=10, ROWS=16, CS=30, OX=30, OY=56;
+const SH={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]};
+const COL={I:'#22d3ee',O:'#facc15',T:'#a855f7',S:'#22c55e',Z:'#ef4444',J:'#3b82f6',L:'#f97316'};
+let G, cur, nxt, score, lines, lvl, st='ready', acc, bag=[], soft=false;
+function nextType(){ if(!bag.length){ bag=Object.keys(SH); shuffle(bag); } return bag.pop(); }
+function mk(t){ const m=SH[t].map(r=>r.slice()); return {t,m,x:Math.floor((COLS-m[0].length)/2),y:0}; }
+function fits(m,px,py){ for(let r=0;r<m.length;r++) for(let c=0;c<m[r].length;c++) if(m[r][c]){ const nx=px+c, ny=py+r; if(nx<0||nx>=COLS||ny>=ROWS) return false; if(ny>=0&&G[ny][nx]) return false; } return true; }
+function reset(){ G=Array.from({length:ROWS},()=>Array(COLS).fill('')); score=0; lines=0; lvl=0; acc=0; bag=[]; nxt=mk(nextType()); spawn(); st='ready'; hideShare(); msg(LG('دوس أو حرّك عشان تبدأ','Tap or move to start')); showBest(K); }
+function spawn(){ cur=nxt; nxt=mk(nextType()); if(!fits(cur.m,cur.x,cur.y)) end(); }
+function end(){ st='over'; finish(K,score,'نقطة','points',`جبت ${score} نقطة في الكتل الساقطة!`,`I scored ${score} in Falling Blocks!`); }
+function mv(d){ if(st==='over') return; begin(); if(fits(cur.m,cur.x+d,cur.y)) cur.x+=d; }
+function rot(){ if(st==='over') return; begin(); const m=cur.m, R=m.length, C=m[0].length; const n=Array.from({length:C},()=>Array(R).fill(0)); for(let r=0;r<R;r++) for(let c=0;c<C;c++) n[c][R-1-r]=m[r][c]; for(const dx of [0,-1,1,-2,2]) if(fits(n,cur.x+dx,cur.y)){ cur.m=n; cur.x+=dx; return; } }
+function begin(){ if(st==='ready'){ st='play'; msg(''); } }
+function lock(){ const m=cur.m; for(let r=0;r<m.length;r++) for(let c=0;c<m[r].length;c++) if(m[r][c]&&cur.y+r>=0) G[cur.y+r][cur.x+c]=cur.t;
+  let n=0; for(let r=ROWS-1;r>=0;){ if(G[r].every(v=>v)){ G.splice(r,1); G.unshift(Array(COLS).fill('')); n++; } else r--; }
+  if(n){ score+=[0,100,300,500,800][n]*(lvl+1); lines+=n; lvl=Math.floor(lines/8); sfx(n>=3?'win':'ok'); } else sfx('click');
+  spawn(); }
+function drop(){ if(st==='over') return; begin(); let k=0; while(fits(cur.m,cur.x,cur.y+1)){ cur.y++; k++; } score+=k; lock(); }
+function step(dt){ if(st!=='play') return; acc+=dt; const iv=soft?.05:Math.max(.09,.75-lvl*.07); while(acc>=iv){ acc-=iv; if(fits(cur.m,cur.x,cur.y+1)) cur.y++; else { lock(); if(st==='over') return; } } }
+function cell(X,Y,c,a){ x.globalAlpha=a||1; x.fillStyle=COL[c]||c; x.fillRect(X+1,Y+1,CS-2,CS-2); x.fillStyle='#ffffff55'; x.fillRect(X+1,Y+1,CS-2,5); x.globalAlpha=1; }
+function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H); x.fillStyle='#111c33'; x.fillRect(OX,OY,COLS*CS,ROWS*CS);
+  x.strokeStyle='#1e2a44'; x.lineWidth=1; for(let c=0;c<=COLS;c++){ x.beginPath(); x.moveTo(OX+c*CS,OY); x.lineTo(OX+c*CS,OY+ROWS*CS); x.stroke(); } for(let r=0;r<=ROWS;r++){ x.beginPath(); x.moveTo(OX,OY+r*CS); x.lineTo(OX+COLS*CS,OY+r*CS); x.stroke(); }
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(G[r][c]) cell(OX+c*CS,OY+r*CS,G[r][c]);
+  if(st!=='over'){ let gy=cur.y; while(fits(cur.m,cur.x,gy+1)) gy++; for(let r=0;r<cur.m.length;r++) for(let c=0;c<cur.m[r].length;c++) if(cur.m[r][c]){ cell(OX+(cur.x+c)*CS,OY+(gy+r)*CS,cur.t,.25); cell(OX+(cur.x+c)*CS,OY+(cur.y+r)*CS,cur.t); } }
+  txt(score,OX,24,26,'#fff','left'); txt(LG('مستوى ','Lv ')+(lvl+1),OX,46,13,'#94a3b8','left');
+  x.fillStyle='#94a3b8'; x.font='12px sans-serif'; x.textAlign='right'; x.fillText(LG('الجاي','Next'),W-OX-70,16);
+  for(let r=0;r<nxt.m.length;r++) for(let c=0;c<nxt.m[r].length;c++) if(nxt.m[r][c]){ x.fillStyle=COL[nxt.t]; x.fillRect(W-OX-64+c*14,22+r*14,13,13); } }
+const hold=(id,fn)=>{ const b=$(id); b.addEventListener('pointerdown',e=>{ e.preventDefault(); fn(); }); };
+hold('bL',()=>mv(-1)); hold('bR',()=>mv(1)); hold('bRot',rot); hold('bD',drop);
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e); if(st==='over'){ reset(); return; } if(p.x<W/3) mv(-1); else if(p.x>2*W/3) mv(1); else if(p.y>H*.6) drop(); else rot(); });
+addEventListener('keydown',e=>{ const k=e.key; if(k==='ArrowLeft'||k==='a') mv(-1); else if(k==='ArrowRight'||k==='d') mv(1); else if(k==='ArrowUp'||k==='w') rot(); else if(k==='ArrowDown'||k==='s'){ begin(); soft=true; } else if(e.code==='Space'){ e.preventDefault(); drop(); } });
+addEventListener('keyup',e=>{ if(e.key==='ArrowDown'||e.key==='s') soft=false; });
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('رتّب يا {n} 🧱','Stack up, {n} 🧱'));
+
+</script>
+</body>
+</html>
