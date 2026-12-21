@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة ورق القلوب ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="hearts.html">
+<link rel="alternate" hreflang="en" href="en/hearts.html">
+<meta name="description" content="العب ورق القلوب أونلاين ببلاش ضد 3 لعيبة كمبيوتر: اهرب من القلوب وبنت البستوني، وأقل نقط يكسب.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>♥️ ورق القلوب</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="trb-t" id="tbT" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="trb-h" id="tbH" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 لعبة جديدة</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الهدف تاخد أقل نقط. كل قلب ♥ بنقطة، وبنت البستوني ♠Q بـ13.</li>
+      <li>اللي معاه 2♣ يبدأ. لازم تلعب من نفس النوع لو معاك.</li>
+      <li>أعلى ورقة من نوع أول ورقة تاخد اللمّة.</li>
+      <li>مينفعش تبدأ بقلب قبل ما حد يرمي قلب.</li>
+      <li>لو خدت كل القلوب والبنت، كل الباقيين ياخدوا 26! اللعبة بتخلص لما حد يوصل 50.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ورق القلوب: اخسر اللمّة تكسب اللعبة</h2>
+    <p>لعبة ورق عالمية فكرتها معكوسة: متاخدش نقط.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> تخلص من الورق الكبير بدري.<br><b>2.</b> لو خلص منك نوع، ارمي فيه القلوب والبنت.<br><b>3.</b> متلعبش K أو A بستوني والبنت لسه ملعبتش.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الذاكرة والحساب.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='heartsWins', SU='♠♥♣♦', RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'], QS=10, C2=26; let hands, trick, turn, phase, pts, rp, broken, gid=0, first, seen;
+const su=c=>Math.floor(c/13), rk=c=>c%13, nm=p=>[LG('إنت','You'),LG('يمين','Right'),LG('فوق','Top'),LG('شمال','Left')][p], val=c=>su(c)===1?1:c===QS?13:0;
+function later(f,ms){ const g=gid; setTimeout(()=>{ if(g===gid) f(); },ms); }
+function reset(){ gid++; pts=[0,0,0,0]; hideShare(); deal(); }
+function deal(){ const d=shuffle(Array.from({length:52},(_,i)=>i)); hands=[0,1,2,3].map(p=>d.slice(p*13,p*13+13).sort((a,b)=>su(a)-su(b)||rk(b)-rk(a))); trick=[]; rp=[0,0,0,0]; broken=false; first=true; seen=new Set(); turn=hands.findIndex(h=>h.includes(C2)); phase='play'; msg(turn?'':LG('معاك 2♣، ابدأ بيها','You have 2♣, start with it')); draw(); tick(); }
+function legal(p){ const h=hands[p]; if(!trick.length){ if(first) return [C2]; const o=h.filter(c=>su(c)!==1); return broken||!o.length?h:o; } const f=h.filter(c=>su(c)===su(trick[0].c)); if(f.length) return f; if(first){ const s=h.filter(c=>!val(c)); return s.length?s:h; } return h; }
+const winner=()=>trick.reduce((w,q)=>su(q.c)===su(trick[0].c)&&rk(q.c)>rk(w.c)?q:w);
+function bot(p){ const L=legal(p), by=(a,f)=>a.slice().sort((q,w)=>f(q)-f(w))[0], qOut=!seen.has(QS); if(!trick.length){ const h=hands[p]; let o=L.filter(c=>!(qOut&&su(c)===0&&rk(c)>=10)); if(!o.length) o=L; return by(o,c=>rk(c)+(su(c)===1?2:0)+h.filter(z=>su(z)===su(c)).length*.6); }
+  const s=su(trick[0].c); if(su(L[0])!==s){ if(L.includes(QS)) return QS; return by(L,c=>-(rk(c)+(su(c)===0&&rk(c)>10&&qOut?20:0)+(su(c)===1?4:0))); }
+  const w=winner().c, un=L.filter(c=>rk(c)<rk(w)), pt_=trick.reduce((a,q)=>a+val(q.c),0); if(L.includes(QS)&&rk(w)>10&&s===0) return QS; if(un.length) return by(un.filter(c=>c!==QS).length?un.filter(c=>c!==QS):un,c=>-rk(c)); const o=L.filter(c=>c!==QS), M=o.length?o:L; if(trick.length===3&&!pt_) return by(M,c=>-rk(c)); return by(M,rk); }
+function play(p,c){ if(phase!=='play'||turn!==p||!legal(p).includes(c)) return false; hands[p].splice(hands[p].indexOf(c),1); trick.push({p,c}); seen.add(c); if(su(c)===1) broken=true; if(trick.length===4){ phase='wait'; const w=winner().p, v=trick.reduce((a,q)=>a+val(q.c),0); rp[w]+=v; if(v) msg(`${nm(w)}: +${v}`); draw(); later(()=>{ trick=[]; first=false; turn=w; phase='play'; if(!hands.some(h=>h.length)){ score(); return; } draw(); tick(); },950); return true; } turn=(turn+1)%4; draw(); tick(); return true; }
+function score(){ phase='wait'; const m=rp.indexOf(26); if(m>=0){ rp=rp.map((_,i)=>i===m?0:26); msg(`${nm(m)} ${LG('خد كل النقط! الباقيين +26 🌙','took every point! Others +26 🌙')}`); } pts=pts.map((v,i)=>v+rp[i]); if(Math.max(...pts)>=50){ phase='over'; const b=Math.min(...pts), w=pts[0]===b; if(w) store.set(K,bestOf(K,0)+1); msg(w?LG('كسبت! أقل نقط 🏆','You win with the fewest points! 🏆'):`${nm(pts.indexOf(b))} ${LG('كسب بأقل نقط','wins with the fewest points')}`); sfx(w?'win':'lose'); draw(); gameOver(w?'win':'lose',LG(`خلصت ورق القلوب بـ${pts[0]} نقطة!`,`I finished Hearts with ${pts[0]} points!`)); return; } if(m<0) msg(LG('خدت في الجولة ','This round you took ')+rp[0]); draw(); later(deal,2300); }
+function tick(){ if(phase==='play'&&turn!==0) later(()=>play(turn,bot(turn)),600); }
+const face=c=>RK[rk(c)]+SU[su(c)], rd=c=>su(c)%2?'trb-r':'';
+function draw(){ $('stats').innerHTML=`${LG('نقطك','Your points')} <b>${pts[0]}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('tbT').innerHTML=[0,1,2,3].map(p=>`<div class="trb-n${p} ${turn===p&&phase==='play'?'trb-a':''}">${nm(p)}${p%2?'<br>':' '}\u2066${pts[p]} (+${rp[p]})\u2069</div>`).join('')+trick.map(q=>`<div class="trb-k trb-c${q.p} ${rd(q.c)}">${face(q.c)}</div>`).join(''); const L=phase==='play'&&turn===0?legal(0):null; $('tbH').innerHTML=hands[0].map(c=>`<button data-k="${c}" class="trb-k ${rd(c)} ${L&&!L.includes(c)?'trb-x':''}">${face(c)}</button>`).join(''); }
+$('tbH').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(!b||phase!=='play'||turn!==0) return; if(!play(0,+b.dataset.k)){ sfx('bad'); msg(LG('الورقة دي مينفعش تتلعب دلوقتي','That card cannot be played now')); } else { sfx('click'); if(phase==='play') msg(''); } });
+reset();
+welcome(0,'',LG('اهرب من البنت يا {n} ♥️','Dodge the queen, {n} ♥️'));
+
+</script>
+</body>
+</html>

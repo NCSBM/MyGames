@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ski Slalom: Pass the Gates | Games World</title>
+<link rel="alternate" hreflang="ar" href="../ski.html">
+<link rel="alternate" hreflang="en" href="ski.html">
+<meta name="description" content="Play Ski Slalom online for free: race downhill between the flags and avoid trees and rocks. It keeps getting faster.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⛷️ Ski Slalom</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Move your finger or mouse (or arrow keys) left and right.</li>
+      <li>Pass between two flags, each gate is a point.</li>
+      <li>Missing a gate or hitting a tree or rock costs a life. You have 3.</li>
+      <li>Ten gates in a row without a mistake give a life back.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Ski Slalom: look ahead</h2>
+    <p>A speed game on an endless slope.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Watch the next gate, not the one you are passing.<br><b>2.</b> Start turning early.<br><b>3.</b> Gates get narrower as your score grows.</p>
+    <h3>Why play</h3>
+    <p>It trains anticipation and control.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='skiBest'; let me, tx, obs, score, lives, streak, st='ready', dist, ng, no_, safe, tr, snow=Array.from({length:40},()=>[Math.random()*360,Math.random()*540]), key={};
+function reset(){ me={x:180,a:0}; tx=180; obs=[]; score=0; lives=3; streak=0; dist=0; ng=300; no_=120; safe=1; tr=[]; st='ready'; gx=180; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); } let gx=180;
+const go=()=>{ if(st==='ready'){ st='play'; msg(''); } };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } go(); tx=pt(e).x; }); cv.addEventListener('pointermove',e=>{ if(st==='play') tx=pt(e).x; });
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ key[e.key]=1; go(); } }); addEventListener('keyup',e=>delete key[e.key]);
+const speed=()=>190+Math.min(210,score*4.5);
+function lose(){ if(safe>0) return; lives--; streak=0; safe=1.5; sfx('bad'); if(lives<=0){ st='over'; finish(K,score,'بوابة','gates',`عدّيت ${score} بوابة في التزلج!`,`I passed ${score} gates in Ski Slalom!`); } }
+function step(dt){ if(st!=='play') return; const v=speed(); safe-=dt; dist+=v*dt; if(key.ArrowLeft) tx=Math.max(20,tx-420*dt); if(key.ArrowRight) tx=Math.min(340,tx+420*dt); const dx=tx-me.x, mv=Math.sign(dx)*Math.min(Math.abs(dx),340*dt); me.x+=mv; me.a+=((dt?mv/dt/340:0)*.6-me.a)*Math.min(1,dt*12); tr.push([me.x,150]); if(tr.length>45) tr.shift(); for(const q of tr) q[1]-=v*dt; for(const s of snow){ s[1]-=v*dt; if(s[1]<0){ s[1]+=540; s[0]=Math.random()*360; } }
+  ng-=v*dt; if(ng<=0){ const w=Math.max(66,112-score*.8), mx=Math.min(150,90+score); gx=Math.max(20+w/2,Math.min(340-w/2,gx+(Math.random()*2-1)*mx)); obs.push({t:'g',x:gx,w,y:H+20}); ng=Math.max(190,270-score); no_=ng/2; }
+  no_-=v*dt; if(no_<=0){ for(let i=0;i<1+Math.min(2,Math.floor(score/12));i++){ const X=20+Math.random()*320; if(Math.abs(X-gx)>62) obs.push({t:Math.random()<.7?'🌲':'🪨',x:X,y:H+20+Math.random()*20}); } no_=1e9; }
+  for(const o of obs){ const py=o.y; o.y-=v*dt; if(o.t==='g'){ if(py>=150&&o.y<150){ if(Math.abs(me.x-o.x)<o.w/2+3){ score++; streak++; o.ok=1; sfx('ok'); if(streak%10===0&&lives<3){ lives++; msg(LG('روح زيادة! ❤️','Extra life! ❤️')); } } else { o.ok=-1; lose(); if(st==='over') return; } } } else if(Math.abs(o.x-me.x)<17&&Math.abs(o.y-154)<16){ lose(); if(st==='over') return; } } obs=obs.filter(o=>o.y>-40); }
+function render(){ x.fillStyle='#f0f9ff'; x.fillRect(0,0,W,H); x.fillStyle='#cbd5e1'; for(const s of snow) x.fillRect(s[0],s[1],3,3); x.strokeStyle='#93c5fd'; x.lineWidth=2; for(const d of [-5,5]){ x.beginPath(); tr.forEach((q,i)=>i?x.lineTo(q[0]+d,q[1]):x.moveTo(q[0]+d,q[1])); x.stroke(); }
+  for(const o of obs){ if(o.t==='g'){ const c=o.ok===1?'#16a34a':o.ok===-1?'#94a3b8':'#dc2626'; for(const s of [-1,1]){ const X=o.x+s*o.w/2; x.fillStyle='#334155'; x.fillRect(X-1.5,o.y-28,3,30); x.fillStyle=c; x.beginPath(); x.moveTo(X,o.y-28); x.lineTo(X-s*18,o.y-21); x.lineTo(X,o.y-14); x.fill(); } } else emo(o.t,o.x,o.y-8,32); }
+  if(safe<=0||Math.floor(safe*8)%2===0||st!=='play'){ x.save(); x.translate(me.x,146); x.rotate(-me.a*.7); x.fillStyle='#1e293b'; x.fillRect(-8,-4,4,24); x.fillRect(4,-4,4,24); x.fillStyle='#2563eb'; x.beginPath(); x.roundRect(-8,-12,16,18,5); x.fill(); x.fillStyle='#f97316'; x.beginPath(); x.arc(0,-16,7,0,7); x.fill(); x.restore(); }
+  txt(score,12,24,26,'#fff','left'); txt('❤️'.repeat(Math.max(0,lives)),W-12,22,16,'#fff','right'); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,270,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,270,22); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('البس الجوانتي يا {n} ⛷️','Gloves on, {n} ⛷️'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tri Peaks Solitaire | Games World</title>
+<link rel="alternate" hreflang="ar" href="../tripeaks.html">
+<link rel="alternate" hreflang="en" href="tripeaks.html">
+<meta name="description" content="Play Tri Peaks online for free: remove cards one higher or lower and clear the three mountains. Longer streaks score more.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⛰️ Tri Peaks</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="tpk-b" id="tpB" dir="ltr"></div>
+  <div class="tpk-w" id="tpW" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="deal()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap an open card one rank higher or lower than the card below.</li>
+      <li>An ace goes with a king and a two.</li>
+      <li>With no move, tap the face-down pile.</li>
+      <li>Each card in a row without drawing scores more.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tri Peaks: stretch the streak</h2>
+    <p>A fast solitaire you can finish in two minutes.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Look for a longer chain before you draw.<br><b>2.</b> Open cards that cover many others.<br><b>3.</b> Use undo and try another path.</p>
+    <h3>Why play</h3>
+    <p>It builds observation and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='tripeaksBest', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥♣♦', P=[]; [3,9,15].forEach(c=>P.push([c,0])); [2,4,8,10,14,16].forEach(c=>P.push([c,1])); [1,3,5,7,9,11,13,15,17].forEach(c=>P.push([c,2])); for(let i=0;i<10;i++) P.push([i*2,3]);
+const COV=P.map(([c,r])=>P.map((q,i)=>i).filter(i=>P[i][1]===r+1&&Math.abs(P[i][0]-c)===1)); let bd, stock, top_, score, run, hist, st;
+const free=i=>bd[i]>=0&&COV[i].every(j=>bd[j]<0), near=(a,b)=>{ const d=Math.abs(a%13-b%13); return d===1||d===12; };
+function deal(){ const d=shuffle(Array.from({length:52},(_,i)=>i)); bd=d.slice(0,28); top_=d[28]; stock=d.slice(29); score=0; run=0; hist=[]; st='play'; hideShare(); msg(LG('دوس على ورقة أعلى أو أقل بواحد','Tap a card one higher or lower')); draw(); }
+const snap=()=>hist.push(JSON.stringify([bd,stock,top_,score,run]));
+function undo(){ if(!hist.length||st!=='play') return; [bd,stock,top_,score,run]=JSON.parse(hist.pop()); msg(''); draw(); }
+function end(w){ st='over'; if(w) score+=500+stock.length*50; draw(); finish(K,score,'نقطة','points',`جبت ${score} نقطة في القمم الثلاثة!`,`I scored ${score} in Tri Peaks!`); msg(w?LG('فضّيت التلات جبال! 🏆','All three peaks cleared! 🏆'):LG('مفيش حركات تانية','No more moves')); draw(); }
+const moves=()=>P.some((_,i)=>free(i)&&near(bd[i],top_));
+function tap(i){ if(st!=='play'||!free(i)) return; if(!near(bd[i],top_)){ sfx('bad'); msg(LG('لازم تكون أعلى أو أقل بواحد','It must be one higher or lower')); return; } snap(); run++; score+=run*10; top_=bd[i]; bd[i]=-1; sfx('ok'); msg(run>1?LG('سلسلة ','Streak ')+run+' 🔥':''); if(bd.every(v=>v<0)) return end(true); if(!stock.length&&!moves()) return end(false); draw(); }
+function pull(){ if(st!=='play'||!stock.length) return; snap(); top_=stock.pop(); run=0; sfx('click'); msg(''); if(!stock.length&&!moves()) return end(false); draw(); }
+const face=c=>RK[c%13]+SU[Math.floor(c/13)], rd=c=>Math.floor(c/13)%2?'tpk-r':'';
+function draw(){ $('stats').innerHTML=`${LG('النتيجة','Score')} <b>${score}</b> · ${LG('أحسن نتيجة','Best')} <b>${bestOf(K,0)||'-'}</b>`; $('tpB').innerHTML=P.map(([c,r],i)=>bd[i]<0?'':`<button data-i="${i}" class="${free(i)?'tpk-u '+rd(bd[i]):'tpk-d'}" style="left:${c*5.02}%;top:${r*25}%" ${free(i)?'':'aria-label="?"'}>${free(i)?face(bd[i]):''}</button>`).join(''); $('tpW').innerHTML=`<button class="tpk-d" data-s="1" ${stock.length?'':'disabled'}>${stock.length}</button><button class="tpk-u ${rd(top_)}">${face(top_)}</button>`; }
+$('tpB').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b) tap(+b.dataset.i); }); $('tpW').addEventListener('click',e=>{ if(e.target.closest('[data-s]')) pull(); });
+deal();
+welcome(0,'',LG('اطلع القمة يا {n} ⛰️','Reach the top, {n} ⛰️'));
+
+</script>
+</body>
+</html>

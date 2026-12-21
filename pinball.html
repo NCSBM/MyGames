@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة بينبول أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="pinball.html">
+<link rel="alternate" hreflang="en" href="en/pinball.html">
+<meta name="description" content="العب بينبول أونلاين ببلاش: اضرب الكورة بالمضربين وخبّط الدواير واللمبات واجمع أعلى نتيجة بـ3 كور.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎱 بينبول</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس على نص الشاشة الشمال للمضرب الشمال، واليمين للمضرب اليمين (أو الأسهم).</li>
+      <li>الدواير الكبيرة بـ100 نقطة، واللمبات على الجنب بـ250.</li>
+      <li>ولّع الـ6 لمبات كلهم عشان تضاعف النقط.</li>
+      <li>معاك 3 كور، حافظ عليهم من الوقوع في النص.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>بينبول: متستعجلش الضربة</h2>
+    <p>لعبة صالات كلاسيكية بفيزيا حقيقية.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> استنى الكورة لحد نص المضرب.<br><b>2.</b> اضرب بمضرب واحد مش الاتنين.<br><b>3.</b> المضرب المرفوع بيوقّف الكورة عليه.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقيت ورد الفعل.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='pinballBest', R=8, BU=[[180,105,24],[110,180,24],[250,180,24],[180,255,20]], LT=[[14,130],[14,200],[14,270],[346,130],[346,200],[346,270]], WL=[[6,380,104,456],[354,380,256,456],[6,60,60,6],[354,60,300,6]], FL=[{x:104,y:462,s:1},{x:256,y:462,s:-1}], LEN=58; let b, score, balls, mul, lit, st='ready', act=[false,false], fl_, still, gl=[], held=new Map(), kh={};
+function reset(){ score=0; balls=3; mul=1; lit=Array(6).fill(false); FL.forEach(f=>{ f.a=.42; f.w=0; }); b=null; st='ready'; gl=[]; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+function serve(){ b={x:180+(Math.random()-.5)*120,y:30,vx:(Math.random()-.5)*160,vy:40}; still=0; }
+function start(){ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); serve(); } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st!=='play'){ start(); return; } held.set(e.pointerId,pt(e).x<W/2?0:1); try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId));
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ if(!e.repeat){ if(st==='ready') start(); kh[e.key]=1; } } }); addEventListener('keyup',e=>delete kh[e.key]);
+function seg(ax,ay,bx,by){ const dx=bx-ax, dy=by-ay, t=Math.max(0,Math.min(1,((b.x-ax)*dx+(b.y-ay)*dy)/(dx*dx+dy*dy))), px=ax+dx*t, py=ay+dy*t, ex=b.x-px, ey=b.y-py; return [Math.hypot(ex,ey)||.001,ex,ey,px,py]; }
+function add(n){ score+=n*mul; }
+function sub(h){ b.vy+=620*h; b.x+=b.vx*h; b.y+=b.vy*h; const sp=Math.hypot(b.vx,b.vy); if(sp>900){ b.vx*=900/sp; b.vy*=900/sp; }
+  if(b.x<6+R){ b.x=6+R; b.vx=Math.abs(b.vx)*.75; } if(b.x>354-R){ b.x=354-R; b.vx=-Math.abs(b.vx)*.75; } if(b.y<6+R){ b.y=6+R; b.vy=Math.abs(b.vy)*.75; }
+  for(const w of WL){ const [d,ex,ey]=seg(...w); if(d<R+3){ const nx=ex/d, ny=ey/d, v=b.vx*nx+b.vy*ny; b.x+=nx*(R+3-d); b.y+=ny*(R+3-d); if(v<0){ b.vx-=1.45*v*nx; b.vy-=1.45*v*ny; } } }
+  BU.forEach((q,i)=>{ const dx=b.x-q[0], dy=b.y-q[1], d=Math.hypot(dx,dy)||.001; if(d<R+q[2]){ const nx=dx/d, ny=dy/d; b.x=q[0]+nx*(R+q[2]); b.y=q[1]+ny*(R+q[2]); const v=b.vx*nx+b.vy*ny; if(v<0){ b.vx-=2*v*nx; b.vy-=2*v*ny; const s=Math.hypot(b.vx,b.vy); if(s<340){ b.vx+=nx*(340-s); b.vy+=ny*(340-s); } add(100); gl.push({i,t:.15}); sfx('click'); } } });
+  LT.forEach((q,i)=>{ if(!lit[i]&&Math.abs(b.x-q[0])<R+8&&Math.abs(b.y-q[1])<R+18){ lit[i]=true; add(250); sfx('ok'); if(lit.every(Boolean)){ lit.fill(false); mul=Math.min(5,mul+1); add(1000); sfx('win'); msg(LG('النقط ×','Points ×')+mul+' 🎉'); } } });
+  FL.forEach((f,i)=>{ const on=act[i], ta=on?-.5:.42, da=(on?-15:9)*h, na=on?Math.max(ta,f.a+da):Math.min(ta,f.a+da); f.w=(na-f.a)/h; f.a=na; const tx=f.x+f.s*Math.cos(f.a)*LEN, ty=f.y+Math.sin(f.a)*LEN, [d,ex,ey,px,py]=seg(f.x,f.y,tx,ty); if(d<R+6){ const nx=ex/d, ny=ey/d, rx=px-f.x, ry=py-f.y, w=f.w*f.s, cx=-w*ry, cy=w*rx, v=(b.vx-cx)*nx+(b.vy-cy)*ny; b.x+=nx*(R+6-d); b.y+=ny*(R+6-d); if(v<0){ b.vx-=1.4*v*nx; b.vy-=1.4*v*ny; } } }); }
+function step(dt){ gl.forEach(g=>g.t-=dt); gl=gl.filter(g=>g.t>0); act=[[...held.values()].includes(0)||!!kh.ArrowLeft,[...held.values()].includes(1)||!!kh.ArrowRight]; if(st!=='play'||!b) return; const n=8; for(let i=0;i<n;i++) sub(dt/n); still=Math.hypot(b.vx,b.vy)<14&&!act[0]&&!act[1]?still+dt:0; if(still>1.5){ b.vx+=(Math.random()-.5)*200; b.vy-=220; still=0; }
+  if(b.y>H+20){ balls--; sfx('bad'); if(balls<=0){ st='over'; b=null; finish(K,score,'نقطة','points',`جبت ${score} نقطة في البينبول!`,`I scored ${score} in Pinball!`); } else serve(); } }
+function render(){ x.fillStyle='#1e1b4b'; x.fillRect(0,0,W,H); x.fillStyle='#312e81'; x.beginPath(); x.moveTo(60,6); x.lineTo(300,6); x.lineTo(354,60); x.lineTo(354,380); x.lineTo(256,456); x.lineTo(256,H); x.lineTo(104,H); x.lineTo(104,456); x.lineTo(6,380); x.lineTo(6,60); x.closePath(); x.fill(); x.strokeStyle='#a5b4fc'; x.lineWidth=5; x.stroke();
+  BU.forEach((q,i)=>{ const g=gl.some(z=>z.i===i); x.fillStyle=g?'#fde047':['#ef4444','#22c55e','#3b82f6','#f97316'][i]; x.beginPath(); x.arc(q[0],q[1],q[2],0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=3; x.stroke(); txt('100',q[0],q[1]+1,12); }); LT.forEach((q,i)=>{ x.fillStyle=lit[i]?'#fde047':'#64748b'; x.beginPath(); x.roundRect(q[0]-6,q[1]-18,12,36,5); x.fill(); });
+  FL.forEach((f,i)=>{ x.strokeStyle=act[i]?'#fde047':'#f59e0b'; x.lineWidth=12; x.lineCap='round'; x.beginPath(); x.moveTo(f.x,f.y); x.lineTo(f.x+f.s*Math.cos(f.a)*LEN,f.y+Math.sin(f.a)*LEN); x.stroke(); }); x.lineCap='butt'; if(b){ x.fillStyle='#e2e8f0'; x.beginPath(); x.arc(b.x,b.y,R,0,7); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(b.x-2,b.y-3,3,0,7); x.fill(); }
+  txt(score,W/2,330,26); txt('×'+mul,W/2,362,18,'#fde047'); txt(LG('كور ','Balls ')+balls,50,518,14); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,410,20); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,410,20); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('جهّز صوابعك يا {n} 🎱','Fingers ready, {n} 🎱'));
+
+</script>
+</body>
+</html>

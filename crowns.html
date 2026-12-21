@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة التيجان الملونة: تاج في كل لون | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="crowns.html">
+<link rel="alternate" hreflang="en" href="en/crowns.html">
+<meta name="description" content="العب التيجان الملونة أونلاين ببلاش: حط تاج واحد في كل صف وعمود ولون، ومفيش تاجين لازقين في بعض. كل لغز ليه حل واحد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>👑 التيجان الملونة</h1>
+  <div class="opts" style="justify-content:center" id="cwL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="crw-g" id="cwG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>حط تاج واحد بس في كل صف وكل عمود وكل لون.</li>
+      <li>مفيش تاجين يلمسوا بعض ولا حتى من الركن.</li>
+      <li>دوسة بتحط ✕ (مش هنا)، ودوسة تانية بتحط 👑، والتالتة بتمسح.</li>
+      <li>التاج الغلط بيبان حواليه أحمر. التلميح بيزود 20 ثانية.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>التيجان الملونة: ابدأ بأصغر لون</h2>
+    <p>لغز منطق بيتحل من غير تخمين.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> اللون اللي فيه خانات قليلة ابدأ بيه.<br><b>2.</b> لو لون كله في صف واحد، امسح الصف من باقي الألوان.<br><b>3.</b> حط ✕ حوالين كل تاج.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التفكير المنطقي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const PAL=['#fca5a5','#93c5fd','#86efac','#fde68a','#d8b4fe','#fdba74','#67e8f9','#f9a8d4','#cbd5e1']; let N, reg, sol, mk, t0, t1, pen, won, lvC=store.get('crownsLvl','6'); const K='crownsBest';
+function solve(rg,n,lim){ const out=[], p=[], cu=new Set(), ru=new Set(); (function go(r){ if(out.length>=lim) return; if(r===n){ out.push(p.slice()); return; } for(let c=0;c<n;c++){ const g=rg[r*n+c]; if(cu.has(c)||ru.has(g)||(r&&Math.abs(p[r-1]-c)<2)) continue; p[r]=c; cu.add(c); ru.add(g); go(r+1); cu.delete(c); ru.delete(g); } })(0); return out; }
+const nbr=(k,n)=>{ const r=Math.floor(k/n), c=k%n, o=[]; if(r) o.push(k-n); if(r<n-1) o.push(k+n); if(c) o.push(k-1); if(c<n-1) o.push(k+1); return o; };
+const conn=(rg,n,g)=>{ const a=[]; rg.forEach((v,k)=>{ if(v===g) a.push(k); }); const s=new Set([a[0]]), q=[a[0]]; while(q.length) for(const j of nbr(q.pop(),n)) if(rg[j]===g&&!s.has(j)){ s.add(j); q.push(j); } return s.size===a.length; };
+/* نوزّع الألوان حوالين الحل، وكل ما يطلع حل تاني نعدّل خانة منه لحد ما يفضل حل واحد */
+function make(n){ while(true){ let p; do p=shuffle([...Array(n).keys()]); while(p.some((v,i)=>i&&Math.abs(v-p[i-1])<2)); const rg=Array(n*n).fill(-1); p.forEach((c,r)=>rg[r*n+c]=r); let left=n*n-n; while(left){ const k=Math.floor(Math.random()*n*n); if(rg[k]>=0) continue; const o=nbr(k,n).filter(j=>rg[j]>=0); if(!o.length) continue; rg[k]=rg[o[Math.floor(Math.random()*o.length)]]; left--; }
+  for(let g=0;g<250;g++){ const s=solve(rg,n,2); if(s.length===1) return [rg,p]; const alt=s.find(q=>q.some((c,r)=>c!==p[r])), cs=shuffle(alt.map((c,r)=>r*n+c).filter((k,r)=>p[r]!==k%n)); let ok=false; for(const k of cs){ const old=rg[k]; for(const j of shuffle(nbr(k,n))) if(rg[j]!==old){ rg[k]=rg[j]; if(conn(rg,n,old)){ ok=true; break; } rg[k]=old; } if(ok) break; } if(!ok) break; } } }
+function gen(){ N=+lvC; [reg,sol]=make(N); clr(true); pen=0; t0=0; t1=0; hideShare(); msg(LG('دوسة ✕ ودوستين 👑','One tap ✕, two taps 👑')); draw(); }
+function clr(q){ if(won&&!q) return; mk=Array(N*N).fill(0); won=false; draw(); }
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function badSet(){ const q=[]; mk.forEach((v,k)=>{ if(v===2) q.push(k); }); const b=new Set(); q.forEach((a,i)=>q.slice(i+1).forEach(c=>{ const r1=Math.floor(a/N), c1=a%N, r2=Math.floor(c/N), c2=c%N; if(r1===r2||c1===c2||reg[a]===reg[c]||(Math.abs(r1-r2)<2&&Math.abs(c1-c2)<2)){ b.add(a); b.add(c); } })); return b; }
+function check(){ if(mk.filter(v=>v===2).length!==N||badSet().size) return; won=true; t1=Date.now(); const s=secs(), k=K+'_'+N, b=bestOf(k,0); if(!b||s<b) store.set(k,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(`صح! حليتها في ${s} ثانية 🏆`,`Correct! Solved in ${s} seconds 🏆`)); gameOver('win',LG(`حليت التيجان الملونة في ${s} ثانية!`,`I solved Colour Crowns in ${s} seconds!`)); }
+function tap(k){ if(won) return; if(!t0) t0=Date.now(); mk[k]=(mk[k]+1)%3; sfx('click'); check(); draw(); }
+function hint(){ if(won) return; const r=[...Array(N).keys()].filter(r=>mk[r*N+sol[r]]!==2); if(!r.length) return; if(!t0) t0=Date.now(); const q=r[Math.floor(Math.random()*r.length)]; for(let c=0;c<N;c++) if(mk[q*N+c]===2) mk[q*N+c]=0; mk[q*N+sol[q]]=2; pen+=20; check(); draw(); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · 👑 <b>\u2066${mk.filter(v=>v===2).length}/${N}\u2069</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+N,0)||'-'}</b>`; }
+function draw(){ stat(); const b=badSet(); $('cwG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('cwG').innerHTML=mk.map((v,k)=>`<button data-k="${k}" class="${b.has(k)?'crw-x':''}" style="background:${PAL[reg[k]]}" aria-label="${k}">${v===2?'👑':v===1?'✕':''}</button>`).join(''); }
+$('cwG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); }); setInterval(()=>{ if(t0&&!won) stat(); },1000);
+lvUI('cwL',[['6','6 ألوان','6 colours'],['7','7 ألوان','7 colours'],['8','8 ألوان','8 colours'],['9','9 ألوان','9 colours']],lvC,'crownsLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('التاج ليك يا {n} 👑','The crown is yours, {n} 👑'));
+
+</script>
+</body>
+</html>
