@@ -120,7 +120,8 @@ const BADGES=[
 $('badges').innerHTML=BADGES.map(([i,n,d,ok])=>
   `<div class="badge${ok?'':' locked'}"><div class="bi">${ok?i:'🔒'}</div><h4>${n}</h4><p>${d}</p></div>`).join('');
 const got=BADGES.filter(b=>b[3]).length;
-$('summary').innerHTML=`Unlocked <b>${got}</b> of <b>${BADGES.length}</b> badges`;
+{ const pc=store.get('plays',{}), tot=Object.values(pc).reduce((a,b)=>a+b,0), kinds=Object.keys(pc).length, fv=store.get('favs',[]).length;
+  $('summary').innerHTML=`Unlocked <b>${got}</b> of <b>${BADGES.length}</b> badges`+(tot?` | Opened games <b>${tot}</b> times across <b>${kinds}</b> games`:'')+(fv?` | ⭐ Favorites <b>${fv}</b>`:''); }
 say(got===0?'No badges yet... start with any game 😏'
   :got===BADGES.length?'You unlocked every badge! 🤯 You’re a Games World legend'
   :`Only ${BADGES.length-got} badges to go... can you collect them all? 🔥`);
