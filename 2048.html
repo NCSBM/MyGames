@@ -27,7 +27,7 @@
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
   <div class="g2048" id="board"></div>
-  <button class="btn" onclick="newGame()">لعبة جديدة</button>
+  <div class="undo-row"><button class="btn" id="undoB" onclick="undo()">↩️ تراجع (<span id="undoN">3</span>)</button><button class="btn" onclick="newGame()">لعبة جديدة</button></div>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
     <h2>طريقة اللعب</h2>
@@ -37,6 +37,7 @@
       <li>بعد كل حركة بيظهر مربع جديد عليه 2 أو 4.</li>
       <li>هدفك توصل لمربع عليه <b>2048</b>، واللعبة بتخلص لما اللوحة تتملي ومتبقاش فيه حركة.</li>
       <li>بيتحفظ أعلى نتيجة ليك وأكبر مربع وصلته.</li>
+      <li>زرار <b>تراجع</b> بيرجّعك حركة واحدة، ولكل لعبة 3 مرات تراجع.</li>
       <li>نصيحة: خلي أكبر رقم في ركن واحد وابني حواليه.</li>
     </ul>
   </section>
@@ -63,13 +64,19 @@
 const el=$('board');
 // ألوان خاصة بالموقع: برتقاني للأرقام الصغيرة، أزرق للمتوسطة، بنفسجي للكبيرة
 const colors={2:'#fef3c7',4:'#fde68a',8:'#fcd34d',16:'#fbbf24',32:'#f59e0b',64:'#ea580c',128:'#38bdf8',256:'#0ea5e9',512:'#0284c7',1024:'#a78bfa',2048:'#7c3aed'};
-let g=[], score=0, over=false, won=false;
+let g=[], score=0, over=false, won=false, hist=null, undoLeft=3;
 let best=store.get('best2048',0), maxT=store.get('max2048',0), prevBest=0;
 const msg=t=>$('msg').textContent=t;
 
 function newGame(){
-  g=Array(16).fill(0); score=0; over=false; won=false; prevBest=best;
-  add(); add(); draw(); msg(''); say('');
+  g=Array(16).fill(0); score=0; over=false; won=false; prevBest=best; hist=null; undoLeft=3;
+  add(); add(); draw(); msg(''); say(''); undoUI();
+}
+function undoUI(){ $('undoN').textContent=undoLeft; $('undoB').disabled=!hist||undoLeft<=0||over; }
+function undo(){
+  if(!hist||undoLeft<=0) return;
+  g=hist.g.slice(); score=hist.score; hist=null; undoLeft--; over=false;
+  draw(); msg('رجعنا حركة 👍 (فاضل '+undoLeft+')'); undoUI();
 }
 function add(){
   const e=[]; g.forEach((v,i)=>{ if(!v) e.push(i); });
@@ -102,7 +109,7 @@ function slide(row){
 }
 function move(d){
   if(over) return;
-  const before=g.join();
+  const before=g.join(), snap={g:g.slice(),score};
   for(let k=0;k<4;k++){
     const idx=(d==='L'||d==='R') ? [0,1,2,3].map(j=>k*4+j) : [0,1,2,3].map(j=>j*4+k);
     if(d==='R'||d==='D') idx.reverse();
@@ -110,10 +117,10 @@ function move(d){
     idx.forEach((i,j)=>g[i]=res[j]);
   }
   if(g.join()!==before){
-    add();
+    hist=snap; add();
     if(score>best){ best=score; store.set('best2048',best); }
   }
-  draw();
+  draw(); undoUI();
   if(!canMove()){
     over=true; msg('خلصت الحركات! نتيجتك: '+score);
     say(judge(score,prevBest||null,true,'نقطة').msg);

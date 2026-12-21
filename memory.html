@@ -25,17 +25,18 @@
   <div class="stats" id="stats"></div>
   <div class="status" id="memStatus"></div>
   <div class="taunt" id="taunt"></div>
+  <div class="vbtns" id="memLv"></div>
   <div class="mem" id="memBoard"></div>
   <button class="btn" onclick="resetMemory()">لعبة جديدة</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
     <h2>طريقة اللعب</h2>
     <ul>
-      <li>فيه ١٦ كارت مقلوبين، وكل صورة متكررة مرتين.</li>
+      <li>فيه كروت مقلوبة، وكل صورة متكررة مرتين. عندك 3 مستويات: سهل (12 كارت)، وسط (16 كارت)، وصعب (20 كارت).</li>
       <li>اقلب كارتين ورا بعض: لو زي بعض هيفضلوا مفتوحين.</li>
       <li>لو مختلفين هيتقفلوا تاني، فحاول تفتكر مكانهم.</li>
       <li>الوقت بيبدأ من أول كارت تقلبه.</li>
-      <li>بيتحفظ <b>أقل عدد محاولات</b> و<b>أسرع وقت</b> ليك، حاول تكسرهم!</li>
+      <li>بيتحفظ <b>أقل عدد محاولات</b> و<b>أسرع وقت</b> ليك لكل مستوى، حاول تكسرهم!</li>
     </ul>
   </section>
   <section class="howto article">
@@ -58,19 +59,25 @@
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
-const emojis=['🍎','🚗','⚽','🐱','🌙','🎸','🍕','🚀'];
+const emojis=['🍎','🚗','⚽','🐱','🌙','🎸','🍕','🚀','🌟','🐸'];
+const LV={e:{n:'سهل',pairs:6,cols:4},m:{n:'وسط',pairs:8,cols:4},h:{n:'صعب',pairs:10,cols:5}};
+let lvl=store.get('memLvl','m'); if(!LV[lvl]) lvl='m';
 let first=null, lock=false, moves=0, matched=0, flipTimer=null, tick=null, t0=0, secs=0;
-let B=store.get('memBest',{moves:null,time:null});
+let B=store.get(bKey(),{moves:null,time:null});
+function bKey(){ return lvl==='m'?'memBest':'memBest_'+lvl; }
 
 function upd(){
   $('memStatus').textContent=`المحاولات: ${moves} | الوقت: ${fmt(secs)}`;
   $('stats').innerHTML=`أقل محاولات: <b>${B.moves??'-'}</b> | أسرع وقت: <b>${B.time==null?'-':fmt(B.time)}</b>`;
 }
+function renderLv(){ $('memLv').innerHTML=Object.entries(LV).map(([k,x])=>`<button class="opt${k===lvl?' sel':''}" onclick="setLvl('${k}')">${x.n}</button>`).join(''); }
+window.setLvl=k=>{ if(!LV[k]) return; lvl=k; store.set('memLvl',k); B=store.get(bKey(),{moves:null,time:null}); renderLv(); resetMemory(); };
 function resetMemory(){
   clearTimeout(flipTimer); clearInterval(tick); tick=null; secs=0;
-  const deck=[...emojis,...emojis];
+  const L=LV[lvl], deck=emojis.slice(0,L.pairs).concat(emojis.slice(0,L.pairs));
+  $('memBoard').classList.toggle('mem5',L.cols===5);
   for(let i=deck.length-1;i>0;i--){ const j=Math.floor(RND()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
-  first=null; lock=false; moves=0; matched=0;
+  first=null; lock=false; moves=0; matched=0; renderLv();
   const b=$('memBoard'); b.innerHTML='';
   deck.forEach(em=>{
     const c=document.createElement('div');
@@ -81,7 +88,7 @@ function resetMemory(){
 }
 function flip(c){
   if(lock || c.classList.contains('open') || c.classList.contains('done')) return;
-  if(!tick && matched<emojis.length){
+  if(!tick && matched<LV[lvl].pairs){
     t0=Date.now();
     tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); upd(); },1000);
   }
@@ -90,7 +97,7 @@ function flip(c){
   moves++; upd();
   if(first.dataset.em===c.dataset.em){
     first.classList.add('done'); c.classList.add('done'); first=null; matched++;
-    if(matched===emojis.length) finish();
+    if(matched===LV[lvl].pairs) finish();
   } else {
     lock=true; const a=first; first=null;
     flipTimer=setTimeout(()=>{ [a,c].forEach(x=>{ x.classList.remove('open'); x.textContent='❓'; }); lock=false; },800);
@@ -103,9 +110,9 @@ function finish(){
   let m=r.msg;
   if(r.rec) B.moves=moves;
   if(B.time==null || secs<B.time){ if(B.time!=null) m+=' ⏱️ وكمان كسرت أسرع وقت!'; B.time=secs; }
-  store.set('memBest',B); upd();
+  store.set(bKey(),B); upd();
   say(`🎉 خلصتها في ${moves} محاولة و${fmt(secs)}. ${m}`);
-  gameOver('win', `خلصت لعبة الذاكرة في ${moves} محاولة و${fmt(secs)} 🧠 تقدر تغلبني؟`);
+  gameOver('win', `خلصت لعبة الذاكرة (${LV[lvl].n}) في ${moves} محاولة و${fmt(secs)} 🧠 تقدر تغلبني؟`);
   roomFinish(secs, `${moves} محاولة`);
 }
 resetMemory();

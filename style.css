@@ -1247,3 +1247,7 @@ span.jto{cursor:default}
 .jrace .jr em{display:block;height:100%;background:#f5b301}
 .jrace .jr .opt{margin-inline-start:auto}
 .jrace .jr svg{width:34px;height:34px;flex:none}
+.undo-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.undo-row .btn:disabled{opacity:.5;cursor:not-allowed}
+.mem.mem5{grid-template-columns:repeat(5,min(60px,15.5vw));gap:min(8px,2vw)}
+.mem.mem5 .mcard{width:min(60px,15.5vw);height:min(60px,15.5vw);font-size:min(1.8rem,7vw)}
