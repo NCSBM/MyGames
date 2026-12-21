@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الكورة المايلة: ميّل اللوحة وابعد عن الخروم | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="tiltball.html">
+<link rel="alternate" hreflang="en" href="en/tiltball.html">
+<meta name="description" content="العب الكورة المايلة أونلاين ببلاش: ميّل اللوحة الخشب، مشّي الكورة في المتاهة ووصّلها للعلم من غير ما تقع في خرم.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪩 الكورة المايلة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب صباعك في أي مكان عشان تميّل اللوحة في الاتجاه ده (أو الأسهم).</li>
+      <li>الكورة بتاخد سرعة، فرمل بعكس الاتجاه.</li>
+      <li>ابعد عن الخروم السودا.</li>
+      <li>وصّل الكورة للعلم 🏁. عندك 5 كور.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الكورة المايلة: على مهلك</h2>
+    <p>لعبة هدوء وتحكم.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> سحبة صغيرة أحسن من كبيرة.<br><b>2.</b> استعمل الحيطان عشان توقف الكورة.<br><b>3.</b> وقّف قبل كل لفة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التحكم والصبر.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='tiltballBest', C=6, R=8, S=58, OX=6, OY=50, BR=10; let wl, hl, path, p, tx=0, ty=0, dg=null, lv, lives, st='ready', nt, segs, fallT, kd=new Set();
+const id=(c,r)=>r*C+c, ctr=k=>[OX+(k%C+.5)*S,OY+(Math.floor(k/C)+.5)*S];
+function level(n){ lv=n; const op=new Set(), k2=(a,b)=>a<b?a+'_'+b:b+'_'+a, nb=k=>{ const c=k%C, r=Math.floor(k/C), o=[]; if(c) o.push(k-1); if(c<C-1) o.push(k+1); if(r) o.push(k-C); if(r<R-1) o.push(k+C); return o; }; const seen=new Set([0]), stk=[0]; while(stk.length){ const k=stk[stk.length-1], o=nb(k).filter(q=>!seen.has(q)); if(!o.length){ stk.pop(); continue; } const q=o[Math.floor(Math.random()*o.length)]; op.add(k2(k,q)); seen.add(q); stk.push(q); } for(let k=0;k<C*R;k++) for(const q of nb(k)) if(q>k&&Math.random()<.16) op.add(k2(k,q)); const pr={0:-1}, Q=[0]; while(Q.length){ const k=Q.shift(); for(const q of nb(k)) if(op.has(k2(k,q))&&!(q in pr)){ pr[q]=k; Q.push(q); } } path=[]; for(let k=C*R-1;k!==-1;k=pr[k]) path.unshift(k); const on_=new Set(path); hl=shuffle([...Array(C*R).keys()].filter(k=>!on_.has(k))).slice(0,Math.min(14,2+n)).map(ctr); const T=path.slice(2,-1); for(const k of shuffle(T).slice(0,Math.max(0,Math.min(7,n-2)))){ const [a,b]=ctr(k), i=path.indexOf(k), d1=path[i]-path[i-1], d2=path[i+1]-path[i]; /* خرم في ركن الخانة البعيد عن المشي */ const hz=v=>Math.abs(v)===1; let ox=Math.random()<.5?-1:1, oy=Math.random()<.5?-1:1; if(hz(d1)!==hz(d2)){ const h_=hz(d1)?d1:-d2, v_=hz(d1)?-Math.sign(d2):Math.sign(d1); ox=Math.sign(h_); oy=v_; } hl.push([a+ox*19,b+oy*19,9]); }
+  segs=[[OX,OY,OX+C*S,OY],[OX,OY+R*S,OX+C*S,OY+R*S],[OX,OY,OX,OY+R*S],[OX+C*S,OY,OX+C*S,OY+R*S]]; for(let k=0;k<C*R;k++){ const c=k%C, r=Math.floor(k/C); if(c<C-1&&!op.has(k2(k,k+1))) segs.push([OX+(c+1)*S,OY+r*S,OX+(c+1)*S,OY+(r+1)*S]); if(r<R-1&&!op.has(k2(k,k+C))) segs.push([OX+c*S,OY+(r+1)*S,OX+(c+1)*S,OY+(r+1)*S]); } spawn(); }
+function spawn(){ const [a,b]=ctr(0); p={x:a,y:b,vx:0,vy:0}; fallT=0; }
+function reset(){ lives=5; nt=0; dg=null; level(1); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } const q=pt(e); dg={x:q.x,y:q.y,X:q.x,Y:q.y}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(dg){ const q=pt(e); dg.X=q.x; dg.Y=q.y; } }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>dg=null);
+const KD={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}; addEventListener('keydown',e=>{ if(KD[e.key]){ if(st==='ready'){ st='play'; msg(''); } kd.add(e.key); } }); addEventListener('keyup',e=>kd.delete(e.key));
+function step(dt){ if(nt>0) nt-=dt; if(st!=='play') return; let X=0, Y=0; if(dg){ X=(dg.X-dg.x)/60; Y=(dg.Y-dg.y)/60; } for(const k of kd){ X+=KD[k][0]*.7; Y+=KD[k][1]*.7; } const m=Math.hypot(X,Y); if(m>1){ X/=m; Y/=m; } tx+=(X-tx)*Math.min(1,dt*10); ty+=(Y-ty)*Math.min(1,dt*10); if(fallT){ fallT-=dt; if(fallT<=0){ if(--lives<=0){ st='over'; nt=.6; finish(K,lv,'مرحلة','levels',`وصلت للمرحلة ${lv} في الكورة المايلة!`,`I reached level ${lv} in Tilt Ball!`); return; } dg=null; spawn(); } return; }
+  for(let i=0;i<3;i++){ const d=dt/3; p.vx+=(tx*420-p.vx*.9)*d; p.vy+=(ty*420-p.vy*.9)*d; p.x+=p.vx*d; p.y+=p.vy*d; for(const s of segs){ const qx=Math.max(s[0],Math.min(s[2],p.x)), qy=Math.max(s[1],Math.min(s[3],p.y)), dx=p.x-qx, dy=p.y-qy, D=Math.hypot(dx,dy)||.01; if(D<BR+3){ const nx=dx/D, ny=dy/D; p.x=qx+nx*(BR+3); p.y=qy+ny*(BR+3); const v=p.vx*nx+p.vy*ny; if(v<0){ p.vx-=1.3*v*nx; p.vy-=1.3*v*ny; } } } }
+  for(const o of hl) if(Math.hypot(p.x-o[0],p.y-o[1])<(o[2]||13)){ p.x=o[0]; p.y=o[1]; fallT=.5; sfx('bad'); return; } const g=ctr(C*R-1); if(Math.hypot(p.x-g[0],p.y-g[1])<18){ sfx('win'); if(lv%3===0) lives++; level(lv+1); dg=null; } }
+function render(){ x.fillStyle='#451a03'; x.fillRect(0,0,W,H); x.fillStyle='#d6a463'; x.fillRect(OX,OY,C*S,R*S); x.strokeStyle='#c08a4a'; x.lineWidth=1; for(let i=1;i<16;i++){ x.beginPath(); x.moveTo(OX,OY+i*29); x.lineTo(OX+C*S,OY+i*29+4); x.stroke(); } const g=ctr(C*R-1); x.fillStyle='#22c55e66'; x.fillRect(g[0]-S/2,g[1]-S/2,S,S); emo('🏁',g[0],g[1],28); for(const o of hl){ x.fillStyle='#1c1917'; x.beginPath(); x.arc(o[0],o[1],(o[2]||13)+2,0,7); x.fill(); x.strokeStyle='#78350f'; x.lineWidth=2; x.stroke(); } x.strokeStyle='#5b2c0c'; x.lineWidth=6; x.lineCap='round'; for(const s of segs){ x.beginPath(); x.moveTo(s[0],s[1]); x.lineTo(s[2],s[3]); x.stroke(); } x.lineCap='butt'; const r=BR*(fallT?Math.max(.1,fallT*2):1), q=x.createRadialGradient(p.x-3,p.y-4,1,p.x,p.y,r+1); q.addColorStop(0,'#fff'); q.addColorStop(1,'#64748b'); x.fillStyle=q; x.beginPath(); x.arc(p.x,p.y,r,0,7); x.fill();
+  if(dg){ x.strokeStyle='#ffffff88'; x.lineWidth=3; x.beginPath(); x.arc(dg.x,dg.y,40,0,7); x.stroke(); x.fillStyle='#ffffffaa'; x.beginPath(); x.arc(dg.x+tx*40,dg.y+ty*40,14,0,7); x.fill(); } txt(LG('مرحلة ','Level ')+lv,W/2,25,18); txt('⚽ '+lives,W-14,25,17,'#fff','right'); ovl(260); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('إيدك تقيلة يا {n}؟ 🪩','Steady hands, {n}? 🪩'));
+
+</script>
+</body>
+</html>

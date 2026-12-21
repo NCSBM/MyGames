@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة النقط والأرقام: لغز بين الخانات | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="kropki.html">
+<link rel="alternate" hreflang="en" href="en/kropki.html">
+<meta name="description" content="العب النقط والأرقام أونلاين ببلاش: نقطة بيضا يعني رقمين ورا بعض، ونقطة سودا يعني رقم ضعف التاني.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚪ النقط والأرقام</h1>
+  <div class="opts" style="justify-content:center" id="krL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="npz-g krp-g" id="npG" dir="ltr"></div>
+  <div class="npz-p" id="npP" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل صف وعمود فيه كل الأرقام مرة واحدة.</li>
+      <li>نقطة بيضا بين خانتين: الفرق بينهم 1.</li>
+      <li>نقطة سودا: واحد ضعف التاني.</li>
+      <li>مفيش نقطة؟ يبقى لا فرق 1 ولا ضعف. (1 و2 ممكن بينهم أي نقطة.)</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>النقط والأرقام: ابدأ بالسودا</h2>
+    <p>لغز أرقام من غير عمليات حسابية صعبة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> السودا معناها 1-2 أو 2-4 أو 3-6 بس.<br><b>2.</b> 3 نقط سودا ورا بعض مستحيلين: 1-2-4 آخرهم.<br><b>3.</b> غياب النقطة معلومة برضه.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي المنطق وعلاقات الأرقام.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='kropkiBest', KEEP=.0, SA='حليت النقط والأرقام في # ثانية!', SE='I solved Dots and Numbers in # seconds!'; let lvC=store.get('kropkiLvl','5'), rel;
+const maxAt=()=>N, w1=(a,b)=>Math.abs(a-b)===1, b2=(a,b)=>a===2*b||b===2*a; const okAt=(b,c,v)=>{ const r=Math.floor(c/N), q=c%N; for(let i=0;i<N;i++) if((i!==q&&b[r*N+i]===v)||(i!==r&&b[i*N+q]===v)) return false; for(const [k,t] of rel[c]){ const u=b[k]; if(u&&(t===1?!w1(u,v):t===2?!b2(u,v):w1(u,v)||b2(u,v))) return false; } return true; };
+
+let N, sol, fx, B, sel, t0, t1, pen, won, NBR;
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+function cand(b,c){ const o=[]; for(let v=1;v<=maxAt(c);v++) if(okAt(b,c,v)) o.push(v); return o; }
+let nit; function solve(b,lim,rnd){ let f=0, out=null; nit=0; const a=b.slice(); (function go(){ if(f>=lim||++nit>9000) return; let bc=-1, bo=null; for(let c=0;c<a.length;c++) if(!a[c]){ const o=cand(a,c); if(!bo||o.length<bo.length){ bo=o; bc=c; if(o.length<2) break; } } if(bc<0){ f++; out=out||a.slice(); return; } if(rnd) shuffle(bo); for(const v of bo){ a[bc]=v; go(); if(f>=lim) break; } a[bc]=0; })(); return [nit>9000?9:f,out]; }
+function gen(){ N=+lvC; while(true){ if(!make()) continue; fx=sol.slice(); for(const c of shuffle([...Array(N*N).keys()])){ const v=fx[c]; fx[c]=0; if(solve(fx,2)[0]!==1) fx[c]=v; } break; } const e=shuffle([...Array(N*N).keys()].filter(c=>!fx[c])).slice(0,Math.round(N*N*KEEP)); e.forEach(c=>fx[c]=sol[c]); pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('دوس على خانة وبعدين على رقم','Tap a cell, then a number')); }
+function clr(q){ if(won&&!q) return; B=fx.slice(); sel=B.indexOf(0); won=false; draw(); }
+const bad=c=>{ const v=B[c]; if(!v) return false; B[c]=0; const r=!okAt(B,c,v); B[c]=v; return r; };
+function put(v){ if(won||sel<0||fx[sel]) return; if(!t0) t0=Date.now(); B[sel]=B[sel]===v?0:v; sfx('click'); check(); draw(); }
+function check(){ if(B.every((v,c)=>v&&!bad(c))) record('اتحلت في # ثانية 🏆','Solved in # seconds 🏆',SA,SE); else if(B.every(v=>v)) msg(LG('فيه خانات غلط باللون الأحمر','Some cells are wrong, in red')); }
+function hint(){ if(won) return; const o=[...B.keys()].filter(c=>B[c]!==sol[c]); if(!o.length) return; if(!t0) t0=Date.now(); const c=o.includes(sel)?sel:o[Math.floor(Math.random()*o.length)]; B[c]=sol[c]; sel=c; pen+=15; check(); draw(); }
+function draw(){ stat(); $('npG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('npG').innerHTML=B.map((v,c)=>`<button data-k="${c}" aria-label="${c}" class="${fx[c]?'npz-f':''} ${c===sel?'npz-s':''} ${bad(c)?'npz-e':''} ${deco(c)}">${v||''}${extra(c)}</button>`).join(''); const m=Math.max(...B.map((_,c)=>maxAt(c))); $('npP').innerHTML=Array.from({length:m},(_,i)=>`<button data-v="${i+1}">${i+1}</button>`).join('')+'<button data-v="0">⌫</button>'; }
+$('npG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b&&!won){ sel=+b.dataset.k; draw(); } }); const typ=v=>{ if(v) { if(v<=maxAt(sel)) put(v); else { sfx('bad'); msg(LG('الرقم أكبر من المسموح هنا','That number is too big here')); } } else if(sel>=0&&!fx[sel]&&!won){ B[sel]=0; draw(); } };
+$('npP').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b) typ(+b.dataset.v); }); addEventListener('keydown',e=>{ if(/^[1-9]$/.test(e.key)) typ(+e.key); else if(e.key==='Backspace'||e.key==='Delete') typ(0); });
+
+function make(){ const T=N*N; rel=Array.from({length:T},()=>[]); const [f,s]=solve(Array(T).fill(0),1,true); if(f!==1||!s) return false; sol=s; const add=(a,b)=>{ const x=sol[a], y=sol[b], t=w1(x,y)&&b2(x,y)?(Math.random()<.5?1:2):w1(x,y)?1:b2(x,y)?2:0; rel[a].push([b,t]); rel[b].push([a,t]); }; for(let c=0;c<T;c++){ if(c%N<N-1) add(c,c+1); if(c<T-N) add(c,c+N); } return true; }
+const deco=()=>'', extra=c=>rel[c].map(([k,t])=>t&&k>c?`<u class="krp-${t} ${k===c+1?'krp-h':'krp-v'}"></u>`:'').join('');
+lvUI('krL',[['4','4×4','4×4'],['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7']],lvC,'kropkiLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('النقط بتتكلم يا {n} ⚪','The dots are talking, {n} ⚪'));
+
+</script>
+</body>
+</html>

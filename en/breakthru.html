@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breakthrough: Get a Pawn Across | Games World</title>
+<link rel="alternate" hreflang="ar" href="../breakthru.html">
+<link rel="alternate" hreflang="en" href="breakthru.html">
+<meta name="description" content="Play Breakthrough online for free against the computer: only pawns, and the first to reach the far side wins. 3 levels.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏁 Breakthrough</h1>
+  <div class="opts" style="justify-content:center" id="btL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="btr-g" id="btG" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are white and move up.</li>
+      <li>A pawn steps forward or diagonally forward to an empty square.</li>
+      <li>It captures only diagonally, and capturing is optional.</li>
+      <li>The first pawn to reach the last row wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Breakthrough: guard before you attack</h2>
+    <p>One minute of rules and deep play.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Keep every pawn guarded diagonally from behind.<br><b>2.</b> Do not move your back row early.<br><b>3.</b> Count steps: if you arrive first, run.</p>
+    <h3>Why play</h3>
+    <p>It trains planning and counting.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='breakthruWins'; let b, turn, sel, last, st, hist, gid=0, lvC=store.get('breakthruLvl','m');
+/* لاعب 0 بيطلع لفوق، لاعب 1 بينزل */
+function moves(B,p){ const o=[], d=p?8:-8; for(let c=0;c<64;c++) if(B[c]===p){ const q=c%8, t=c+d; if(t<0||t>63) continue; if(B[t]<0) o.push([c,t]); if(q&&B[t-1]!==p) o.push([c,t-1]); if(q<7&&B[t+1]!==p) o.push([c,t+1]); } return o; }
+const wonBy=(B,p)=>{ for(let q=0;q<8;q++) if(B[p?56+q:q]===p) return true; return !B.includes(1-p); };
+function ev(B,p){ let s=0; for(let c=0;c<64;c++){ const v=B[c]; if(v<0) continue; const r=v?Math.floor(c/8):7-Math.floor(c/8), q=c%8, bk=v?-8:8; let g=10+r*r*.45; if((q&&B[c+bk-1]===v)||(q<7&&B[c+bk+1]===v)) g+=2+r*.6; if(r===6) g+=20; if(!r) g+=3; s+=v===p?g:-g; } return s; }
+let nd, tE; function ab(B,p,d,a,z){ if(wonBy(B,1-p)) return -10000-d; if(!d) return ev(B,p); if(++nd%256===0&&performance.now()>tE) throw 0; const M=moves(B,p); if(!M.length) return -9000; M.sort((x,y)=>(B[y[1]]>=0)-(B[x[1]]>=0)||(p?y[1]-x[1]:x[1]-y[1])); for(const [f,t] of M){ const k=B[t]; B[t]=p; B[f]=-1; let s; try{ s=-ab(B,1-p,d-1,-z,-a); } finally{ B[f]=p; B[t]=k; } if(s>a) a=s; if(a>=z) break; } return a; }
+function cpu(B0,p,l){ const B=B0.slice(), M=shuffle(moves(B,p)); const win=M.find(m=>{ const r=Math.floor(m[1]/8); return r===(p?7:0); }); if(win) return win; let best=M[0]; const mx={e:1,m:2,h:6}[l]; tE=performance.now()+700; nd=0; for(let d=1;d<=mx;d++){ let bs=-1e9, bm=null; try{ for(const m of M){ const k=B[m[1]]; B[m[1]]=p; B[m[0]]=-1; let s; try{ s=-ab(B,1-p,d-1,-1e9,-bs); } finally{ B[m[0]]=p; B[m[1]]=k; } if(l==='e') s+=(Math.random()-.5)*22; if(s>bs){ bs=s; bm=m; } } }catch(e){ if(e!==0) throw e; break; } best=bm; M.sort((q,w)=>(w===bm)-(q===bm)); } return best; }
+function reset(){ gid++; b=Array(64).fill(-1); for(let c=0;c<16;c++){ b[c]=1; b[48+c]=0; } turn=0; sel=-1; last=null; hist=[]; st='play'; hideShare(); msg(LG('دورك: إنت الأبيض','Your turn: you are white')); draw(); }
+function mv(m){ const p=b[m[0]], k=b[m[1]]; b[m[1]]=p; b[m[0]]=-1; last=m; sfx(k>=0?'ok':'click'); if(wonBy(b,p)){ st='over'; if(!p) store.set(K,bestOf(K,0)+1); draw(); msg(p?LG('الكمبيوتر اخترق','The computer broke through'):LG('اخترقت! 🏆','You broke through! 🏆')); sfx(p?'lose':'win'); gameOver(p?'lose':'win',LG('لعبت الاختراق ضد الكمبيوتر!','I played Breakthrough vs the computer!')); return; } turn=1-p; draw(); if(turn){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) mv(cpu(b,1,lvC)); },300); } else msg(LG('دورك','Your turn')); }
+function undo(){ if(!hist.length||(turn&&st==='play')) return; gid++; b=hist.pop(); turn=0; sel=-1; last=null; st='play'; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+function tap(c){ if(st!=='play'||turn) return; if(b[c]===0){ sel=sel===c?-1:c; draw(); return; } if(sel<0) return; const m=moves(b,0).find(q=>q[0]===sel&&q[1]===c); if(!m){ sfx('bad'); return; } hist.push(b.slice()); sel=-1; mv(m); }
+function draw(){ $('stats').innerHTML=`⚪ <b>${b.filter(v=>v===0).length}</b> · ⚫ <b>${b.filter(v=>v===1).length}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; const T=sel>=0?moves(b,0).filter(m=>m[0]===sel).map(m=>m[1]):[]; $('btG').innerHTML=b.map((v,c)=>`<button data-k="${c}" aria-label="${c}" class="${(Math.floor(c/8)+c)%2?'btr-d':''} ${c===sel?'btr-s':T.includes(c)?'btr-n':last&&last.includes(c)?'btr-l':''}">${v<0?'':`<b class="btr-${v}"></b>`}</button>`).join(''); }
+$('btG').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) tap(+q.dataset.k); });
+lvUI('btL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'breakthruLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('اخترق الصفوف يا {n} 🏁','Break the line, {n} 🏁'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Different Neighbours: Number Logic | Games World</title>
+<link rel="alternate" hreflang="ar" href="../suguru.html">
+<link rel="alternate" hreflang="en" href="suguru.html">
+<meta name="description" content="Play Different Neighbours online for free: each area holds 1 up to its size and equal numbers never touch.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏘️ Different Neighbours</h1>
+  <div class="opts" style="justify-content:center" id="sgL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="npz-g sgu-g" id="npG" dir="ltr"></div>
+  <div class="npz-p" id="npP" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 Hint</button> <button class="btn" onclick="clr()">🧹 Clear</button> <button class="btn" onclick="gen()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each area with a yellow border holds the numbers from 1 up to its number of cells.</li>
+      <li>A number cannot touch the same number, not even diagonally.</li>
+      <li>Tap a cell, then a number.</li>
+      <li>Wrong numbers turn red.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Different Neighbours: start small</h2>
+    <p>A number puzzle to try after sudoku.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> An area of one cell is always 1.<br><b>2.</b> A two-cell area blocks 1 and 2 around it.<br><b>3.</b> Watch the corners between areas.</p>
+    <h3>Why play</h3>
+    <p>It builds logic and focus.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='suguruBest', KEEP=.06, SA='حليت الجيران المختلفين في # ثانية!', SE='I solved Different Neighbours in # seconds!'; let lvC=store.get('suguruLvl','5'), rg, sz, RM;
+const maxAt=c=>sz[rg[c]], okAt=(b,c,v)=>!NBR[c].some(k=>b[k]===v)&&!RM[rg[c]].some(k=>k!==c&&b[k]===v);
+
+let N, sol, fx, B, sel, t0, t1, pen, won, NBR;
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+function cand(b,c){ const o=[]; for(let v=1;v<=maxAt(c);v++) if(okAt(b,c,v)) o.push(v); return o; }
+let nit; function solve(b,lim,rnd){ let f=0, out=null; nit=0; const a=b.slice(); (function go(){ if(f>=lim||++nit>9000) return; let bc=-1, bo=null; for(let c=0;c<a.length;c++) if(!a[c]){ const o=cand(a,c); if(!bo||o.length<bo.length){ bo=o; bc=c; if(o.length<2) break; } } if(bc<0){ f++; out=out||a.slice(); return; } if(rnd) shuffle(bo); for(const v of bo){ a[bc]=v; go(); if(f>=lim) break; } a[bc]=0; })(); return [nit>9000?9:f,out]; }
+function gen(){ N=+lvC; while(true){ if(!make()) continue; fx=sol.slice(); for(const c of shuffle([...Array(N*N).keys()])){ const v=fx[c]; fx[c]=0; if(solve(fx,2)[0]!==1) fx[c]=v; } break; } const e=shuffle([...Array(N*N).keys()].filter(c=>!fx[c])).slice(0,Math.round(N*N*KEEP)); e.forEach(c=>fx[c]=sol[c]); pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('دوس على خانة وبعدين على رقم','Tap a cell, then a number')); }
+function clr(q){ if(won&&!q) return; B=fx.slice(); sel=B.indexOf(0); won=false; draw(); }
+const bad=c=>{ const v=B[c]; if(!v) return false; B[c]=0; const r=!okAt(B,c,v); B[c]=v; return r; };
+function put(v){ if(won||sel<0||fx[sel]) return; if(!t0) t0=Date.now(); B[sel]=B[sel]===v?0:v; sfx('click'); check(); draw(); }
+function check(){ if(B.every((v,c)=>v&&!bad(c))) record('اتحلت في # ثانية 🏆','Solved in # seconds 🏆',SA,SE); else if(B.every(v=>v)) msg(LG('فيه خانات غلط باللون الأحمر','Some cells are wrong, in red')); }
+function hint(){ if(won) return; const o=[...B.keys()].filter(c=>B[c]!==sol[c]); if(!o.length) return; if(!t0) t0=Date.now(); const c=o.includes(sel)?sel:o[Math.floor(Math.random()*o.length)]; B[c]=sol[c]; sel=c; pen+=15; check(); draw(); }
+function draw(){ stat(); $('npG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('npG').innerHTML=B.map((v,c)=>`<button data-k="${c}" aria-label="${c}" class="${fx[c]?'npz-f':''} ${c===sel?'npz-s':''} ${bad(c)?'npz-e':''} ${deco(c)}">${v||''}${extra(c)}</button>`).join(''); const m=Math.max(...B.map((_,c)=>maxAt(c))); $('npP').innerHTML=Array.from({length:m},(_,i)=>`<button data-v="${i+1}">${i+1}</button>`).join('')+'<button data-v="0">⌫</button>'; }
+$('npG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b&&!won){ sel=+b.dataset.k; draw(); } }); const typ=v=>{ if(v) { if(v<=maxAt(sel)) put(v); else { sfx('bad'); msg(LG('الرقم أكبر من المسموح هنا','That number is too big here')); } } else if(sel>=0&&!fx[sel]&&!won){ B[sel]=0; draw(); } };
+$('npP').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b) typ(+b.dataset.v); }); addEventListener('keydown',e=>{ if(/^[1-9]$/.test(e.key)) typ(+e.key); else if(e.key==='Backspace'||e.key==='Delete') typ(0); });
+
+function make(){ const T=N*N, nb=(c,d)=>{ const r=Math.floor(c/N), q=c%N, o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) if((a||b)&&(d||!a||!b)&&r+a>=0&&q+b>=0&&r+a<N&&q+b<N) o.push((r+a)*N+q+b); return o; }; NBR=Array.from({length:T},(_,c)=>nb(c,1)); rg=Array(T).fill(-1); sz=[]; RM=[]; for(let c=0;c<T;c++){ if(rg[c]>=0) continue; const id=sz.length, g=[c], w=Math.random()<.75?5:4; rg[c]=id; while(g.length<w){ const o=g.flatMap(k=>nb(k,0)).filter(k=>rg[k]<0); if(!o.length) break; const k=o[Math.floor(Math.random()*o.length)]; rg[k]=id; g.push(k); } sz.push(g.length); RM.push(g); } if(sz.filter(v=>v===1).length>2) return false; const [f,s]=solve(Array(T).fill(0),1,true); if(f!==1||!s) return false; sol=s; return true; }
+const extra=()=>'', deco=c=>{ const r=Math.floor(c/N), q=c%N, g=rg[c]; return (!r||rg[c-N]!==g?'sgu-t ':'')+(r===N-1||rg[c+N]!==g?'sgu-b ':'')+(!q||rg[c-1]!==g?'sgu-l ':'')+(q===N-1||rg[c+1]!==g?'sgu-r':''); };
+lvUI('sgL',[['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7'],['8','8×8','8×8']],lvC,'suguruLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('كل جار برقم يا {n} 🏘️','Every neighbour differs, {n} 🏘️'));
+
+</script>
+</body>
+</html>

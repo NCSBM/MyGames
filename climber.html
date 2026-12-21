@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الوزير والفقير: خلّص ورقك الأول | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="climber.html">
+<link rel="alternate" hreflang="en" href="en/climber.html">
+<meta name="description" content="العب الوزير والفقير أونلاين ببلاش ضد 3 لاعبين كمبيوتر: العب ورق أعلى من اللي على الترابيزة وخلّص الأول عشان تبقى الوزير.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>👑 الوزير والفقير</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="clb-o" id="clO"></div>
+  <div class="clb-m" id="clM" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="clb-h" id="clH" dir="ltr"></div>
+  <div class="controls"><button class="btn" id="clP" onclick="playSel()">✅ العب</button> <button class="btn" id="clX" onclick="pass()">✋ باص</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>4 لاعبين كل واحد 13 ورقة. الترتيب من 3 (أقل) لحد الآس وبعده 2 (أعلى).</li>
+      <li>اللي بيبدأ ينزل ورقة أو أكتر من نفس الرقم.</li>
+      <li>اللي بعده لازم ينزل نفس العدد برقم أعلى، أو يقول باص.</li>
+      <li>لما الكل يقول باص آخر واحد لعب يبدأ من جديد.</li>
+      <li>أول واحد يخلّص هو الوزير 👑 وآخر واحد هو الفقير.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الوزير والفقير: خلّص الصغير الأول</h2>
+    <p>لعبة ورق جماعية معروفة في بلاد كتير.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> ابدأ بالورق الصغير وإنت ماسك الدور.<br><b>2.</b> متفكّش الأزواج من غير داعي.<br><b>3.</b> خلي ورقة عالية تمسك بيها الدور في الآخر.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط وإدارة الورق.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='climberWins', RK=['3','4','5','6','7','8','9','10','J','Q','K','A','2'], SU='♠♥♣♦', NM=[LG('إنت','You'),LG('سمير','Sam'),LG('نونة','Nona'),LG('كريم','Karim')], PL=[LG('الوزير 👑','Minister 👑'),LG('الغني 💰','Rich 💰'),LG('العادي 🙂','Ordinary 🙂'),LG('الفقير 🥲','Poor 🥲')]; let hd, tb, own, turn, ps, out, sel, st, gid=0, said;
+const rk=c=>c%13, grp=h=>{ const g={}; for(const c of h) (g[rk(c)]=g[rk(c)]||[]).push(c); return g; };
+function options(h,t){ const g=grp(h), o=[]; for(const r in g) for(let n=1;n<=g[r].length;n++) if(!t.length||(n===t.length&&+r>rk(t[0]))) o.push({r:+r,n,c:g[r].slice(0,n),sp:n<g[r].length}); return o; }
+function cpu(h,t){ const O=options(h,t); if(!O.length) return null; const fin=O.find(o=>o.n===h.length); if(fin) return fin.c; if(!t.length){ const F=O.filter(o=>!o.sp).sort((a,b)=>a.r-b.r||b.n-a.n); return F[0].c; } const mn=Math.min(...hd.map((q,i)=>q.length||99)), F=O.filter(o=>!o.sp).sort((a,b)=>a.r-b.r), o=F[0]||O.sort((a,b)=>a.r-b.r)[0]; if(!F.length&&(h.length>6||Math.random()<.5)&&mn>3) return null; if(o.r>=11&&h.length>6&&mn>4&&Math.random()<.65) return null; return o.c; }
+function reset(){ gid++; const a=shuffle(Array.from({length:52},(_,i)=>i)); hd=[0,1,2,3].map(i=>a.slice(i*13,i*13+13).sort((p,q)=>rk(p)-rk(q)||p-q)); tb=[]; own=-1; ps=[0,0,0,0]; out=[]; sel=[]; said=['','','','']; st='play'; hideShare(); turn=hd.findIndex(h=>h.includes(0)); msg(turn?'':LG('إنت بتبدأ، نزّل اللي يعجبك','You lead, play anything')); draw(); go(); }
+function go(){ if(st!=='play') return; if(turn){ const g=gid; setTimeout(()=>{ if(g!==gid) return; const c=cpu(hd[turn],tb); act(c); },650); } else { const O=options(hd[0],tb); msg(!tb.length?LG('دورك: ابدأ بأي ورق','Your lead: play any set'):O.length?LG('دورك: أعلى بنفس العدد أو باص','Your turn: go higher or pass'):LG('معندكش أعلى، دوس باص','Nothing higher, press Pass')); } }
+function act(c){ const p=turn; if(c){ tb=c; own=p; hd[p]=hd[p].filter(q=>!c.includes(q)); said[p]=''; sfx(p?'click':'ok'); if(!hd[p].length){ out.push(p); said[p]=PL[out.length-1]; } } else { ps[p]=1; said[p]=LG('باص','Pass'); }
+  if(!hd[0].length||out.length>=3) return over(); let n=p; do{ n=(n+1)%4; if(n===own||(own>=0&&!hd[own].length&&live().length===0)) break; } while(!hd[n].length||ps[n]); if(n===own||!live().length){ tb=[]; ps=[0,0,0,0]; for(let i=0;i<4;i++) if(hd[i].length) said[i]=''; n=own; while(!hd[n].length) n=(n+1)%4; own=-1; } turn=n; sel=[]; draw(); go(); }
+const live=()=>[0,1,2,3].filter(i=>i!==own&&hd[i].length&&!ps[i]);
+function over(){ st='over'; const pl=hd[0].length?3:out.indexOf(0); if(!pl) store.set(K,bestOf(K,0)+1); draw(); msg(LG('إنت: ','You: ')+PL[pl]); sfx(pl?pl===3?'lose':'ok':'win'); gameOver(pl?pl===3?'lose':'draw':'win',LG(`طلعت ${PL[pl]} في لعبة الوزير والفقير!`,`I finished as ${PL[pl]} in Rich and Poor!`)); }
+function legal(){ if(!sel.length||new Set(sel.map(rk)).size>1) return false; return !tb.length||(sel.length===tb.length&&rk(sel[0])>rk(tb[0])); }
+function playSel(){ if(st!=='play'||turn) return; if(!legal()){ sfx('bad'); msg(sel.length?LG('لازم نفس العدد وأعلى','Same count and higher'):LG('اختار ورق الأول','Pick cards first')); return; } act(sel.slice()); }
+function pass(){ if(st!=='play'||turn) return; if(!tb.length){ sfx('bad'); msg(LG('إنت البادئ، لازم تلعب','You lead, you must play')); return; } act(null); }
+function tap(c){ if(st!=='play'||turn) return; if(sel.includes(c)) sel=tb.length>1?[]:sel.filter(q=>q!==c); else if(tb.length){ const s=hd[0].filter(q=>rk(q)===rk(c)&&q!==c); sel=[c].concat(s).slice(0,tb.length); } else sel=sel.length&&rk(sel[0])===rk(c)?sel.concat(c):[c]; draw(); }
+const fc=c=>RK[rk(c)]+SU[Math.floor(c/13)], rd=c=>Math.floor(c/13)%2?'clb-r':'';
+function draw(){ $('stats').innerHTML=LG('مرات الوزير','Times first')+` <b>${bestOf(K,0)}</b>`; $('clO').innerHTML=[0,1,2,3].map(i=>`<div class="${turn===i&&st==='play'?'clb-t':''}">${NM[i]}<br>🂠 <b>${hd[i].length}</b><br>${said[i]||(own===i&&tb.length?LG('آخر لعبة','Last play'):'&nbsp;')}</div>`).join(''); $('clM').innerHTML=tb.map(c=>`<i class="${rd(c)}">${fc(c)}</i>`).join(''); const ok=new Set(options(hd[0],tb).map(o=>o.r)); $('clH').innerHTML=hd[0].map(c=>`<button data-c="${c}" class="${rd(c)} ${sel.includes(c)?'clb-s':''}" ${turn||st!=='play'||ok.has(rk(c))?'':'disabled'}>${fc(c)}</button>`).join(''); }
+$('clH').addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(b) tap(+b.dataset.c); });
+reset();
+welcome(0,'',LG('مين الوزير النهارده يا {n}؟ 👑','Who is Minister today, {n}? 👑'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pin Wheel: Place Pins Without Touching | Games World</title>
+<link rel="alternate" hreflang="ar" href="../pinwheel.html">
+<link rel="alternate" hreflang="en" href="pinwheel.html">
+<meta name="description" content="Play Pin Wheel online for free: tap at the right time to stick a pin in the spinning circle without touching the others.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎡 Pin Wheel</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap to throw a pin at the circle.</li>
+      <li>A pin must not touch another pin.</li>
+      <li>Place every pin to clear the level.</li>
+      <li>Higher levels spin faster and change direction.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Pin Wheel: timing is everything</h2>
+    <p>A one-tap game that hooks you.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Wait for a wide gap.<br><b>2.</b> Spread the pins around the circle.<br><b>3.</b> When it turns the other way, wait a lap.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and patience.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='pinwheelBest', CX=180, CY=200, R0=48, RP=128, GAP=.2; let lv, a, pins, left, fly, st='ready', nt, tm, bdg, w;
+function level(n){ lv=n; a=0; pins=[]; const k=n<3?n-1:Math.min(6,1+Math.floor(n/3)); for(let i=0;i<k;i++) pins.push(i/k*Math.PI*2); left=Math.min(10,5+Math.floor(n/2)); fly=null; tm=0; w=(n%2?1:-1)*Math.min(3.1,1.15+n*.1); st='play'; }
+function reset(){ level(1); nt=0; bdg=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+function tap(){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); return; } if(st==='play'&&!fly&&left>0){ fly={y:470}; sfx('click'); } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); tap(); }); addEventListener('keydown',e=>{ if(!e.repeat&&(e.key===' '||e.key==='Enter')) tap(); });
+const spd=()=>w*(lv>=5?1+.45*Math.sin(tm*1.3):1)*(lv>=8&&Math.floor(tm/4)%2?-1:1);
+function land(){ const q=((Math.PI/2-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2); fly=null; const hit=pins.some(p=>{ const d=Math.abs(p-q); return Math.min(d,Math.PI*2-d)<GAP; }); pins.push(q); left--; if(hit){ st='over'; nt=.6; sfx('bad'); finish(K,lv,'مستوى','levels',`وصلت للمستوى ${lv} في الدوّارة!`,`I reached level ${lv} in Pin Wheel!`); return; } sfx('ok'); if(!left){ st='next'; nt=.8; sfx('win'); } }
+function step(dt){ if(nt>0) nt-=dt; if(st==='next'){ a+=spd()*dt*3; if(nt<=0) level(lv+1); return; } if(st==='over') return; tm+=dt; a+=spd()*dt; if(fly){ fly.y-=1500*dt; if(fly.y<=CY+RP) land(); } }
+function pin(X,Y,c){ x.fillStyle=c; x.beginPath(); x.arc(X,Y,11,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=2; x.stroke(); }
+function render(){ x.fillStyle=st==='over'?'#7f1d1d':st==='next'?'#14532d':'#312e81'; x.fillRect(0,0,W,H); x.strokeStyle='#c7d2fe'; x.lineWidth=2.5; pins.forEach((p,i)=>{ const q=p+a, X=CX+Math.cos(q)*RP, Y=CY+Math.sin(q)*RP; x.beginPath(); x.moveTo(CX,CY); x.lineTo(X,Y); x.strokeStyle='#c7d2fe'; x.lineWidth=2.5; x.stroke(); }); pins.forEach((p,i)=>pin(CX+Math.cos(p+a)*RP,CY+Math.sin(p+a)*RP,st==='over'&&i===pins.length-1?'#ef4444':`hsl(${i*47%360} 80% 60%)`)); x.fillStyle='#f59e0b'; x.beginPath(); x.arc(CX,CY,R0,0,7); x.fill(); txt(lv,CX,CY+2,36); if(fly) pin(CX,fly.y,'#fde047'); for(let i=0;i<Math.min(3,left-(fly?1:0));i++) pin(CX,440+i*30,'#fde047'); txt('× '+left,CX+50,442,20); txt(LG('المستوى ','Level ')+lv,W/2,24,17); ovl(330); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('استنى الفراغ يا {n} 🎡','Wait for the gap, {n} 🎡'));
+
+</script>
+</body>
+</html>
