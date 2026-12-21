@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gravity Flip: Run on Floor and Ceiling | Games World</title>
+<link rel="alternate" hreflang="ar" href="../gravflip.html">
+<link rel="alternate" hreflang="en" href="gravflip.html">
+<meta name="description" content="Play Gravity Flip online for free: a square runs down a corridor. Tap to flip gravity and dodge obstacles on the floor and ceiling.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔄 Gravity Flip</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The square runs by itself down a corridor.</li>
+      <li>Tap the screen (or Space) to flip gravity to the ceiling or back to the floor.</li>
+      <li>Dodge obstacles coming from the floor and ceiling.</li>
+      <li>It speeds up, and your score is the distance.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Gravity Flip: decide early</h2>
+    <p>A simple reaction game based on timing.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Watch the next obstacle, not the one beside you.<br><b>2.</b> Flip a little before the obstacle.<br><b>3.</b> Tight gaps need calm.</p>
+    <h3>Why play</h3>
+    <p>It improves reflexes and anticipation.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='gravflipBest', FL=420, CE=120, PS=28; let py, vy, g, obs, dist, sp, st='ready', spawnX;
+function reset(){ g=1; py=FL-PS; vy=0; obs=[]; dist=0; sp=230; spawnX=420; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+function end(){ st='over'; finish(K,Math.floor(dist/10),'متر','m',`جريت ${Math.floor(dist/10)} متر في قلب الجاذبية!`,`I ran ${Math.floor(dist/10)} m in Gravity Flip!`); }
+function flip(){ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); return; } g=-g; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); flip(); }); addEventListener('keydown',e=>{ if(e.code==='Space'||e.key==='ArrowUp'){ e.preventDefault(); flip(); } });
+function step(dt){ if(st!=='play') return; dist+=sp*dt; sp=230+Math.min(200,dist/40); vy+=g*2600*dt; py+=vy*dt; if(py>=FL-PS){ py=FL-PS; vy=0; } if(py<=CE){ py=CE; vy=0; }
+  for(const o of obs) o.x-=sp*dt; obs=obs.filter(o=>o.x>-60); spawnX-=sp*dt; if(spawnX<=0){ const top=Math.random()<.5, h=50+Math.random()*(60+Math.min(40,dist/80)); obs.push({x:W+20,w:30,h,top}); if(Math.random()<.25){ obs.push({x:W+20+110,w:30,h:50+Math.random()*60,top:!top}); } spawnX=200+Math.random()*160-Math.min(60,dist/60); }
+  const px=70; for(const o of obs){ if(px+PS>o.x&&px<o.x+o.w){ const oy=o.top?CE:FL-o.h, oh=o.h; if(py+PS>oy&&py<oy+oh){ sfx('bad'); end(); return; } } } }
+function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H); x.fillStyle='#1e293b'; x.fillRect(0,FL,W,H-FL); x.fillRect(0,0,W,CE);
+  x.fillStyle='#ef4444'; for(const o of obs){ const oy=o.top?CE:FL-o.h; x.fillRect(o.x,oy,o.w,o.h); }
+  x.fillStyle='#facc15'; x.fillRect(70,py,PS,PS); x.fillStyle='#0f172a'; x.fillRect(70+16,py+(g>0?6:PS-12),6,6);
+  txt(Math.floor(dist/10)+' m',W/2,60,34); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,270,22); if(st==='over') txt(LG('خلصت!','Game over'),W/2,270,32); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أبعد مسافة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اقلب يا {n} 🔄','Flip, {n} 🔄'));
+
+</script>
+</body>
+</html>

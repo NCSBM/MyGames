@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الباقي: رجّع الباقي للزبون صح | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="change.html">
+<link rel="alternate" hreflang="en" href="en/change.html">
+<meta name="description" content="العب الباقي أونلاين ببلاش: الزبون دفع فلوس زيادة، اختار العملات والأوراق اللي مجموعها الباقي بالظبط في 60 ثانية. حساب ذهني للأطفال والكبار.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💰 الباقي</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="ch-t" id="cht"></div>
+  <div class="ch-s" id="chs"></div>
+  <div class="ch-c" id="chc"></div>
+  <div class="ch-a"><button class="btn" id="chok">✅ تأكيد</button><button class="btn" id="chclr">🗑️ مسح</button><button class="btn" id="go" onclick="startC()">ابدأ</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>هتشوف سعر حاجة وفلوس الزبون.</li>
+      <li>احسب الباقي واختار العملات والأوراق اللي مجموعها الباقي بالظبط.</li>
+      <li>دوس تأكيد. لو صح بنقطة، والغلط بيخصم 3 ثواني.</li>
+      <li>عندك 60 ثانية.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الباقي: حساب الفلوس في الحياة</h2>
+    <p>لعبة بتدرّب على أهم استخدامات الحساب اليومي.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> احسب الباقي بالعدّ لفوق من السعر لحد المبلغ المدفوع.<br><b>2.</b> ابدأ بأكبر ورقة.<br><b>3.</b> راجع المجموع قبل التأكيد.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الحساب الذهني والتعامل مع الفلوس.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='changeBest', DEN=[1,2,5,10,20]; let price, paid, chg, sum, score, left, run=false, tI=null;
+$('chc').innerHTML=DEN.map(d=>`<button data-d="${d}">${d}</button>`).join('');
+function head(){ msg(LG('الوقت ','Time ')+left+' · '+LG('النتيجة ','Score ')+score); }
+function draw(){ $('cht').textContent=run?LG(`السعر ${price} · الزبون دفع ${paid}`,`Price ${price} · Customer paid ${paid}`):''; $('chs').textContent=run?LG('الباقي اللي اخترته: ','Your change: ')+sum:'💰'; }
+function nextC(){ const bills=[10,20,50,100]; price=3+Math.floor(Math.random()*(left>30?40:90)); paid=bills.find(b=>b>price&&b-price<=60)||100; if(paid-price>60){ price=paid-(5+Math.floor(Math.random()*40)); } chg=paid-price; sum=0; draw(); }
+function startC(){ score=0; left=60; run=true; hideShare(); $('go').style.display='none'; nextC(); head(); clearInterval(tI); tI=setInterval(()=>{ left--; if(left<=0){ clearInterval(tI); run=false; draw(); msg(LG('الوقت خلص!','Time is up!')); finish(K,score,'زبون','customers',`خدمت ${score} زبون في لعبة الباقي!`,`I served ${score} customers in Make Change!`); $('go').style.display=''; $('go').textContent=LG('العب تاني','Play again'); } else head(); },1000); }
+$('chc').addEventListener('click',e=>{ const b=e.target.closest('button[data-d]'); if(!b||!run) return; sum+=+b.dataset.d; sfx('click'); draw(); });
+$('chclr').onclick=()=>{ if(run){ sum=0; draw(); } };
+$('chok').onclick=()=>{ if(!run) return; if(sum===chg){ score++; sfx('ok'); nextC(); head(); } else { left=Math.max(1,left-3); sfx('bad'); sum=0; draw(); head(); } };
+draw(); showBest(K); msg(LG('دوس ابدأ','Press Start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('رجّع الباقي يا {n} 💰','Give change, {n} 💰'));
+
+</script>
+</body>
+</html>

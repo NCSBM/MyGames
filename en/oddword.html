@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Odd Word Out: Find the Odd One | Games World</title>
+<link rel="alternate" hreflang="ar" href="../oddword.html">
+<link rel="alternate" hreflang="en" href="oddword.html">
+<meta name="description" content="Play Odd Word Out online for free: 4 words, 3 of the same kind and one odd. Find it within 60 seconds.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🕵️ Odd Word Out</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="sp-t" id="sqq"></div>
+  <div class="sp-g" id="sqo"></div>
+  <button class="btn" id="go" onclick="startO()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You see 4 words.</li>
+      <li>Three belong to the same kind (animals, fruits, countries...) and one is different.</li>
+      <li>Tap the odd word.</li>
+      <li>You have 60 seconds, and a wrong pick costs 3 seconds.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Odd Word Out: categorize fast</h2>
+    <p>A classification game that links meanings.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Find the shared kind first.<br><b>2.</b> Do not rush: two words can be from close kinds.</p>
+    <h3>Why play</h3>
+    <p>It grows vocabulary and categorizing.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='oddwordBest', CATS=EN?{"animal": ["horse", "camel", "lion", "elephant", "giraffe", "monkey", "wolf", "duck", "tiger", "rabbit"], "fruit": ["apple", "banana", "orange", "grape", "mango", "strawberry", "melon", "peach", "cherry", "lemon"], "country": ["egypt", "jordan", "kuwait", "morocco", "tunisia", "lebanon", "oman", "qatar", "iraq", "canada"], "job": ["doctor", "engineer", "teacher", "carpenter", "pilot", "nurse", "baker", "painter", "driver", "farmer"], "tool": ["hammer", "nail", "screwdriver", "saw", "brush", "scissors", "wrench", "knife", "needle", "drill"], "colour": ["red", "green", "blue", "yellow", "purple", "orange", "pink", "brown", "grey", "white"]}:{"حيوان": ["حصان", "جمل", "اسد", "فيل", "زرافة", "قرد", "ذئب", "بطة", "نمر", "ارنب"], "فاكهة": ["تفاح", "موز", "برتقال", "عنب", "مانجو", "فراولة", "بطيخ", "رمان", "خوخ", "تين"], "بلد": ["مصر", "الاردن", "السعودية", "الكويت", "المغرب", "تونس", "لبنان", "عمان", "قطر", "العراق"], "مهنة": ["طبيب", "مهندس", "معلم", "نجار", "طيار", "محاسب", "شرطي", "ممرض", "خباز", "رسام"], "أداة": ["مطرقة", "مسمار", "مفك", "منشار", "فرشاة", "مقص", "مفتاح", "سكينة", "ابرة", "شاكوش"], "لون": ["احمر", "اخضر", "ازرق", "اصفر", "بنفسجي", "برتقالي", "وردي", "بني", "رمادي", "ابيض"]}; let odd, score, left, run=false, tI=null;
+function head(){ msg(LG('الوقت ','Time ')+left+' · '+LG('النتيجة ','Score ')+score); }
+function nextO(){ const ks=Object.keys(CATS); const a=ks[Math.floor(Math.random()*ks.length)]; let b; do{ b=ks[Math.floor(Math.random()*ks.length)]; }while(b===a); const three=shuffle(CATS[a].slice()).slice(0,3), o=shuffle(CATS[b].slice())[0]; odd=o; const all=shuffle([...three,o]); $('sqq').textContent='🕵️'; $('sqo').innerHTML=all.map(w=>`<button data-v="${esc(w)}">${esc(w)}</button>`).join(''); }
+function startO(){ score=0; left=60; run=true; hideShare(); $('go').style.display='none'; nextO(); head(); clearInterval(tI); tI=setInterval(()=>{ left--; if(left<=0){ clearInterval(tI); run=false; msg(LG('الوقت خلص!','Time is up!')); $('sqo').innerHTML=''; finish(K,score,'كلمة','words',`لقيت ${score} كلمة غريبة!`,`I found ${score} odd words!`); $('go').style.display=''; $('go').textContent=LG('العب تاني','Play again'); } else head(); },1000); }
+$('sqo').addEventListener('click',e=>{ const b=e.target.closest('button[data-v]'); if(!b||!run) return; if(b.dataset.v===odd){ score++; sfx('ok'); nextO(); head(); } else { left=Math.max(1,left-3); sfx('bad'); b.classList.add('bad'); b.disabled=true; head(); } });
+showBest(K); msg(LG('دوس ابدأ','Press Start')); $('sqq').textContent='🕵️';
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('دوّر يا {n} 🕵️','Find it, {n} 🕵️'));
+
+</script>
+</body>
+</html>

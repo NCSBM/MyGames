@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة ممر الألغام: احفظ الطريق الآمن | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="minepath.html">
+<link rel="alternate" hreflang="en" href="en/minepath.html">
+<meta name="description" content="العب ممر الألغام أونلاين ببلاش: الألغام بتظهر لحظة وتختفي، احفظ الخانات الآمنة واعبر الصفوف من تحت لفوق من غير ما تدوس على لغم.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💣 ممر الألغام</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الألغام 💣 بتظهر لثواني قليلة وبعدين تختفي.</li>
+      <li>احفظ الخانات الآمنة في كل صف.</li>
+      <li>دوس على خانة آمنة في كل صف من تحت لفوق.</li>
+      <li>لو دست على لغم اللعبة بتخلص. كل مرحلة بتزود الألغام وتقلل وقت العرض.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ممر الألغام: قسّم الحفظ</h2>
+    <p>لعبة ذاكرة بصرية بتدرّب على حفظ الأنماط.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> احفظ الخانة الآمنة في كل صف كرقم (1 للأول، 2 للتاني).<br><b>2.</b> اقرا الصفوف من تحت لفوق.<br><b>3.</b> كوّن جملة من الأرقام.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الذاكرة البصرية.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='minepathBest', COLS=4, CS=72, OX=(W-COLS*CS)/2; let rows, mines, cur, lvl, st='ready', showT, oy;
+function mk(){ rows=Math.min(7,4+Math.floor(lvl/2)); mines=[]; for(let r=0;r<rows;r++){ const m=Array(COLS).fill(false); const k=Math.min(3,1+Math.floor((lvl+r)/3)+(Math.random()<.5?1:0)); const safe=Math.floor(Math.random()*COLS); const idx=[0,1,2,3].filter(i=>i!==safe); shuffle(idx); idx.slice(0,Math.min(3,k)).forEach(i=>m[i]=true); mines.push(m); } cur=0; oy=H-90-rows*CS+20; showT=Math.max(1.2,3.2-lvl*.25); st='show'; msg(LG('احفظ الألغام!','Memorize the mines!')); }
+function reset(){ lvl=0; mk(); hideShare(); showBest(K); }
+function end(){ st='over'; finish(K,lvl,'مرحلة','levels',`عديت ${lvl} مراحل في ممر الألغام!`,`I cleared ${lvl} levels in Mine Path!`); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st!=='play') return; const p=pt(e); const c=Math.floor((p.x-OX)/CS), rr=Math.floor((p.y-oy)/CS); const row=rows-1-cur; if(c<0||c>=COLS||rr!==row) return; if(mines[row][c]){ st='boom'; sfx('bad'); setTimeout(end,900); mines[row][c]='hit'; } else { cur++; sfx('ok'); if(cur>=rows){ lvl++; sfx('win'); if(lvl>bestOf(K,0)) store.set(K,lvl); showBest(K); st='next'; msg(LG('برافو! مرحلة جاية','Great! Next level')); setTimeout(mk,900); } } });
+function step(dt){ if(st==='show'){ showT-=dt; if(showT<=0){ st='play'; msg(LG('دوس على الخانات الآمنة من تحت لفوق','Tap safe cells from bottom to top')); } } }
+function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H);
+  for(let r=0;r<rows;r++) for(let c=0;c<COLS;c++){ const X=OX+c*CS, Y=oy+r*CS, row=r; const done=rows-1-row<cur; x.fillStyle=done?'#166534':'#334155'; x.fillRect(X+3,Y+3,CS-6,CS-6); const m=mines[row][c]; if((st==='show'||st==='boom'||st==='over'||(done&&false))&&m) emo('💣',X+CS/2,Y+CS/2,36); if(m==='hit') emo('💥',X+CS/2,Y+CS/2,40); if(done&&!m) emo('✅',X+CS/2,Y+CS/2,30); }
+  txt(LG('مرحلة ','Level ')+(lvl+1),W/2,30,24); if(st==='show') txt(Math.ceil(showT),W/2,70,30,'#facc15'); if(st==='over') txt(LG('اتفجرت! دوس للإعادة','Boom! Tap to replay'),W/2,H-40,20); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى مرحلة ليك ${bestOf(K,0)}`,`Your best level is ${bestOf(K,0)}`),LG('احفظ يا {n} 💣','Memorize, {n} 💣'));
+
+</script>
+</body>
+</html>
