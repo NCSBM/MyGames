@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة قفزات الحصان: وصّل الحصان للنجمة بأقل قفزات | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="knightmoves.html">
+<link rel="alternate" hreflang="en" href="en/knightmoves.html">
+<meta name="description" content="العب قفزات الحصان أونلاين ببلاش: حرّك حصان الشطرنج بحركته المعروفة لحد النجمة بأقل عدد قفزات ممكن. 8 جولات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>♞ قفزات الحصان</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الحصان بيتحرك على شكل حرف L: خانتين في اتجاه وخانة في الاتجاه التاني.</li>
+      <li>دوس على خانة مضاءة عشان تقفز ليها.</li>
+      <li>وصّل للنجمة ⭐ بأقل قفزات. فوق مكتوب أقل عدد ممكن.</li>
+      <li>8 جولات: 3 نقط لو بأقل عدد، 2 لو زيادة واحدة، 1 غير كده.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>قفزات الحصان: فكّر بالعكس</h2>
+    <p>لعبة بتعلّمك حركة الحصان في الشطرنج.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> فكّر من النجمة راجع للحصان.<br><b>2.</b> الحصان بيغيّر لون الخانة كل قفزة.<br><b>3.</b> الأركان صعبة، فخطّط بدري.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط وتساعد تتعلم الشطرنج.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='knightBest', N=6, CS=54, OX=(W-N*CS)/2, OY=90; let kn, star, par, mv, rd, score, st='ready';
+const JM=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+function bfs(a,b){ const d={}; d[a+'']=0; const q=[a]; while(q.length){ const c=q.shift(); if(c[0]===b[0]&&c[1]===b[1]) return d[c+'']; for(const m of JM){ const n=[c[0]+m[0],c[1]+m[1]]; if(n[0]<0||n[1]<0||n[0]>=N||n[1]>=N||d[n+'']!==undefined) continue; d[n+'']=d[c+'']+1; q.push(n); } } return 99; }
+function round(){ do{ kn=[Math.floor(Math.random()*N),Math.floor(Math.random()*N)]; star=[Math.floor(Math.random()*N),Math.floor(Math.random()*N)]; par=bfs(kn,star); }while(par<2||par>(rd<3?3:rd<6?4:5)); mv=0; st='play'; msg(LG('جولة ','Round ')+(rd+1)+' / 8'); }
+function reset(){ rd=0; score=0; round(); hideShare(); showBest(K); }
+function valid(c,r){ return JM.some(m=>kn[0]+m[0]===c&&kn[1]+m[1]===r); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st!=='play') return; const p=pt(e); const c=Math.floor((p.x-OX)/CS), r=Math.floor((p.y-OY)/CS); if(c<0||r<0||c>=N||r>=N||!valid(c,r)) return; kn=[c,r]; mv++; sfx('click');
+  if(c===star[0]&&r===star[1]){ const pts=mv<=par?3:mv===par+1?2:1; score+=pts; sfx(pts===3?'win':'ok'); st='wait'; setTimeout(()=>{ rd++; if(rd>=8){ st='over'; finish(K,score,'نقطة','points',`جبت ${score} من 24 في قفزات الحصان!`,`I scored ${score}/24 in Knight Jumps!`); } else round(); },700); } });
+function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H);
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){ x.fillStyle=(r+c)%2?'#475569':'#94a3b8'; x.fillRect(OX+c*CS,OY+r*CS,CS,CS); if(st==='play'&&valid(c,r)){ x.fillStyle='#facc1566'; x.fillRect(OX+c*CS,OY+r*CS,CS,CS); } }
+  emo('⭐',OX+star[0]*CS+CS/2,OY+star[1]*CS+CS/2,34); x.fillStyle='#fff'; emo('♞',OX+kn[0]*CS+CS/2,OY+kn[1]*CS+CS/2,44);
+  txt(LG('أقل عدد: ','Minimum: ')+par,W/2,40,22); txt(LG('قفزاتك: ','Your moves: ')+mv,W/2,68,16,'#94a3b8'); txt(LG('النقط ','Points ')+score,W/2,OY+N*CS+40,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Done! Tap to replay'),W/2,OY+N*CS+90,20); }
+reset(); runLoop(()=>{},render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اقفز يا {n} ♞','Jump, {n} ♞'));
+
+</script>
+</body>
+</html>

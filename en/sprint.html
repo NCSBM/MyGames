@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprint Race: Run 100m as Fast as You Can | Games World</title>
+<link rel="alternate" hreflang="ar" href="../sprint.html">
+<link rel="alternate" hreflang="en" href="sprint.html">
+<meta name="description" content="Play Sprint Race online for free: tap left and right alternately as fast as possible to run 100 metres before the computer and set your best time.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏃 Sprint Race</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ctl"><button id="bL">👟 Left</button><button id="bR">👟 Right</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap the left button, then the right one, alternately (or the Z and X keys).</li>
+      <li>Repeating the same side twice does not count as a step.</li>
+      <li>Run 100 metres before the red runner (the computer).</li>
+      <li>Aim for the fastest time you can.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Sprint Race: rhythm beats strength</h2>
+    <p>A speed game that trains alternating finger taps.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Use two fingers from different hands.<br><b>2.</b> Steady rhythm beats mashing.<br><b>3.</b> Watch the runner, not the buttons.</p>
+    <h3>Why play</h3>
+    <p>It improves finger speed and coordination.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='sprintBest', GOAL=100, STEP=1.6; let me, cpu, t, st='ready', side='', cpuSp, res='';
+function reset(){ me=0; cpu=0; t=0; side=''; cpuSp=7.2+Math.random()*1.2; st='ready'; res=''; hideShare(); msg(LG('دوس شمال ويمين بالتبادل عشان تبدأ','Alternate left and right to start')); showBest(K); }
+function tap(s){ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } if(st!=='play'||s===side) return; side=s; me+=STEP; }
+function end(){ st='over'; const won=me>=GOAL&&me>=cpu; const sec=Math.round(t*100)/100; res=won?LG('كسبت! ','You won! ')+sec+'s':LG('خسرت قدام الكمبيوتر','The computer won'); if(won) finish(K,sec,'ثانية','seconds',`جريت 100 متر في ${sec} ثانية!`,`I ran 100m in ${sec} seconds!`,true); else { msg(res); say(LG('جرّب تاني!','Try again!')); } }
+$('bL').addEventListener('pointerdown',e=>{ e.preventDefault(); tap('L'); }); $('bR').addEventListener('pointerdown',e=>{ e.preventDefault(); tap('R'); });
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); tap(pt(e).x<W/2?'L':'R'); });
+addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if(e.repeat) return; if(k==='z'||k==='arrowleft') tap('L'); if(k==='x'||k==='arrowright') tap('R'); });
+function step(dt){ if(st!=='play') return; t+=dt; me=Math.max(0,me-dt*3); cpu+=cpuSp*(1+Math.sin(t*3)*.05)*dt; if(me>=GOAL||cpu>=GOAL) end(); }
+function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H); x.fillStyle='#14532d'; x.fillRect(20,150,W-40,90); x.fillRect(20,280,W-40,90);
+  x.fillStyle='#fff'; x.fillRect(W-40,150,4,90); x.fillRect(W-40,280,4,90); const px=v=>20+Math.min(1,v/GOAL)*(W-80);
+  emo('🏃',px(cpu),260,34); emo('🏃‍♂️',px(me),390,34);
+  txt(LG('الكمبيوتر','CPU'),60,135,14,'#fca5a5'); txt(LG('إنت','You'),60,265,14,'#86efac'); txt(t.toFixed(2)+'s',W/2,60,34); txt(Math.round(Math.min(GOAL,me))+' m',W/2,470,20,'#94a3b8'); if(res) txt(res,W/2,110,24); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أسرع زمن ليك ${bestOf(K,0)||'-'}`,`Your best time is ${bestOf(K,0)||'-'}`),LG('اجري يا {n} 🏃','Run, {n} 🏃'));
+
+</script>
+</body>
+</html>

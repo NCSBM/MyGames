@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Next Number: Complete the Sequence | Games World</title>
+<link rel="alternate" hreflang="ar" href="../sequence.html">
+<link rel="alternate" hreflang="en" href="sequence.html">
+<meta name="description" content="Play Next Number online for free: find the rule and complete the number sequence in 60 seconds. Adding, multiplying, squares and Fibonacci-style patterns.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔢 Next Number</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="sp-t" id="sqq"></div>
+  <div class="sp-g" id="sqo"></div>
+  <button class="btn" id="go" onclick="startQ()">Start</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You see 5 numbers in a row and one missing (?).</li>
+      <li>Spot the rule and pick the right number from 4 choices.</li>
+      <li>Each correct answer scores a point and a wrong one costs 3 seconds.</li>
+      <li>You have 60 seconds and the sequences get harder.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Next Number: look at the differences</h2>
+    <p>A classic logic drill used in IQ tests.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Work out the difference between neighbours.<br><b>2.</b> If the difference grows, try squares.<br><b>3.</b> If it doubles, it is multiplication.</p>
+    <h3>Why play</h3>
+    <p>It strengthens logical thinking.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='sequenceBest'; let ans, score, left, run=false, tI=null, lvl=0;
+function gen(){ const t=Math.floor(Math.random()*(lvl<3?2:lvl<8?4:6)); let s=[]; const r=n=>1+Math.floor(Math.random()*n);
+  if(t===0){ const a=r(20), d=r(9); for(let i=0;i<6;i++) s.push(a+d*i); }
+  else if(t===1){ const a=r(9)+20, d=r(7); for(let i=0;i<6;i++) s.push(a-d*i); }
+  else if(t===2){ const a=r(4), q=2+(Math.random()<.4?1:0); for(let i=0;i<6;i++) s.push(a*Math.pow(q,i)); }
+  else if(t===3){ const o=r(5)-1; for(let i=1;i<=6;i++) s.push((i+o)*(i+o)); }
+  else if(t===4){ const a=r(9), b=r(9), d1=r(6), d2=r(6); let v=a; for(let i=0;i<6;i++){ s.push(v); v+=i%2?d2:d1; } }
+  else { let a=r(5), b=r(5)+1; s=[a,b]; for(let i=2;i<6;i++) s.push(s[i-1]+s[i-2]); }
+  const c=s[5]; const opts=new Set([c]); while(opts.size<4){ const d=(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*Math.max(3,Math.abs(c)*.3))); const v=c+d; if(v>0) opts.add(v); } return {q:s.slice(0,5),a:c,o:shuffle([...opts])}; }
+function head(){ msg(LG('الوقت ','Time ')+left+' · '+LG('النتيجة ','Score ')+score); }
+function nextQ(){ const g=gen(); ans=g.a; $('sqq').textContent=g.q.join(' , ')+' , ؟'.replace('؟',EN?'?':'؟'); $('sqo').innerHTML=g.o.map(v=>`<button data-v="${v}">${v}</button>`).join(''); }
+function startQ(){ score=0; left=60; lvl=0; run=true; hideShare(); $('go').style.display='none'; nextQ(); head(); clearInterval(tI); tI=setInterval(()=>{ left--; if(left<=0){ clearInterval(tI); run=false; msg(LG('الوقت خلص!','Time is up!')); $('sqo').innerHTML=''; finish(K,score,'إجابة','answers',`جاوبت ${score} صح في الرقم الجاي!`,`I got ${score} right in Next Number!`); $('go').style.display=''; $('go').textContent=LG('العب تاني','Play again'); } else head(); },1000); }
+$('sqo').addEventListener('click',e=>{ const b=e.target.closest('button[data-v]'); if(!b||!run) return; if(+b.dataset.v===ans){ score++; lvl++; sfx('ok'); nextQ(); head(); } else { left=Math.max(1,left-3); sfx('bad'); b.classList.add('bad'); head(); b.disabled=true; } });
+showBest(K); msg(LG('دوس ابدأ','Press Start')); $('sqq').textContent='🔢';
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('فكّر يا {n} 🔢','Think, {n} 🔢'));
+
+</script>
+</body>
+</html>
