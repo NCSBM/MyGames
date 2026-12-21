@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة القنبلة المتنقلة: لعبة جماعية على جهاز واحد | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="bombpass.html">
+<link rel="alternate" hreflang="en" href="en/bombpass.html">
+<meta name="description" content="العب القنبلة المتنقلة أونلاين ببلاش مع أصحابك على جهاز واحد: جاوب على السؤال بسرعة ومرّر الجهاز قبل ما القنبلة تنفجر في إيدك.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💣 القنبلة المتنقلة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <button class="bp" id="bp"><span class="b" id="bpi">💣</span><span class="q" id="bpq"></span></button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اتجمعوا حوالين جهاز واحد (من 2 لـ 8 لاعبين).</li>
+      <li>دوس على القنبلة عشان تبدأ، هيظهر سؤال زي "اسم 3 حيوانات".</li>
+      <li>جاوب بصوت عالي، ودوس على القنبلة وسلّم الجهاز للي جنبك.</li>
+      <li>القنبلة بتنفجر في وقت عشوائي، اللي الجهاز في إيده وقتها بيخسر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>القنبلة المتنقلة: لعبة جماعية خفيفة</h2>
+    <p>لعبة حفلات بتشجّع السرعة والتفكير تحت الضغط.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> جاوب أول حاجة تيجي في دماغك.<br><b>2.</b> متفكرش كتير، القنبلة متستناش.<br><b>3.</b> اتفقوا على عقاب خفيف للخسران.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتخلّي الجمعة أحلى وبتحسّن سرعة البديهة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='bombpassPlayed', PR=EN?["Name 3 animals", "Name 3 fruits", "Name 3 countries", "Name 3 jobs", "Name 3 colours", "Name 3 things in a kitchen", "Name 3 things in a classroom", "Name 3 sports", "Name 3 drinks", "Name 3 things starting with M", "Name 3 things starting with S", "Name 3 things that fly", "Name 3 things in the sea", "Name 3 red things", "Name 3 vegetables", "Name 3 things in a school bag", "Name 3 kinds of transport", "Name 3 things in a garden", "Name 3 cold foods", "Name 3 musical instruments"]:["اسم 3 حيوانات", "اسم 3 فواكه", "اسم 3 بلاد عربية", "اسم 3 مهن", "اسم 3 ألوان", "اسم 3 أكلات مصرية", "اسم 3 أشياء في المطبخ", "اسم 3 أشياء في الفصل", "اسم 3 رياضات", "اسم 3 مشروبات", "اسم 3 أشياء بتبدأ بحرف الميم", "اسم 3 أشياء بتبدأ بحرف السين", "اسم 3 حاجات بتطير", "اسم 3 حاجات في البحر", "اسم 3 حاجات حمرا", "اسم 3 خضروات", "اسم 3 حاجات في الشنطة", "اسم 3 أنواع مواصلات", "اسم 3 أشياء في الحديقة", "اسم 3 حاجات بتتاكل ساقعة"]; let st='idle', fuse, el, nextTick, pi=-1;
+function upd(){ const n=store.get(K,0); $('stats').innerHTML=LG('جولات','Rounds')+` <b>${n}</b>`; }
+function prompt(){ let i; do{ i=Math.floor(Math.random()*PR.length); }while(i===pi); pi=i; $('bpq').textContent=PR[i]; }
+function startB(){ st='run'; fuse=8+Math.random()*17; el=0; nextTick=0; $('bp').classList.remove('boom'); $('bpi').textContent='💣'; prompt(); hideShare(); msg(LG('جاوب ومرّر الجهاز!','Answer and pass it on!')); }
+function boom(){ st='done'; $('bp').classList.add('boom'); $('bpi').textContent='💥'; $('bpq').textContent=LG('🎉 اللي ماسك الجهاز خسر! دوس لجولة جديدة','🎉 Whoever holds it loses! Tap for a new round'); store.set(K,store.get(K,0)+1); upd(); sfx('bad'); gameOver('lose',LG('لعبنا القنبلة المتنقلة!','We played Bomb Pass!')); }
+$('bp').addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='idle'||st==='done') startB(); else if(st==='run'){ sfx('click'); prompt(); } });
+setInterval(()=>{ if(st!=='run') return; if(window.GWP&&GWP.paused) return; el+=.1; if(el>=fuse){ boom(); return; } const left=fuse-el; if(el>=nextTick){ sfx('tick'); nextTick=el+Math.max(.25,left/10); } },100);
+$('bpq').textContent=LG('دوس على القنبلة عشان تبدأ','Tap the bomb to start'); upd(); msg('');
+welcome(bestOf(K,0),LG(`لعبتوا ${bestOf(K,0)} جولات`,`You played ${bestOf(K,0)} rounds`),LG('اتجمعوا يا {n} 💣','Gather round, {n} 💣'));
+
+</script>
+</body>
+</html>
