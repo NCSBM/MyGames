@@ -20,6 +20,7 @@
 <main>
   <h1>⚽ ضربات جزاء</h1>
   <div class="stats" id="stats"></div>
+  <div class="vbtns" id="pnLv"></div>
   <div class="escore pdots" id="score"></div>
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
@@ -56,6 +57,10 @@
 const ZX=[23,50,77], ZY=[24,42];   /* أماكن الحتت الست في الجول (٪ من الملعب) */
 let me, cpu, phase, over=true, busy=false, pw=0, pdir=1, raf=null, aim=-1, gkPick=-1, kHist=[], dTimer=null;
 let S=store.get('penStats',{w:0,l:0,goals:0});
+const PLV={e:['سهل',.1,.25],m:['وسط',.35,.1],h:['صعب 🧤',.6,.04]};
+let plv=store.get('penLvl','m'); if(!PLV[plv]) plv='m';
+function renderPLv(){ $('pnLv').innerHTML=Object.entries(PLV).map(([k,x])=>`<button class="opt${k===plv?' sel':''}" onclick="setPLv('${k}')">${x[0]}</button>`).join(''); }
+window.setPLv=k=>{ if(!PLV[k]||busy) return; plv=k; store.set('penLvl',k); renderPLv(); newGame(); };
 const msg=t=>$('msg').textContent=t;
 function showStats(){ $('stats').innerHTML=`ماتشات كسبتها <b>${S.w}</b> | خسرتها <b>${S.l}</b> | أهداف <b>${S.goals}</b>`; }
 const dots=a=>a.map(x=>x?'✅':'❌').join('')+'⚪'.repeat(Math.max(0,5-a.length));
@@ -70,7 +75,7 @@ function runBar(){ cancelAnimationFrame(raf); const step=()=>{ pw+=pdir*1.6; if(
 window.zone=z=>{ if(over||busy) return;
   if(phase==='shoot'){ busy=true; cancelAnimationFrame(raf); const p=pw; aim=z;
     /* الحارس بيحاول يتوقع: بيميل للحتة اللي شوطت فيها كتير */
-    let k=Math.floor(Math.random()*6); if(kHist.length&&Math.random()<.35) k=kHist[Math.floor(Math.random()*kHist.length)];
+    let k=Math.floor(Math.random()*6); if(kHist.length&&Math.random()<PLV[plv][1]) k=kHist[Math.floor(Math.random()*kHist.length)];
     kHist.push(z); const over_=p>88, strong=p>70&&!over_;
     const saved=!over_&&(k===z&&(!strong||Math.random()<.5) || (k%3===z%3&&!strong&&Math.random()<.3));
     pos($('gk'),k,4); const b=$('ball'); if(over_){ b.style.left=ZX[z%3]+'%'; b.style.top='2%'; } else pos(b,z); b.style.fontSize='min(5vw,22px)'; sfx('click');
@@ -82,7 +87,7 @@ window.zone=z=>{ if(over||busy) return;
 function keepTurn(){ phase='keep'; busy=false; gkPick=-1; reset(); zones(); $('gk').textContent='🧤'; $('pbar').style.visibility='hidden';
   msg('🧤 انت الحارس! دوس بسرعة على الحتة اللي هترمي نفسك فيها'); clearTimeout(dTimer); dTimer=setTimeout(cpuShoot,1500); }
 function cpuShoot(){ if(over) return; busy=true; const w=[1.3,.7,1.3,1.6,.6,1.6]; let r=Math.random()*w.reduce((a,b)=>a+b), z=0; while(r>w[z]){ r-=w[z]; z++; }
-  const miss=Math.random()<.1; if(gkPick>=0) pos($('gk'),gkPick,4);
+  const miss=Math.random()<PLV[plv][2]; if(gkPick>=0) pos($('gk'),gkPick,4);
   const b=$('ball'); if(miss){ b.style.left=(z%3===0?4:z%3===2?96:50)+'%'; b.style.top='8%'; } else pos(b,z); b.style.fontSize='min(5vw,22px)'; sfx('click');
   setTimeout(()=>{ const saved=!miss&&gkPick>=0&&(gkPick===z||(gkPick%3===z%3&&Math.random()<.35)), goal=!miss&&!saved; cpu.push(goal);
     msg(miss?'😅 الكمبيوتر شاط بره!':saved?'🧤 صدّيتها يا وحش!':'😱 الكمبيوتر جاب جول'); sfx(goal?'bad':'win');
@@ -97,7 +102,7 @@ function end(win){ over=true; busy=true; cancelAnimationFrame(raf); clearTimeout
   if(win){ S.w++; msg(`🏆 كسبت ${a}-${b}!`); say(pick(MSG.win)); gameOver('win',`كسبت الكمبيوتر في ضربات الجزاء ${a}-${b} ⚽ تقدر تعملها؟`); }
   else { S.l++; msg(`😅 الكمبيوتر كسب ${b}-${a}`); say(pick(MSG.lose)); gameOver('lose',`الكمبيوتر غلبني في ضربات الجزاء ${b}-${a} ⚽ تقدر تكسبه انت؟`); }
   store.set('penStats',S); showStats(); }
-zones(); showStats(); newGame();
+renderPLv(); zones(); showStats(); newGame();
 welcome(S.w,`كسبت ${S.w} ماتش`,'جاهز للضربات يا {n}؟ ركّز ⚽');
 
 </script>
