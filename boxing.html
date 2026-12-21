@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة ملك الحلبة: ملاكمة كرتون | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="boxing.html">
+<link rel="alternate" hreflang="en" href="en/boxing.html">
+<meta name="description" content="العب ملك الحلبة أونلاين ببلاش: ملاكمة كرتون خفيفة، اتفادى الضربة وبعدين رد. كل خصم أسرع من اللي قبله.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🥊 ملك الحلبة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>لما قفاز الخصم يلمع من ناحية، ميل للناحية التانية بـ◀ أو ▶.</li>
+      <li>بعد ما تتفادى الخصم بيدوخ ⭐، اضربه بسرعة بـ🥊.</li>
+      <li>الضرب وهو مستعد بيأثر شوية صغيرين.</li>
+      <li>كل خصم تكسبه بيرجعلك جزء من طاقتك.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ملك الحلبة: الصبر بيكسب</h2>
+    <p>لعبة توقيت ورد فعل بشكل كرتوني.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> متضربش وهو بيجهّز، استنى تتفادى الأول.<br><b>2.</b> بص على القفازات مش على الوش.<br><b>3.</b> 4 ضربات بالكتير في كل فرصة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي رد الفعل والتوقيت.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+/* أزرار لمس مرسومة على الكانفاس مع دعم أكتر من صباع والكيبورد */
+const held=new Map(), keys=new Set(); let PADS=[]; const on=k=>keys.has(k)||[...held.values()].includes(k);
+const padAt=p=>{ let b=null, bd=1e9; for(const q of PADS){ const d=Math.hypot(p.x-q[1],p.y-q[2]); if(d<q[3]+16&&d<bd){ bd=d; b=q; } } return b&&b[0]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e), k=padAt(p); try{ cv.setPointerCapture(e.pointerId); }catch(_){} held.set(e.pointerId,k); press(k,p); });
+cv.addEventListener('pointermove',e=>{ if(!held.has(e.pointerId)) return; const k=padAt(pt(e)); if(k!==held.get(e.pointerId)){ held.set(e.pointerId,k); if(k) press(k); } });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId)); addEventListener('blur',()=>{ keys.clear(); held.clear(); });
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'F',a:'L',d:'R',w:'U',s:'D'}; addEventListener('keydown',e=>{ const k=KM[e.key]; if(!k||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if(!keys.has(k)){ keys.add(k); press(k); } }); addEventListener('keyup',e=>keys.delete(KM[e.key]));
+function drawPads(){ x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); for(const q of PADS){ x.fillStyle=on(q[0])?'#f59e0b':'#1e293b'; x.beginPath(); x.arc(q[1],q[2],q[3],0,7); x.fill(); x.strokeStyle='#f59e0b'; x.lineWidth=2; x.stroke(); txt(q[4],q[1],q[2]+1,q[3]*.8); } }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='boxingBest', FC=['😠','😤','👺','🤖','👹','🐻','🦍','👑'], CO=['#dc2626','#7c3aed','#0d9488','#64748b','#b91c1c','#92400e','#1f2937','#ca8a04']; PADS=[['L',55,470,38,'◀'],['R',150,470,38,'▶'],['F',300,470,44,'🥊']]; let hp, me, op, lvl, wins, st='ready', nt, sh;
+function rival(){ op={hp:100,max:100,s:'idle',t:1.1,side:1,hurt:0}; op.max=op.hp=60+lvl*16; }
+function reset(){ wins=0; lvl=0; hp=100; me={d:0,t:0,cd:0,p:0,side:1,hurt:0}; nt=0; sh=0; rival(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+function press(k){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); return; } if(st!=='play') return; if((k==='L'||k==='R')&&me.cd<=0&&me.t<=0){ me.d=k==='L'?-1:1; me.t=op.s==='wind'?Math.max(.42,op.t+.14):.42; } if(k==='F'&&me.p<=0&&me.t<=0){ me.p=.2; me.side=-me.side; const open=op.s==='dizzy'; op.hp-=open?9:1.2; op.hurt=.12; sfx(open?'ok':'click'); if(op.hp<=0) ko(); } }
+function ko(){ wins++; lvl++; hp=Math.min(100,hp+45); st='next'; nt=1.5; sfx('win'); msg(LG('كسبت الجولة! 🎉','Round won! 🎉')); }
+function step(dt){ if(nt>0) nt-=dt; if(st==='next'){ if(nt<=0){ rival(); st='play'; msg(LG('الخصم رقم ','Rival ')+(lvl+1)); } return; } if(st!=='play') return; me.hurt-=dt; op.hurt-=dt; me.p-=dt; me.cd-=dt; sh=Math.max(0,sh-dt); if(me.t>0){ me.t-=dt; if(me.t<=0){ me.d=0; me.cd=.12; } } op.t-=dt; if(op.t>0) return;
+  if(op.s==='idle'){ op.s='wind'; op.side=Math.random()<.5?-1:1; op.t=Math.max(.3,.72-lvl*.05); } else if(op.s==='wind'){ op.s='hit'; op.t=.16; if(me.d===-op.side){ op.ok=true; } else { op.ok=false; hp-=13+lvl*1.5; me.hurt=.25; sh=.2; sfx('bad'); if(hp<=0){ hp=0; st='over'; nt=.6; finish(K,wins,'خصم','rivals',`كسبت ${wins} خصم في ملك الحلبة!`,`I beat ${wins} rivals in Ring King!`); } } }
+  else if(op.s==='hit'){ if(op.ok){ op.s='dizzy'; op.t=Math.max(.7,1.25-lvl*.05); } else { op.s='idle'; op.t=.5+Math.random()*.6; } } else { op.s='idle'; op.t=Math.max(.25,.4+Math.random()*(.9-lvl*.06)); } }
+function bar(X,v,m,c,al){ x.fillStyle='#450a0a'; x.fillRect(X,12,130,14); x.fillStyle=c; const w=130*Math.max(0,v/m); x.fillRect(al?X+130-w:X,12,w,14); x.strokeStyle='#fff'; x.lineWidth=2; x.strokeRect(X,12,130,14); }
+function glove(X,Y,r,c){ x.fillStyle=c; x.beginPath(); x.arc(X,Y,r,0,7); x.fill(); x.strokeStyle='#0f172a'; x.lineWidth=2; x.stroke(); x.fillStyle='#fff'; x.fillRect(X-r*.6,Y+r*.75,r*1.2,r*.35); }
+function render(){ x.save(); if(sh>0) x.translate((Math.random()-.5)*8,(Math.random()-.5)*8); x.fillStyle='#312e81'; x.fillRect(-10,0,W+20,402); x.fillStyle='#1e1b4b'; for(let i=0;i<9;i++){ x.beginPath(); x.arc(i*46,80+i%2*10,22,0,7); x.fill(); } x.fillStyle='#e2e8f0'; x.fillRect(-10,260,W+20,142); for(const [i,c] of [[0,'#ef4444'],[1,'#f8fafc'],[2,'#3b82f6']]){ x.fillStyle=c; x.fillRect(-10,130+i*34,W+20,6); }
+  const c=CO[lvl%8], wob=op.s==='dizzy'?Math.sin(performance.now()/90)*10:0, X=180+wob, Y=(op.hurt>0?166:172)+(st==='next'?90:0), w=op.s==='wind', h=op.s==='hit'; x.fillStyle=c; x.beginPath(); x.roundRect(X-46,Y+38,92,110,24); x.fill(); emo(FC[lvl%8],X,Y,op.hurt>0?82:76); for(const s of [-1,1]){ const a=s===op.side&&(w||h); const gx=X+s*(a?(h?30:92):58), gy=Y+(a?(h?150:30):62); if(a&&w){ x.fillStyle='#fde047'; x.beginPath(); x.arc(gx,gy,32,0,7); x.fill(); } glove(gx,gy,a&&h?34:22,'#ef4444'); } if(op.s==='dizzy') for(let i=0;i<3;i++){ const a=performance.now()/200+i*2.1; emo('⭐',X+Math.cos(a)*44,Y-46+Math.sin(a)*10,18); }
+  const mx=180+me.d*74, pn=me.p>.05; for(const s of [-1,1]){ const p=pn&&s===me.side; glove(mx+s*(p?16:46),p?250:348,p?24:27,me.hurt>0?'#fca5a5':'#2563eb'); } x.restore(); bar(12,hp,100,'#22c55e'); bar(218,op.hp,op.max,'#ef4444',true); txt(LG('إنت','You'),30,40,13,'#fff'); txt('#'+(lvl+1),330,40,13,'#fff'); txt(wins+' 🏆',W/2,20,16); drawPads(); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('ارفع القفاز يا {n} 🥊','Gloves up, {n} 🥊'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jungle Swing: Swing from Branch to Branch | Games World</title>
+<link rel="alternate" hreflang="ar" href="../swing.html">
+<link rel="alternate" hreflang="en" href="swing.html">
+<meta name="description" content="Play Jungle Swing online for free: grab the vine, swing and let go at the right time to reach the next one. Go as far as you can.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐒 Jungle Swing</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Hold to grab the nearest branch ahead.</li>
+      <li>Let go while rising forward to fly.</li>
+      <li>Grab the next branch before you fall.</li>
+      <li>Each metre is a point and a banana 🍌 is 10.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Jungle Swing: let go on the way up</h2>
+    <p>A pendulum game with real physics.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> The best release is on the way up at about 45 degrees.<br><b>2.</b> Do not wait for the end of the swing.<br><b>3.</b> Grab early if you are falling fast.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and a feel for motion.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='swingBest'; let me, an, bn, hold=false, rope, st='ready', mx, got, cam, cy;
+function more(){ while(an[an.length-1][0]<cam+900){ const l=an[an.length-1], n=an.length; an.push([l[0]+Math.min(235,150+n*1.4+Math.random()*30),110+Math.random()*Math.min(100,30+n*2)]); if(Math.random()<.6) bn.push([l[0]+80,250+Math.random()*90,0]); } }
+function reset(){ cam=0; an=[[120,130]]; bn=[]; more(); me={x:30,y:210,vx:0,vy:0,a:0}; rope={i:0,L:Math.hypot(90,80)}; mx=0; got=0; hold=false; st='ready'; hideShare(); msg(LG('اضغط باستمرار عشان تتمرجح','Hold to swing')); showBest(K); }
+const score=()=>Math.floor(Math.max(0,mx-30)/20)+got*10;
+function grab(){ let b=-1, bd=1e9; an.forEach((q,i)=>{ const dx=q[0]-me.x, dy=q[1]-me.y, d=Math.hypot(dx,dy); if(dy>-10||d>290||dx<-30) return; const c=Math.abs(dx-70)+d*.25; if(c<bd){ bd=c; b=i; } }); if(b>=0){ rope={i:b,L:Math.max(60,Math.hypot(an[b][0]-me.x,an[b][1]-me.y))}; sfx('click'); } }
+const dn=()=>{ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); hold=true; return; } hold=true; if(!rope) grab(); }, upp=()=>{ if(hold&&st==='play') rope=null; hold=false; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} dn(); }); cv.addEventListener('pointerup',upp); cv.addEventListener('pointercancel',upp); addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat&&e.target.tagName!=='BUTTON'){ e.preventDefault(); dn(); } }); addEventListener('keyup',e=>{ if(e.key===' ') upp(); });
+function step(dt){ if(st!=='play') return; const n=4, h=dt/n; for(let k=0;k<n;k++){ me.vy+=620*h; if(rope){ const v=Math.hypot(me.vx,me.vy); if(v<330&&v>1){ me.vx+=me.vx/v*120*h; me.vy+=me.vy/v*120*h; } } me.x+=me.vx*h; me.y+=me.vy*h; if(rope){ if(rope.L>125) rope.L-=70*h; const q=an[rope.i], dx=me.x-q[0], dy=me.y-q[1], d=Math.hypot(dx,dy)||1; if(d>rope.L){ const nx=dx/d, ny=dy/d; me.x=q[0]+nx*rope.L; me.y=q[1]+ny*rope.L; const r=me.vx*nx+me.vy*ny; if(r>0){ me.vx-=r*nx; me.vy-=r*ny; } } } } if(hold&&!rope) grab();
+  mx=Math.max(mx,me.x); cam+=(Math.max(cam,me.x-120)-cam)*Math.min(1,dt*7); more(); for(const q of bn) if(!q[2]&&Math.hypot(q[0]-me.x,q[1]-me.y)<32){ q[2]=1; got++; sfx('ok'); } if(me.y>H+30||me.y<-600){ st='over'; rope=null; const s=score(); finish(K,s,'نقطة','points',`جبت ${s} نقطة مع قرد الغابة!`,`I scored ${s} in Jungle Swing!`); } }
+function render(){ x.fillStyle='#064e3b'; x.fillRect(0,0,W,H); x.fillStyle='#065f46'; for(let i=0;i<7;i++){ const X=((i*80-cam*.35)%560+560)%560-80; x.fillRect(X,0,26,H); } x.fillStyle='#14532d'; for(let i=0;i<14;i++){ const X=((i*46-cam*.7)%644+644)%644-60; x.beginPath(); x.arc(X,20,44,0,7); x.fill(); } x.fillStyle='#0c4a6e'; x.fillRect(0,512,W,28); x.save(); x.translate(-cam,0); for(const q of an){ if(q[0]<cam-60||q[0]>cam+W+60) continue; x.strokeStyle='#78350f'; x.lineWidth=8; x.beginPath(); x.moveTo(q[0]-26,q[1]-12); x.quadraticCurveTo(q[0],q[1]-2,q[0]+26,q[1]-12); x.stroke(); emo('🌿',q[0],q[1]-6,22); } for(const q of bn) if(!q[2]) emo('🍌',q[0],q[1],24);
+  if(rope){ const q=an[rope.i]; x.strokeStyle='#a3e635'; x.lineWidth=3; x.beginPath(); x.moveTo(q[0],q[1]); x.lineTo(me.x,me.y-10); x.stroke(); } emo('🐒',me.x,Math.max(14,me.y),34); x.restore(); txt(score(),12,24,24,'#fff','left'); txt('🍌'+got,W-12,24,18,'#fde047','right'); if(st==='ready') txt(LG('اضغط باستمرار 👆','Press and hold 👆'),W/2,330,22); else ovl(330); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('امسك الحبل يا {n} 🐒','Grab the vine, {n} 🐒'));
+
+</script>
+</body>
+</html>

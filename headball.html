@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة كورة الراس: ماتش دقيقة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="headball.html">
+<link rel="alternate" hreflang="en" href="en/headball.html">
+<meta name="description" content="العب كورة الراس أونلاين ببلاش ضد الكمبيوتر: ماتش 1 ضد 1 مدته دقيقة، نط بالراس وشوط وجيب أجوال. 3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚽ كورة الراس</h1>
+  <div class="opts" style="justify-content:center" id="hbL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>إنت الأزرق وبتهاجم ناحية اليمين.</li>
+      <li>◀ ▶ للحركة، ⬆ للنط، و👟 للشوط (أو الأسهم والمسافة).</li>
+      <li>الشوطة بتشتغل لما الكورة تبقى قريبة منك.</li>
+      <li>اللي يجيب أجوال أكتر في 60 ثانية يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>كورة الراس: امسك النص</h2>
+    <p>ماتش سريع بفيزيا بسيطة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> خليك بين الكورة وجونك.<br><b>2.</b> شوط والكورة نازلة عشان تطلع عالية.<br><b>3.</b> نط بدري عشان تاخد الكورة من فوق الخصم.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقع ورد الفعل.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+/* أزرار لمس مرسومة على الكانفاس مع دعم أكتر من صباع والكيبورد */
+const held=new Map(), keys=new Set(); let PADS=[]; const on=k=>keys.has(k)||[...held.values()].includes(k);
+const padAt=p=>{ let b=null, bd=1e9; for(const q of PADS){ const d=Math.hypot(p.x-q[1],p.y-q[2]); if(d<q[3]+16&&d<bd){ bd=d; b=q; } } return b&&b[0]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e), k=padAt(p); try{ cv.setPointerCapture(e.pointerId); }catch(_){} held.set(e.pointerId,k); press(k,p); });
+cv.addEventListener('pointermove',e=>{ if(!held.has(e.pointerId)) return; const k=padAt(pt(e)); if(k!==held.get(e.pointerId)){ held.set(e.pointerId,k); if(k) press(k); } });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId)); addEventListener('blur',()=>{ keys.clear(); held.clear(); });
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'F',a:'L',d:'R',w:'U',s:'D'}; addEventListener('keydown',e=>{ const k=KM[e.key]; if(!k||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if(!keys.has(k)){ keys.add(k); press(k); } }); addEventListener('keyup',e=>keys.delete(KM[e.key]));
+function drawPads(){ x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); for(const q of PADS){ x.fillStyle=on(q[0])?'#f59e0b':'#1e293b'; x.beginPath(); x.arc(q[1],q[2],q[3],0,7); x.fill(); x.strokeStyle='#f59e0b'; x.lineWidth=2; x.stroke(); txt(q[4],q[1],q[2]+1,q[3]*.8); } }
+
+const K='headballWins', GY=380, PR=24, BR=11, GH=268, GW=32; let pl, b, sc, tl, st='ready', wt, lvC=store.get('headballLvl','m'), still=0; PADS=[['L',44,470,34,'◀'],['R',128,470,34,'▶'],['U',232,470,36,'⬆'],['F',316,470,36,'👟']];
+function place(){ pl=[{x:100,y:GY,vx:0,vy:0,k:0,cd:0},{x:260,y:GY,vx:0,vy:0,k:0,cd:0}]; b={x:180,y:150,vx:(Math.random()-.5)*60,vy:0}; wt=.7; still=0; }
+function stat(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; }
+function reset(){ sc=[0,0]; tl=60; place(); st='ready'; hideShare(); stat(); msg(LG('دوس عشان تبدأ','Tap to start')); }
+function press(){ if(st==='ready'){ st='play'; msg(''); } else if(st==='over'&&wt<=0) reset(); }
+function kick(i){ const p=pl[i], s=i?-1:1; if(p.cd>0) return; p.cd=.4; p.k=.16; if(Math.hypot(b.x-p.x-s*10,b.y-(p.y-14))<PR+BR+16){ b.vx=s*(330+Math.random()*110); b.vy=-150-Math.random()*200-Math.max(0,b.y-(p.y-40))*2; sfx('click'); } }
+function ai(dt){ const L={e:[105,.8,1],m:[150,2.6,2.2],h:[190,7,5]}[lvC], q=pl[1]; const px=b.x+b.vx*.22; let t=b.x>q.x-6?b.x+34:px>150?px+22:lvC==='h'?250:285; t=Math.min(W-PR-4,t); const d=t-q.x; q.vx=Math.abs(d)<5?0:Math.sign(d)*Math.min(L[0],Math.abs(d)*9); if(q.y>=GY&&Math.abs(b.x-q.x)<60&&b.y<GY-62&&b.y>GY-150&&Math.random()<L[2]*dt*3) q.vy=-400; if(b.x<q.x+8&&Math.hypot(b.x-q.x+10,b.y-q.y+14)<PR+BR+14&&Math.random()<L[1]*dt*4) kick(1); }
+function step(dt){ if(st==='over'){ wt-=dt; return; } if(st!=='play') return; const p0=pl[0]; p0.vx=(on('R')?205:0)-(on('L')?205:0); if(on('U')&&p0.y>=GY) p0.vy=-400; if(on('F')) kick(0); ai(dt); for(const p of pl){ p.cd-=dt; p.k-=dt; p.vy+=1000*dt; p.y=Math.min(GY,p.y+p.vy*dt); if(p.y>=GY&&p.vy>0) p.vy=0; p.x=Math.max(PR,Math.min(W-PR,p.x+p.vx*dt)); } { const dx=pl[1].x-p0.x, d=Math.hypot(dx,pl[1].y-p0.y); if(d<PR*1.8){ const o=(PR*1.8-d)/2, s=dx<0?-1:1; p0.x-=s*o; pl[1].x+=s*o; } }
+  if(wt>0){ wt-=dt; return; } tl-=dt; const n=3, h=dt/n; for(let k=0;k<n;k++){ b.vy+=640*h; b.x+=b.vx*h; b.y+=b.vy*h; b.vx*=1-.25*h; if(b.y>GY-BR){ b.y=GY-BR; b.vy=-Math.abs(b.vy)*.66; b.vx*=.985; } if(b.y<44+BR){ b.y=44+BR; b.vy=Math.abs(b.vy)*.7; } if(b.x<BR){ b.x=BR; b.vx=Math.abs(b.vx)*.8; } if(b.x>W-BR){ b.x=W-BR; b.vx=-Math.abs(b.vx)*.8; }
+    for(const s of [0,1]){ const a=s?W-GW:0, e=a+GW, X=Math.max(a,Math.min(e,b.x)), dx=b.x-X, dy=b.y-GH, d=Math.hypot(dx,dy)||.01; if(d<BR+3){ const nx=dx/d, ny=dy/d, v=b.vx*nx+b.vy*ny; b.x=X+nx*(BR+3); b.y=GH+ny*(BR+3); if(v<0){ b.vx-=1.7*v*nx; b.vy-=1.7*v*ny; } if(Math.abs(ny)>.9&&ny<0) b.vx+=(s?-1:1)*60*h*30; } }
+    for(const p of pl){ const cy=p.y-PR, dx=b.x-p.x, dy=b.y-cy, d=Math.hypot(dx,dy)||.01; if(d<PR+BR){ const nx=dx/d, ny=dy/d, v=(b.vx-p.vx)*nx+(b.vy-p.vy)*ny; b.x=p.x+nx*(PR+BR); b.y=Math.min(GY-BR,cy+ny*(PR+BR)); if(v<0){ b.vx-=1.75*v*nx; b.vy-=1.75*v*ny; } const q=Math.hypot(b.vx,b.vy); if(q>620){ b.vx*=620/q; b.vy*=620/q; } } }
+    if(b.y>GH+BR&&(b.x<GW-6||b.x>W-GW+6)){ const g=b.x<GW?1:0; sc[g]++; sfx(g?'bad':'win'); msg(g?LG('جون للخصم','Rival goal'):LG('جووون! ⚽','Goal! ⚽')); place(); return; } }
+  still=Math.hypot(b.vx,b.vy)<25?still+dt:0; if(still>1.4){ b.vy=-330; b.vx=(180-b.x)*1.2; still=0; }
+  if(tl<=0){ st='over'; wt=.7; const w=sc[0]>sc[1], d=sc[0]===sc[1]; if(w) store.set(K,bestOf(K,0)+1); stat(); msg(w?LG('كسبت الماتش! 🏆','You win the match! 🏆'):d?LG('تعادل','Draw'):LG('الكمبيوتر كسب','The computer wins')); sfx(w?'win':'lose'); gameOver(w?'win':d?'draw':'lose',LG(`${sc[0]} - ${sc[1]} في كورة الراس!`,`${sc[0]} - ${sc[1]} in Header Football!`)); } }
+function render(){ x.fillStyle='#38bdf8'; x.fillRect(0,0,W,402); x.fillStyle='#64748b'; x.fillRect(0,190,W,80); for(let i=0;i<60;i++){ x.fillStyle=['#fca5a5','#fde68a','#bfdbfe','#bbf7d0'][i%4]; x.beginPath(); x.arc((i*37)%360,200+(i*13)%62,5,0,7); x.fill(); } x.fillStyle='#16a34a'; x.fillRect(0,270,W,132); x.fillStyle='#22c55e'; for(let i=0;i<360;i+=60) x.fillRect(i,GY-8,30,30);
+  for(const s of [0,1]){ const a=s?W-GW:0; x.strokeStyle='#ffffff80'; x.lineWidth=1; x.beginPath(); for(let i=0;i<=GW;i+=8){ x.moveTo(a+i,GH); x.lineTo(a+i,GY); } for(let j=GH;j<=GY;j+=10){ x.moveTo(a,j); x.lineTo(a+GW,j); } x.stroke(); x.fillStyle='#fff'; x.fillRect(a,GH-3,GW,6); x.fillRect(s?a-2:a+GW-2,GH-3,4,GY-GH+3); }
+  pl.forEach((p,i)=>{ const s=i?-1:1; x.fillStyle='#111827'; x.save(); x.translate(p.x+s*4,p.y-4); if(p.k>0) x.rotate(-s*.9); x.beginPath(); x.roundRect(s>0?-6:-20,-5,26,10,5); x.fill(); x.restore(); x.fillStyle=i?'#dc2626':'#2563eb'; x.beginPath(); x.arc(p.x,p.y-PR,PR,0,7); x.fill(); x.fillStyle='#fcd9b6'; x.beginPath(); x.arc(p.x+s*3,p.y-PR+2,PR-6,0,7); x.fill(); x.fillStyle='#111'; x.beginPath(); x.arc(p.x+s*10,p.y-PR-2,3,0,7); x.fill(); x.fillRect(p.x+s*8-4,p.y-PR+9,9,2); }); emo('⚽',b.x,b.y+1,24);
+  txt('\u2066'+sc[0]+' - '+sc[1]+'\u2069',W/2,30,28); txt('⏱️'+Math.ceil(Math.max(0,tl)),46,28,16); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,150,22); if(st==='over') txt(LG('دوس للإعادة','Tap to replay'),W/2,150,22); drawPads(); }
+lvUI('hbL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'headballLvl',v=>{ lvC=v; reset(); });
+reset(); runLoop(step,render);
+welcome(0,'',LG('يلا نلعب يا {n} ⚽','Game on, {n} ⚽'));
+
+</script>
+</body>
+</html>

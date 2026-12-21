@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة هروب الملك: الشطرنج القديم | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="tablut.html">
+<link rel="alternate" hreflang="en" href="en/tablut.html">
+<meta name="description" content="العب هروب الملك أونلاين ببلاش ضد الكمبيوتر: هرّب الملك لركن اللوحة، أو حاصره لو إنت المهاجم. لعبة شمالية قديمة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🤴 هروب الملك</h1>
+  <div class="opts" style="justify-content:center" id="tlS"></div>
+  <div class="opts" style="justify-content:center" id="tlL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="tbl-g" id="tlG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل القطع بتمشي زي الطابية: في خط مستقيم أي عدد خانات.</li>
+      <li>الأبيض بيحاول يوصّل الملك 🤴 لأي ركن.</li>
+      <li>الأسود بيبدأ وبيحاول يحاصر الملك.</li>
+      <li>بتاكل قطعة لما تحطها بين قطعتين ليك. الملك بيتمسك بين قطعتين، ولو على العرش في النص لازم 4.</li>
+      <li>الأركان والعرش للملك بس، والركن بيساعد في الأكل.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>هروب الملك: فريقين مش متساويين</h2>
+    <p>من أقدم ألعاب الاستراتيجية في شمال أوروبا.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> لو أبيض افتح طريقين للأركان في نفس الوقت.<br><b>2.</b> لو أسود اقفل الأركان الأول.<br><b>3.</b> متاكلش قطعة لو هتفتح طريق للملك.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التفكير الاستراتيجي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='tablutWins', N=7, CN=[0,6,42,48], TH=24; let B, turn, me_=store.get('tablutSide','w'), lvC=store.get('tablutLvl','m'), sel=null, last=null, st, gid=0, seen;
+/* 1 = مهاجم أسود، 2 = مدافع أبيض، 3 = الملك */
+const start=()=>{ const b=Array(49).fill(0); for(const k of [3,10,21,22,26,27,38,45]) b[k]=1; for(const k of [17,23,25,31]) b[k]=2; b[TH]=3; return b; }, side=v=>v===1?0:v?1:-1, sp=k=>k===TH||CN.includes(k), DV=[[-1,0],[1,0],[0,-1],[0,1]];
+function mvs(b,k){ const o=[], r=Math.floor(k/N), c=k%N; for(const [a,d] of DV){ let y=r+a, z=c+d; while(y>=0&&z>=0&&y<N&&z<N&&!b[y*N+z]){ const q=y*N+z; if(!sp(q)||b[k]===3) o.push(q); else if(q!==TH) break; y+=a; z+=d; } } return o; }
+function go(b,f,t){ b=b.slice(); const v=b[f]; b[f]=0; b[t]=v; const s=side(v), r=Math.floor(t/N), c=t%N; let win=-1; if(v===3&&CN.includes(t)) win=1; for(const [a,d] of DV){ const y=r+a, z=c+d, e=y+a, g=z+d; if(y<0||z<0||y>=N||z>=N) continue; const q=y*N+z, w=b[q]; if(!w||side(w)===s) continue; const h=e>=0&&g>=0&&e<N&&g<N?e*N+g:-1; if(w===3){ if(q===TH){ if(DV.every(([m,n])=>b[(3+m)*N+3+n]===1)) win=0; } else if(h>=0&&(b[h]===1||CN.includes(h)||(h===TH&&!b[h]))) win=0; } else if(h>=0&&((b[h]&&side(b[h])===s)||CN.includes(h)||(h===TH&&!b[h]))) b[q]=0; } return [b,win]; }
+const all=(b,s)=>{ const o=[]; for(let k=0;k<49;k++) if(b[k]&&side(b[k])===s) for(const t of mvs(b,k)) o.push([k,t]); return o; };
+function ev(b){ let a=0, d=0, k=-1; for(let i=0;i<49;i++){ if(b[i]===1) a++; else if(b[i]===2) d++; else if(b[i]===3) k=i; } const D=new Map([[k,0]]), q=[k]; let nr=9, m1=0; while(q.length){ const u=q.shift(), l=D.get(u); if(l>=3) break; const sv=b[u]; b[u]=3; if(u!==k) b[k]=0; for(const t of mvs(b,u)) if(!D.has(t)){ D.set(t,l+1); if(CN.includes(t)){ nr=Math.min(nr,l+1); if(l===0) m1++; } else q.push(t); } b[u]=sv; b[k]=3; } return d*22-a*14+({1:90,2:34,3:12}[nr]||0)+(m1>1?300:0)+mvs(b,k).length*1.5+(Math.random()-.5)*2; }
+function srch(b,s,d,al,be){ if(!d) return s?ev(b):ev(b); const L=all(b,s); if(!L.length) return s?-900:900; let best=s?-1e9:1e9; for(const [f,t] of L){ const [nb,w]=go(b,f,t); const v=w>=0?(w?1000+d:-1000-d):srch(nb,1-s,d-1,al,be); if(s){ if(v>best) best=v; if(v>al) al=v; } else { if(v<best) best=v; if(v<be) be=v; } if(al>=be) break; } return best; }
+function cpu(b,s){ const d={e:1,m:s?2:3,h:3}[lvC], L=shuffle(all(b,s)); let bm=L[0], bv=s?-1e9:1e9, al=-1e9, be=1e9; for(const m of L){ const [nb,w]=go(b,m[0],m[1]); let v=w>=0?(w?2000:-2000):srch(nb,1-s,d-1,al,be); if((seen.get(nb.join(''))||0)>0) v+=s?-40:40; if(lvC==='e') v+=(Math.random()-.5)*50; if(s?v>bv:v<bv){ bv=v; bm=m; } if(s) al=Math.max(al,bv-1); else be=Math.min(be,bv+1); } return bm; }
+const my=()=>me_==='w'?1:0;
+function reset(){ gid++; B=start(); turn=0; sel=null; last=null; st='play'; seen=new Map(); hideShare(); nxt(); draw(); }
+function nxt(){ if(st!=='play') return; if(!all(B,turn).length){ end(1-turn); return; } if(turn===my()){ msg(LG('دورك','Your turn')); return; } msg(LG('الكمبيوتر بيفكر...','Computer is thinking...')); const g=gid; setTimeout(()=>{ if(g===gid&&st==='play'){ const m=cpu(B,turn); mk(m[0],m[1]); } },450); }
+function mk(f,t){ const [b,w]=go(B,f,t); const cap=b.filter(Boolean).length<B.filter(Boolean).length; B=b; last=[f,t]; sel=null; sfx(cap?'ok':'click'); const k=B.join('')+turn; seen.set(B.join(''),(seen.get(B.join(''))||0)+1); if(w>=0){ end(w); return; } if(seen.get(B.join(''))>=4){ st='over'; msg(LG('تعادل بالتكرار','Draw by repetition')); gameOver('draw',LG('تعادلت في هروب الملك!','I drew a game of King\'s Escape!')); draw(); return; } turn=1-turn; draw(); nxt(); }
+function end(w){ st='over'; const ok=w===my(); if(ok) store.set(K,bestOf(K,0)+1); msg((w?LG('الملك هرب! ','The king escaped! '):LG('الملك اتحاصر! ','The king is caught! '))+(ok?LG('كسبت 🏆','You win 🏆'):LG('الكمبيوتر كسب','The computer wins'))); sfx(ok?'win':'lose'); draw(); gameOver(ok?'win':'lose',LG('لعبت هروب الملك ضد الكمبيوتر!','I played King\'s Escape vs the computer!')); }
+function draw(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; const M=sel!==null?mvs(B,sel):[]; $('tlG').innerHTML=B.map((v,k)=>`<button data-k="${k}" aria-label="${k}" class="${sp(k)?'tbl-c':last&&last.includes(k)?'tbl-l':''} ${k===sel?'tbl-s':''} ${M.includes(k)?'tbl-m':''}">${v===3?'🤴':v?`<i class="${v===1?'tbl-a':'tbl-d'}"></i>`:''}</button>`).join(''); }
+$('tlG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(!b||st!=='play'||turn!==my()) return; const k=+b.dataset.k; if(B[k]&&side(B[k])===my()){ sel=sel===k?null:k; sfx('click'); draw(); return; } if(sel!==null&&mvs(B,sel).includes(k)) mk(sel,k); else if(sel!==null){ sel=null; draw(); } });
+lvUI('tlS',[['w','🤴 الأبيض','🤴 White'],['b','⚫ الأسود','⚫ Black']],me_,'tablutSide',v=>{ me_=v; reset(); }); lvUI('tlL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'tablutLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('احمي الملك يا {n} 🤴','Protect the king, {n} 🤴'));
+
+</script>
+</body>
+</html>

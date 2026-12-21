@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة السور المتصل: ارسم سور واحد | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="loop.html">
+<link rel="alternate" hreflang="en" href="en/loop.html">
+<meta name="description" content="العب السور المتصل أونلاين ببلاش: وصّل النقط بسور واحد مقفول، وكل رقم بيقول كام ضلع حواليه. كل لغز ليه حل واحد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>➰ السور المتصل</h1>
+  <div class="opts" style="justify-content:center" id="lpL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="360" style="display:block;width:min(400px,100%);margin:10px auto;border-radius:14px;cursor:pointer;touch-action:manipulation"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس بين نقطتين عشان ترسم ضلع، دوسة تانية ✕، والتالتة تمسح.</li>
+      <li>الرقم بيقول كام ضلع من الـ4 حوالين الخانة مرسوم.</li>
+      <li>السور لازم يبقى حلقة واحدة مقفولة، من غير تفرّع ولا تقاطع.</li>
+      <li>الرقم بيخضر لما يكمل وبيحمر لو زاد.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>السور المتصل: ابدأ بالصفر والتلاتة</h2>
+    <p>لغز منطق مشهور وقواعده بسيطة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> حوالين الصفر حط ✕ على كل الأضلاع.<br><b>2.</b> 3 في الركن: الضلعين اللي في الركن مرسومين.<br><b>3.</b> أي نقطة داخل ليها ضلع لازم يخرج منها ضلع.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التفكير المنطقي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+let N, sol, cl, eH, eV, sH, sV, t0, t1, pen, won, lvC=store.get('loopLvl','5'); const K='loopBest', PDG=26;
+const cs=()=>(W-2*PDG)/N;
+/* الحل = خانات جوه السور، لازم تكون متصلة وكمان اللي بره متصل، ومفيش تلامس بالركن */
+function okShape(g,n){ const grp=(v)=>{ const s=[]; for(let i=0;i<n*n;i++) if(g[i]===v) s.push(i); return s; }, A=grp(1); if(!A.length) return false; const fl=(st,v)=>{ const S=new Set(st), q=[...st]; while(q.length){ const k=q.pop(), r=Math.floor(k/n), c=k%n; for(const [a,b] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]) if(a>=0&&b>=0&&a<n&&b<n&&g[a*n+b]===v&&!S.has(a*n+b)){ S.add(a*n+b); q.push(a*n+b); } } return S.size; }; if(fl([A[0]],1)!==A.length) return false; const O=grp(0); return fl(O.filter(k=>{ const r=Math.floor(k/n), c=k%n; return !r||!c||r===n-1||c===n-1; }),0)===O.length; }
+const corner=(g,n,k)=>{ const r=Math.floor(k/n), c=k%n; if(r&&c){ const a=g[k], b=g[k-n-1], d=g[k-1], e=g[k-n]; if(a===b&&d===e&&a!==d) return true; } return false; };
+const cnt=(g,n,k)=>{ const r=Math.floor(k/n), c=k%n, v=g[k]; return ((r?g[k-n]:0)!==v)+((r<n-1?g[k+n]:0)!==v)+((c?g[k-1]:0)!==v)+((c<n-1?g[k+1]:0)!==v); };
+function count(cu,n){ const g=Array(n*n).fill(-1); let f=0, it=0; const chk=k=>cu[k]<0||cnt(g,n,k)===cu[k]; const part=k=>{ if(cu[k]<0) return true; const r=Math.floor(k/n), c=k%n, v=g[k]; let a=0, u=0; for(const z of [r?g[k-n]:0,r<n-1?g[k+n]:0,c?g[k-1]:0,c<n-1?g[k+1]:0]) z<0?u++:a+=z!==v; return a<=cu[k]&&a+u>=cu[k]; }; (function go(k){ if(f>1||it>250000) return; it++; if(k===n*n){ if(okShape(g,n)) f++; return; } for(const v of [0,1]){ g[k]=v; const c=k%n; if(corner(g,n,k)||(k>=n&&!chk(k-n))||!part(k)||(c&&!part(k-1))||(k>=n*(n-1)&&c&&!chk(k-1))||(k===n*n-1&&!chk(k))) continue; go(k+1); } g[k]=-1; })(0); return it>250000?9:f; }
+function shape(n){ while(true){ const g=Array(n*n).fill(0); g[Math.floor(Math.random()*n*n)]=1; let sz=1; const goal=Math.floor(n*n*(.5+Math.random()*.12)); for(let t=0;t<n*n*30&&sz<goal;t++){ const k=Math.floor(Math.random()*n*n); if(g[k]) continue; const r=Math.floor(k/n), c=k%n; const nb=(r&&g[k-n]?1:0)+(r<n-1&&g[k+n]?1:0)+(c&&g[k-1]?1:0)+(c<n-1&&g[k+1]?1:0); if(!nb||(nb>1&&Math.random()<.6)) continue; g[k]=1; if(!okShape(g,n)||g.some((_,j)=>corner(g,n,j))) g[k]=0; else sz++; } if(sz>=n*n*.4) return g; } }
+function gen(){ N=+lvC; const t=performance.now(); while(true){ sol=shape(N); cl=sol.map((_,k)=>cnt(sol,N,k)); if(count(cl,N)!==1) continue; const o=shuffle([...Array(N*N).keys()]), keep=Math.floor(N*N*(N<6?.55:.6)); let left=N*N; for(const k of o){ if(left<=keep||performance.now()-t>900) break; const v=cl[k]; cl[k]=-1; if(count(cl,N)!==1) cl[k]=v; else left--; } break; } sH=[]; sV=[]; for(let r=0;r<=N;r++) for(let c=0;c<N;c++) sH.push((r?sol[(r-1)*N+c]:0)!==(r<N?sol[r*N+c]:0)?1:0); for(let r=0;r<N;r++) for(let c=0;c<=N;c++) sV.push((c?sol[r*N+c-1]:0)!==(c<N?sol[r*N+c]:0)?1:0); pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('دوس بين نقطتين','Tap between two dots')); }
+function clr(q){ if(won&&!q) return; eH=Array((N+1)*N).fill(0); eV=Array(N*(N+1)).fill(0); won=false; stat(); draw(); }
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0), around=k=>{ const r=Math.floor(k/N), c=k%N; return (eH[r*N+c]===1)+(eH[(r+1)*N+c]===1)+(eV[r*(N+1)+c]===1)+(eV[r*(N+1)+c+1]===1); };
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+N,0)||'-'}</b>`; }
+function check(){ if(sH.some((v,i)=>v!==(eH[i]===1?1:0))||sV.some((v,i)=>v!==(eV[i]===1?1:0))) return; won=true; t1=Date.now(); const v=secs(), k=K+'_'+N, b=bestOf(k,0); if(!b||v<b) store.set(k,v); if(!bestOf(K,0)||v<bestOf(K,0)) store.set(K,v); stat(); sfx('win'); msg(LG(`السور كمل في ${v} ثانية 🏆`,`Loop closed in ${v} seconds 🏆`)); gameOver('win',LG(`حليت السور المتصل في ${v} ثانية!`,`I solved Fence Loop in ${v} seconds!`)); }
+function edge(X,Y){ const u=(X-PDG)/cs(), v=(Y-PDG)/cs(), rh=Math.round(v), ch=Math.floor(u), rv=Math.floor(v), cv_=Math.round(u); const dh=rh>=0&&rh<=N&&ch>=0&&ch<N?Math.abs(v-rh):9, dv=cv_>=0&&cv_<=N&&rv>=0&&rv<N?Math.abs(u-cv_):9; if(Math.min(dh,dv)>.42) return null; return dh<dv?[eH,rh*N+ch]:[eV,rv*(N+1)+cv_]; }
+cv.addEventListener('click',e=>{ if(won) return; const p=pt(e), q=edge(p.x,p.y); if(!q) return; if(!t0) t0=Date.now(); q[0][q[1]]=(q[0][q[1]]+1)%3; sfx('click'); check(); draw(); });
+function hint(){ if(won) return; const o=[]; sH.forEach((v,i)=>{ if((eH[i]===1)!==(v===1)) o.push([eH,i,v]); }); sV.forEach((v,i)=>{ if((eV[i]===1)!==(v===1)) o.push([eV,i,v]); }); if(!o.length) return; if(!t0) t0=Date.now(); pen+=10; const q=o[Math.floor(Math.random()*o.length)]; q[0][q[1]]=q[2]?1:2; check(); draw(); }
+function draw(){ const S=cs(); x.fillStyle='#f8fafc'; x.fillRect(0,0,W,H); if(won){ x.fillStyle='#bbf7d0'; sol.forEach((v,k)=>{ if(v) x.fillRect(PDG+k%N*S,PDG+Math.floor(k/N)*S,S+.5,S+.5); }); } cl.forEach((v,k)=>{ if(v<0) return; const a=around(k); x.fillStyle=a===v?'#16a34a':a>v?'#dc2626':'#0f172a'; x.font=`bold ${S*.46}px sans-serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(v,PDG+(k%N+.5)*S,PDG+(Math.floor(k/N)+.5)*S+1); });
+  const ln=(a,b,c,d,v)=>{ if(v===1){ x.strokeStyle='#2563eb'; x.lineWidth=5; x.lineCap='round'; x.beginPath(); x.moveTo(a,b); x.lineTo(c,d); x.stroke(); } else { x.strokeStyle='#e2e8f0'; x.lineWidth=1.5; x.beginPath(); x.moveTo(a,b); x.lineTo(c,d); x.stroke(); if(v===2){ x.fillStyle='#94a3b8'; x.font='bold 14px sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('✕',(a+c)/2,(b+d)/2); } } };
+  eH.forEach((v,i)=>{ const r=Math.floor(i/N), c=i%N; ln(PDG+c*S,PDG+r*S,PDG+(c+1)*S,PDG+r*S,v); }); eV.forEach((v,i)=>{ const r=Math.floor(i/(N+1)), c=i%(N+1); ln(PDG+c*S,PDG+r*S,PDG+c*S,PDG+(r+1)*S,v); }); x.fillStyle='#0f172a'; for(let r=0;r<=N;r++) for(let c=0;c<=N;c++){ x.beginPath(); x.arc(PDG+c*S,PDG+r*S,4,0,7); x.fill(); } }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+lvUI('lpL',[['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7']],lvC,'loopLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('اقفل السور يا {n} ➰','Close the loop, {n} ➰'));
+
+</script>
+</body>
+</html>

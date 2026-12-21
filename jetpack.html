@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة زيكو النفّاث: اجمع النجوم وابعد عن الكهربا | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="jetpack.html">
+<link rel="alternate" hreflang="en" href="en/jetpack.html">
+<meta name="description" content="العب زيكو النفّاث أونلاين ببلاش: اضغط عشان تطير وسيب عشان تنزل، اجمع النجوم وابعد عن أسلاك الكهربا والصواريخ.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚀 زيكو النفّاث</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اضغط باستمرار عشان تطلع، وسيب عشان تنزل.</li>
+      <li>اجمع النجوم، كل نجمة بـ5 نقط.</li>
+      <li>ابعد عن أسلاك الكهربا الصفرا.</li>
+      <li>علامة ❗ معناها صاروخ جاي من الناحية دي.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>زيكو النفّاث: لمسات صغيرة</h2>
+    <p>لعبة طيران بزرار واحد.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> دوسات قصيرة بتثبّتك في مكانك.<br><b>2.</b> لما تشوف ❗ غيّر ارتفاعك على طول.<br><b>3.</b> النجوم مش أهم من حياتك.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التحكم ورد الفعل.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='jetpackBest'; let me, hold=false, wire, star, rk, dist, got, st='ready', nw, ns, nr, sp, pf;
+function reset(){ me={y:400,vy:0}; wire=[]; star=[]; rk=[]; dist=0; got=0; nw=420; ns=200; nr=9; sp=170; pf=[]; hold=false; st='ready'; hideShare(); msg(LG('اضغط باستمرار عشان تطير','Hold to fly')); showBest(K); }
+const dn=()=>{ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } hold=true; }; cv.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} dn(); }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>hold=false); addEventListener('keydown',e=>{ if((e.key===' '||e.key==='ArrowUp')&&!e.repeat&&e.target.tagName!=='BUTTON'){ e.preventDefault(); dn(); } }); addEventListener('keyup',e=>{ if(e.key===' '||e.key==='ArrowUp') hold=false; });
+const score=()=>Math.floor(dist/40)+got*5;
+function sd(px,py,a){ const dx=a[2]-a[0], dy=a[3]-a[1], t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy))); return Math.hypot(px-a[0]-dx*t,py-a[1]-dy*t); }
+function end(){ st='over'; sfx('bad'); const s=score(); finish(K,s,'نقطة','points',`جبت ${s} نقطة مع زيكو النفّاث!`,`I scored ${s} in Jet Zico!`); }
+function step(dt){ if(st!=='play') return; sp=Math.min(340,170+dist/90); const d=sp*dt; dist+=d; me.vy+=(hold?-1050:850)*dt; me.vy=Math.max(-330,Math.min(380,me.vy)); me.y+=me.vy*dt; if(me.y<38){ me.y=38; me.vy=0; } if(me.y>488){ me.y=488; me.vy=0; } if(hold) pf.push({x:68,y:me.y+16,t:.35,v:(Math.random()-.5)*60}); for(const p of pf){ p.t-=dt; p.y+=220*dt; p.x+=(p.v-60)*dt; } pf=pf.filter(p=>p.t>0);
+  nw-=d; if(nw<=0){ const L=70+Math.random()*70, a=Math.floor(Math.random()*4)*Math.PI/4, X=W+90, Y=70+Math.random()*380, c=Math.cos(a)*L/2, s=Math.sin(a)*L/2; wire.push([X-c,Math.max(30,Math.min(500,Y-s)),X+c,Math.max(30,Math.min(500,Y+s))]); nw=Math.max(190,330-dist/120)+Math.random()*80; }
+  ns-=d; if(ns<=0){ const Y=80+Math.random()*360, n=5+Math.floor(Math.random()*5), t=Math.floor(Math.random()*3); for(let i=0;i<n;i++) star.push({x:W+20+i*26,y:Y+(t===1?Math.sin(i*.8)*30:t===2?(i-n/2)*12:0)}); ns=360+Math.random()*260; }
+  nr-=dt; if(nr<=0){ rk.push({x:W+30,y:me.y,w:1}); nr=Math.max(2.4,6.5-dist/3500)+Math.random()*2; } for(const r of rk){ if(r.w>0){ r.w-=dt; if(r.w>.35) r.y+=(me.y-r.y)*dt*4; } else r.x-=(sp+230)*dt; }
+  for(const a of wire){ a[0]-=d; a[2]-=d; if(sd(80,me.y,a)<17) return end(); } for(const s of star) s.x-=d; star=star.filter(s=>{ if(Math.hypot(s.x-80,s.y-me.y)<27){ got++; sfx('click'); return false; } return s.x>-20; }); for(const r of rk) if(r.w<=0&&Math.abs(r.x-80)<25&&Math.abs(r.y-me.y)<21) return end(); wire=wire.filter(a=>Math.max(a[0],a[2])>-20); rk=rk.filter(r=>r.x>-40); }
+function render(){ x.fillStyle='#1e293b'; x.fillRect(0,0,W,H); x.fillStyle='#334155'; for(let i=0;i<6;i++){ const X=((i*90-dist*.4)%540+540)%540-90; x.fillRect(X,60,46,60); x.fillRect(X,200,46,60); x.fillRect(X,340,46,60); } x.fillStyle='#475569'; x.fillRect(0,0,W,20); x.fillRect(0,506,W,34); x.fillStyle='#64748b'; for(let i=0;i<10;i++) x.fillRect(((i*45-dist)%450+450)%450-45,506,22,6);
+  for(const a of wire){ x.strokeStyle='#fde04755'; x.lineWidth=16; x.lineCap='round'; x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(a[2],a[3]); x.stroke(); x.strokeStyle='#fde047'; x.lineWidth=3; x.beginPath(); x.moveTo(a[0],a[1]); for(let i=1;i<8;i++) x.lineTo(a[0]+(a[2]-a[0])*i/8+(Math.random()-.5)*9,a[1]+(a[3]-a[1])*i/8+(Math.random()-.5)*9); x.lineTo(a[2],a[3]); x.stroke(); x.fillStyle='#94a3b8'; for(const [p,q] of [[a[0],a[1]],[a[2],a[3]]]){ x.beginPath(); x.arc(p,q,9,0,7); x.fill(); } } x.lineCap='butt';
+  for(const s of star) emo('⭐',s.x,s.y,20); for(const p of pf){ x.fillStyle=p.t>.2?'#fde047':'#f97316'; x.beginPath(); x.arc(p.x,p.y,3+p.t*8,0,7); x.fill(); } for(const r of rk){ if(r.w>0) txt('❗',W-18,r.y,26); else { x.fillStyle='#ef4444'; x.beginPath(); x.roundRect(r.x-20,r.y-8,36,16,8); x.fill(); x.fillStyle='#fde047'; x.beginPath(); x.moveTo(r.x+16,r.y-6); x.lineTo(r.x+32,r.y); x.lineTo(r.x+16,r.y+6); x.fill(); } }
+  x.fillStyle='#94a3b8'; x.fillRect(60,me.y-10,10,24); emo('🐵',80,me.y,30); txt(score(),12,40,24,'#fff','left'); txt('⭐'+got,W-12,40,18,'#fde047','right'); if(st==='ready') txt(LG('اضغط باستمرار 👆','Press and hold 👆'),W/2,240,22); else ovl(240); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('استعد للإقلاع يا {n} 🚀','Ready for take-off, {n} 🚀'));
+
+</script>
+</body>
+</html>

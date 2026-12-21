@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة سوليتير يوكن أونلاين | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="yukon.html">
+<link rel="alternate" hreflang="en" href="en/yukon.html">
+<meta name="description" content="العب سوليتير يوكن أونلاين ببلاش: زي السوليتير بس من غير ورق سحب، وتقدر تحرك أي ورقة مكشوفة باللي فوقها. تراجع بلا حدود.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏔️ سوليتير يوكن</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="ykn-f" id="ykF" dir="ltr"></div>
+  <div class="ykn-t" id="ykT" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ تراجع</button> <button class="btn" onclick="setup()">🔁 نفس التوزيع</button> <button class="btn" onclick="deal()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الهدف تطلّع كل نوع فوق من الآس للملك.</li>
+      <li>في الأعمدة رتّب تنازلي بلونين مختلفين.</li>
+      <li>تقدر تحرك أي ورقة مكشوفة ومعاها كل اللي فوقها، حتى لو مش مترتبين.</li>
+      <li>العمود الفاضي للملك بس.</li>
+      <li>دوستين على الورقة بتوديها لأحسن مكان.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سوليتير يوكن: افتح المقلوب الأول</h2>
+    <p>سوليتير بيدّيك حرية أكتر وتفكير أكتر.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> ركّز على كشف الورق المقلوب.<br><b>2.</b> فضّي عمود لما يكون معاك ملك جاهز.<br><b>3.</b> متطلعش ورقة فوق لو هتحتاجها تحت.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط والصبر.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='yukonWins', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥♣♦'; let col, fo, s0, hist, sel=null, won; const up=v=>v>=0, rk=v=>v%13, su=v=>Math.floor(v/13), red=v=>su(v)%2, snap=()=>JSON.stringify([col,fo]);
+function deal(){ const d=shuffle(Array.from({length:52},(_,i)=>i)); const c=Array.from({length:7},()=>[]); let q=0; for(let j=0;j<7;j++){ for(let i=0;i<j;i++) c[j].push(-1-d[q++]); for(let i=0;i<(j?5:1);i++) c[j].push(d[q++]); } s0=JSON.stringify([c,[0,0,0,0]]); setup(); }
+function setup(){ [col,fo]=JSON.parse(s0); hist=[]; sel=null; won=false; hideShare(); msg(LG('دوس على ورقة وبعدين على العمود','Tap a card, then a column')); draw(); }
+function undo(){ if(!hist.length||won) return; [col,fo]=JSON.parse(hist.pop()); sel=null; draw(); }
+function done(){ col.forEach(a=>{ if(a.length&&!up(a[a.length-1])) a.push(-1-a.pop()); }); sel=null; msg(''); sfx('click'); if(fo.every(v=>v===13)){ won=true; store.set(K,bestOf(K,0)+1); sfx('win'); msg(LG('مبروك! خلصت كل الورق 🏆','Well done! All cards home 🏆')); draw(); gameOver('win',LG('كسبت سوليتير يوكن!','I won Yukon Solitaire!')); return; } draw(); }
+const can=(v,t)=>{ const a=col[t]; return a.length?rk(a[a.length-1])===rk(v)+1&&red(a[a.length-1])!==red(v):rk(v)===12; };
+function move(t){ const v=col[sel.c][sel.i]; if(t===sel.c||!can(v,t)||(!col[t].length&&!sel.i)) return false; hist.push(snap()); col[t].push(...col[sel.c].splice(sel.i)); done(); return true; }
+function home(){ const a=col[sel.c], v=a[sel.i]; if(sel.i!==a.length-1||fo[su(v)]!==rk(v)) return false; hist.push(snap()); a.pop(); fo[su(v)]++; done(); return true; }
+function auto(){ if(home()) return true; for(let t=0;t<7;t++) if(move(t)) return true; return false; }
+const cd=(v,at,s,m)=>`<button ${at} ${m||''} class="spd-u ${red(v)?'spd-r':''} ${s?'spd-s':''}">${RK[rk(v)]}${SU[su(v)]}</button>`;
+function draw(){ $('stats').innerHTML=`${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b> · ${LG('حركات','Moves')} <b>${hist.length}</b>`; $('ykF').innerHTML=fo.map((n,s)=>n?cd(s*13+n-1,`data-f="${s}"`):`<button data-f="${s}">${SU[s]}</button>`).join(''); $('ykT').innerHTML=col.map((a,c)=>{ const n=a.filter(up).length, of=n>10?18:24; return `<div class="spd-c" data-c="${c}">`+(a.length?a.map((v,i)=>{ const m=i?`style="margin-top:${(up(a[i-1])?of:9)-58}px"`:''; return up(v)?cd(v,`data-i="${i}"`,sel&&sel.c===c&&i>=sel.i,m):`<button data-i="${i}" ${m} class="spd-d" aria-label="?"></button>`; }).join(''):'<button class="spd-e" aria-label="empty"></button>')+'</div>'; }).join(''); }
+$('ykF').addEventListener('click',()=>{ if(sel&&!won&&!home()){ sfx('bad'); sel=null; draw(); } });
+$('ykT').addEventListener('click',e=>{ const w=e.target.closest('[data-c]'); if(!w||won) return; const c=+w.dataset.c, b=e.target.closest('[data-i]'), i=b?+b.dataset.i:col[c].length-1; if(sel){ if(sel.c===c&&sel.i===i){ if(!auto()){ sel=null; draw(); } return; } if(sel.c!==c&&move(c)) return; } sel=i>=0&&up(col[c][i])?{c,i}:null; draw(); });
+deal();
+welcome(0,'',LG('رتّب الجبل يا {n} 🏔️','Sort the mountain, {n} 🏔️'));
+
+</script>
+</body>
+</html>
