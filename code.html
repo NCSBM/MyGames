@@ -28,6 +28,7 @@
     <div class="pal" id="pal"></div>
     <div style="display:flex;gap:8px;justify-content:center"><button class="btn alt" onclick="undo()">⌫ امسح</button><button class="btn" id="go" onclick="check()">✔️ جرّب</button></div>
   </div>
+  <button class="btn alt" id="hintB" onclick="hint()">💡 تلميح (مرة واحدة)</button>
   <button class="btn" onclick="newGame()">لعبة جديدة</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
@@ -57,16 +58,18 @@
 
 /* ===== اكسر الشفرة: 4 ألوان من 6، 10 محاولات ===== */
 const K=4, C=6, TRIES=10;
-let secret, rows, cur, over=true;
+let secret, rows, cur, over=true, hinted=false, hintAt=-1;
 let S=store.get('codeStats',{w:0,l:0,best:0});
 const msg=t=>$('msg').textContent=t;
 function showStats(){ $('stats').innerHTML=`كسرت الشفرة <b>${S.w}</b> | خسارة <b>${S.l}</b>${S.best?` | أقل محاولات <b>${S.best}</b>`:''}`; }
 function score(g,s){ let k=0, w=0; const a=[], b=[]; for(let i=0;i<K;i++){ if(g[i]===s[i]) k++; else { a.push(g[i]); b.push(s[i]); } }
   for(const x of a){ const j=b.indexOf(x); if(j>=0){ w++; b.splice(j,1); } } return [k,w]; }
-function newGame(){ secret=Array.from({length:K},()=>Math.floor(Math.random()*C)); rows=[]; cur=[]; over=false; hideShare(); msg('اختار 4 ألوان ودوس جرّب 🔐'); draw(); }
+function newGame(){ secret=Array.from({length:K},()=>Math.floor(Math.random()*C)); rows=[]; cur=[]; over=false; hinted=false; hintAt=-1; $('hintB').disabled=false; hideShare(); msg('اختار 4 ألوان ودوس جرّب 🔐'); draw(); }
 window.newGame=newGame;
+window.hint=()=>{ if(over||hinted) return; hinted=true; hintAt=Math.floor(Math.random()*K); $('hintB').disabled=true;
+  $('secret').children[hintAt].className='pg c'+secret[hintAt]; msg('🔎 الخانة '+(hintAt+1)+' ✔️'); sfx('click'); };
 function draw(){
-  $('secret').innerHTML=secret.map(c=>`<span class="pg${over?' c'+c:''}">${over?'':''}</span>`).join('')+`<span style="margin-left:8px">${over?'🔓':'🔒'}</span>`;
+  $('secret').innerHTML=secret.map((c,i)=>`<span class="pg${over||i===hintAt?' c'+c:''}">${over?'':''}</span>`).join('')+`<span style="margin-left:8px">${over?'🔓':'🔒'}</span>`;
   let h=''; for(let r=0;r<TRIES;r++){ const R=rows[r], isCur=!over&&r===rows.length, g=R?R.g:isCur?cur:[];
     h+=`<div class="row${isCur?' cur':''}"><b style="width:18px;color:#94a3b8">${r+1}</b>`+Array.from({length:K},(_,i)=>`<span class="pg${g[i]!==undefined?' c'+g[i]:''}" ${isCur&&g[i]!==undefined?`onclick="rm(${i})"`:''}></span>`).join('')+
       `<span class="fb">${R?[...Array(R.k).fill('k'),...Array(R.w).fill('w'),...Array(K-R.k-R.w).fill('')].map(x=>`<i class="${x}"></i>`).join(''):''}</span></div>`; }
@@ -77,7 +80,7 @@ window.add=c=>{ if(over||cur.length>=K) return; cur.push(c); sfx('click'); draw(
 window.rm=i=>{ if(over) return; cur.splice(i,1); draw(); };
 window.undo=()=>{ if(over||!cur.length) return; cur.pop(); draw(); };
 window.check=()=>{ if(over||cur.length<K) return; const [k,w]=score(cur,secret); rows.push({g:cur,k,w}); cur=[];
-  if(k===K){ over=true; const n=rows.length; S.w++; if(!S.best||n<S.best) S.best=n; store.set('codeStats',S); showStats(); draw();
+  if(k===K){ over=true; const n=rows.length; S.w++; if(!hinted&&(!S.best||n<S.best)) S.best=n; store.set('codeStats',S); showStats(); draw();
     msg(`🏆 كسرت الشفرة في ${n} محاولة!`); sfx('win'); say(pick(MSG.win)); gameOver('win',`كسرت شفرة الألوان في ${n} محاولات بس 🔐 تقدر تعمل أقل؟`); return; }
   if(rows.length>=TRIES){ over=true; S.l++; store.set('codeStats',S); showStats(); draw(); msg('😅 المحاولات خلصت! دي كانت الشفرة فوق'); sfx('lose'); say(pick(MSG.lose)); gameOver('lose','الشفرة غلبتني 🔐 تقدر تكسرها انت؟'); return; }
   sfx(k?'ok':'bad'); msg(`🟢 ${k} في مكانهم · ⚪ ${w} في مكان غلط · فاضل ${TRIES-rows.length} محاولة`); draw(); };

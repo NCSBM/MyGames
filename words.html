@@ -21,6 +21,7 @@
   <div class="taunt" id="taunt"></div>
   <div class="wgrid" id="wgrid"></div>
   <div class="kb" id="kb"></div>
+  <button class="btn alt" id="hintB" onclick="hint()">💡 تلميح (مرة واحدة)</button>
   <button class="btn" onclick="newGame()">كلمة جديدة</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
@@ -62,7 +63,7 @@ const ROWS=[
 ];
 const LETTERS=new Set(ROWS.flat().filter(k=>k.length===1 && k!=='⌫'));
 const RANK={x:1,y:2,g:3};
-let ans='', row=0, cur=[], over=false, keyState={}, results=[];
+let ans='', row=0, cur=[], over=false, keyState={}, results=[], hinted=false;
 let S=store.get('wordsStats',{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
 
 function showStats(){
@@ -145,13 +146,21 @@ function end(won){
   gameOver(won?'win':'lose', `🔤 كلمة السر في عالم الألعاب: ${won?row:'X'}/6\n${grid}\nتقدر تحلها أسرع مني؟`);
   roomFinish(won?row:null, won?`في ${row} محاولات`:'❌ محلّهاش');
 }
+/* تلميح: بيقولك على حرف موجود في الكلمة (من غير مكانه) */
+window.hint=()=>{
+  if(over||hinted||ROOM) return;
+  const pool=[...new Set([...ans])].filter(ch=>keyState[ch]!=='g'&&keyState[ch]!=='y');
+  if(!pool.length){ say('كل حروف الكلمة اتكشفت بالفعل 😉'); return; }
+  const ch=pool[Math.floor(Math.random()*pool.length)]; hinted=true; $('hintB').disabled=true;
+  keyState[ch]='y'; paintKeys(); say('💡 فيه حرف «'+ch+'» في الكلمة'); sfx('click');
+};
 function newGame(){
   const last=store.get('wordsLast','');
   if(ROOM) ans=LIST[Math.floor(RND()*LIST.length)];
   else do{ ans=pick(LIST); }while(LIST.length>1 && ans===last);
   store.set('wordsLast',ans);
-  row=0; cur=[]; over=false; keyState={}; results=[];
-  build(); hideShare(); say('');
+  row=0; cur=[]; over=false; keyState={}; results=[]; hinted=false;
+  build(); hideShare(); say(''); const hb=$('hintB'); if(hb) hb.disabled=!!ROOM;
 }
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey) return;
