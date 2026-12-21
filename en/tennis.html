@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tennis vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../tennis.html">
+<link rel="alternate" hreflang="en" href="tennis.html">
+<meta name="description" content="Play Tennis online for free: move Zico around the court, return the ball and place it away from your rival. First to 3 games wins.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎾 Tennis</h1>
+  <div class="opts" style="justify-content:center" id="tnL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Drag and Zico follows; the swing happens by itself when you reach the ball.</li>
+      <li>If the ball is on your right it goes right, on your left it goes left.</li>
+      <li>If the ball bounces twice, the other side gets the point.</li>
+      <li>Points go 15, 30, 40, then game. First to 3 games wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tennis: go back to the middle</h2>
+    <p>A sport in your pocket.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Return to the centre after each shot.<br><b>2.</b> Send the ball to the empty side.<br><b>3.</b> Stand a little behind the bounce.</p>
+    <h3>Why play</h3>
+    <p>It trains prediction and reactions.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='tennisWins', L_=50, R_=310, T_=70, B_=470, NY=270; let me, op, b, sc, gm, srv, st='ready', tm, nt, lvC=store.get('tennisLvl','m'), dg=null, ral, sayT, tx, kd=new Set();
+const LVS={e:[118,60,.2],m:[172,30,.1],h:[232,12,.03]};
+function reset(){ sc=[0,0]; gm=[0,0]; srv=0; nt=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); point(); }
+function point(){ me={x:180,y:440}; op={x:180,y:100,gx:180,gy:100,sw:0}; tx={x:180,y:440}; b=null; tm=.8; ral=0; sayT=''; }
+/* الكورة: من (x0,y0) لنقطة النطة في زمن T، وبعدها بتكمل نفس الاتجاه */
+function shot(by,gx,gy,T){ const f=b?[b.x,b.y]:by?[op.x,op.y+14]:[me.x,me.y-14]; const vx=(gx-f[0])/T, vy=(gy-f[1])/T; b={x:f[0],y:f[1],z:16,vx,vy,vz:(-16+.5*500*T*T)/T,by,bn:0}; if(by) op.sw=.2; else me.sw=.2; sfx('click'); if(!by){ const E=LVS[lvC], q=.5; op.gx=gx+vx*q*T+(Math.random()-.5)*E[1]; op.gy=Math.max(80,gy+vy*q*T); op.go=.12+Math.random()*E[2]; } else { op.gx=180; op.gy=100; op.go=.1; } }
+const spd=()=>Math.max(.52,{e:1.12,m:1,h:.92}[lvC]-ral*.018);
+function cpuHit(){ const s=Math.random()<({e:.35,m:.62,h:.85}[lvC])?(me.x>180?-1:1):(Math.random()<.5?-1:1); shot(1,180+s*(20+Math.random()*95),350+Math.random()*90,spd()); ral++; }
+function won(p,t){ sayT=t; sfx(p?'bad':'ok'); sc[p]++; b=null; tm=1.25; st='pause'; if(sc[p]>=4&&sc[p]-sc[1-p]>=2){ gm[p]++; sc=[0,0]; srv=1-srv; sayT=p?LG('شوط للكمبيوتر','Game: computer'):LG('شوط ليك! 🎉','Your game! 🎉'); if(gm[p]>=3){ st='over'; nt=.8; if(!p) store.set(K,bestOf(K,0)+1); showBest(K); msg(p?LG('الكمبيوتر كسب الماتش','The computer won the match'):LG('كسبت الماتش! 🏆','You won the match! 🏆')); sfx(p?'lose':'win'); gameOver(p?'lose':'win',LG(`لعبت تنس وخلصت \u2066${gm[0]}-${gm[1]}\u2069!`,`I finished a tennis match ${gm[0]}-${gm[1]}!`)); } } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } const q=pt(e); dg={x:q.x-me.x,y:q.y-me.y}; if(Math.hypot(dg.x,dg.y)>50) dg={x:0,y:30}; tx={x:q.x-dg.x,y:q.y-dg.y}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(dg){ const q=pt(e); tx={x:q.x-dg.x,y:q.y-dg.y}; } }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>dg=null);
+addEventListener('keydown',e=>{ if(e.key.startsWith('Arrow')){ if(st==='ready'){ st='play'; msg(''); } kd.add(e.key); } }); addEventListener('keyup',e=>kd.delete(e.key));
+function step(dt){ if(nt>0) nt-=dt; me.sw=Math.max(0,(me.sw||0)-dt); op.sw=Math.max(0,op.sw-dt); if(st==='pause'){ tm-=dt; if(tm<=0){ st='play'; point(); } return; } if(st!=='play') return; if(kd.size) tx={x:me.x+((kd.has('ArrowRight')?1:0)-(kd.has('ArrowLeft')?1:0))*40,y:me.y+((kd.has('ArrowDown')?1:0)-(kd.has('ArrowUp')?1:0))*40}; const X=Math.max(20,Math.min(340,tx.x)), Y=Math.max(NY+30,Math.min(515,tx.y)), dx=X-me.x, dy=Y-me.y, D=Math.hypot(dx,dy), m=Math.min(D,330*dt); if(D>1){ me.x+=dx/D*m; me.y+=dy/D*m; }
+  if(op.go>0) op.go-=dt; else { const ax=op.gx-op.x, ay=op.gy-op.y, A=Math.hypot(ax,ay), q=Math.min(A,LVS[lvC][0]*dt); if(A>1){ op.x+=ax/A*q; op.y+=ay/A*q; } }
+  if(!b){ tm-=dt; if(tm<=0) srv?cpuHit():shot(0,180+(Math.random()-.5)*140,110+Math.random()*60,1.05); return; } b.x+=b.vx*dt; b.y+=b.vy*dt; b.z+=b.vz*dt; b.vz-=500*dt; if(b.z<=0){ b.z=0; b.vz=Math.abs(b.vz)*.62; b.bn++; if(b.bn>=2) return won(b.by,b.by?LG('نطتين! النقطة للكمبيوتر','Two bounces! Point: computer'):LG('نقطة ليك! 👏','Your point! 👏')); }
+  if(b.by&&b.y>NY+20&&b.z<62&&Math.abs(b.x-me.x)<34&&Math.abs(b.y-me.y)<26){ const o=Math.max(-1,Math.min(1,(b.x-me.x)/22)), mv=Math.max(-.5,Math.min(.5,dx/60)); shot(0,Math.max(L_+14,Math.min(R_-14,180+(o+mv)*112)),95+Math.random()*75,spd()); ral++; } else if(!b.by&&b.y<NY-20&&b.z<62&&Math.abs(b.x-op.x)<30&&Math.abs(b.y-op.y)<26) cpuHit(); else if(b.y<-30||b.y>H+30||b.x<-40||b.x>W+40) won(b.by,b.by?LG('فاتتك','Missed'):LG('نقطة ليك! 👏','Your point! 👏')); }
+const PT=['0','15','30','40'], ps=i=>sc[0]>=3&&sc[1]>=3?(sc[i]>sc[1-i]?'AD':'40'):PT[Math.min(3,sc[i])];
+function render(){ x.fillStyle='#166534'; x.fillRect(0,0,W,H); x.fillStyle='#2563eb'; x.fillRect(L_,T_,R_-L_,B_-T_); x.strokeStyle='#fff'; x.lineWidth=2.5; x.strokeRect(L_,T_,R_-L_,B_-T_); x.strokeRect(L_,170,R_-L_,200); x.beginPath(); x.moveTo(180,170); x.lineTo(180,370); x.stroke(); const P=(p,e,f)=>{ x.fillStyle='#0004'; x.beginPath(); x.ellipse(p.x,p.y+18,17,6,0,0,7); x.fill(); x.fillStyle='#000'; emo(e,p.x,p.y,38); x.save(); x.translate(p.x+20,p.y); x.rotate(p.sw>0?-1.2*f:.5*f); emo('🎾',0,0,1); x.fillStyle='#a16207'; x.fillRect(-2,0,4,14); x.strokeStyle='#fbbf24'; x.lineWidth=3; x.beginPath(); x.ellipse(0,-9,8,10,0,0,7); x.stroke(); x.restore(); }; P(op,'🤖',-1); x.fillStyle='#0f172a'; x.fillRect(38,NY-3,284,7); x.fillStyle='#fff'; x.fillRect(38,NY-6,284,3); P(me,'🐵',1);
+  if(b){ x.fillStyle='#0005'; x.beginPath(); x.ellipse(b.x,b.y+10,7,4,0,0,7); x.fill(); x.fillStyle='#d9f99d'; x.beginPath(); x.arc(b.x,b.y+8-b.z*.75,7+b.z*.03,0,7); x.fill(); x.strokeStyle='#65a30d'; x.lineWidth=1; x.stroke(); } txt(LG('إنت ','You ')+ps(0),12,24,18,'#fff','left'); txt(LG('أشواط ','Games ')+`\u2066${gm[0]} - ${gm[1]}\u2069`,180,24,16); txt('🤖 '+ps(1),W-12,24,18,'#fff','right'); if(st==='pause') txt(sayT,180,225,20,'#fde047'); ovl(230); }
+lvUI('tnL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'tennisLvl',v=>{ lvC=v; reset(); });
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الإرسال معاك يا {n} 🎾','Your serve, {n} 🎾'));
+
+</script>
+</body>
+</html>

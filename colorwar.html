@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة حرب الألوان ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="colorwar.html">
+<link rel="alternate" hreflang="en" href="en/colorwar.html">
+<meta name="description" content="العب حرب الألوان أونلاين ببلاش: غيّر لونك في كل دور وابلع الخانات اللي جنبك. اللي ياخد أكتر من نص اللوحة يكسب.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎨 حرب الألوان</h1>
+  <div class="opts" style="justify-content:center" id="cwL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="cwr-b" id="cwB" dir="ltr"></div>
+  <div class="cwr-g" id="cwG" dir="ltr"></div>
+  <div class="cwr-p" id="cwP" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>إنت بتبدأ من الركن اللي تحت على الشمال 🐵، والكمبيوتر من فوق على اليمين 🤖.</li>
+      <li>في دورك اختار لون: أرضك كلها بتبقى اللون ده، وكل خانة جنبك بنفس اللون بتنضم ليك.</li>
+      <li>مينفعش تختار لونك الحالي ولا لون خصمك.</li>
+      <li>أول واحد ياخد أكتر من نص اللوحة يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>حرب الألوان: افتح طريق للنص</h2>
+    <p>لعبة لوحة في 3 دقايق.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> متاخدش الأكتر دلوقتي لو هيقفل عليك.<br><b>2.</b> اقطع طريق خصمك من النص.<br><b>3.</b> اختار اللون اللي خصمك محتاجه.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط والمقارنة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='colorwarWins', N=10, CL=['#ef4444','#3b82f6','#22c55e','#eab308','#a855f7','#f97316']; let b, o, turn, st, gid=0, lvC=store.get('colorwarLvl','m');
+const NB_=Array.from({length:100},(_,c)=>{ const q=c%10, r=[]; if(q) r.push(c-1); if(q<9) r.push(c+1); if(c>9) r.push(c-10); if(c<90) r.push(c+10); return r; }), HM=[90,9];
+/* S = [ألوان, ملاك] وبترجع نسخة جديدة */
+function play(S,p,k){ const B=S[0].slice(), O=S[1].slice(), Q=[]; for(let c=0;c<100;c++) if(O[c]===p){ B[c]=k; Q.push(c); } while(Q.length) for(const j of NB_[Q.pop()]) if(O[j]<0&&B[j]===k){ O[j]=p; Q.push(j); } return [B,O]; }
+const cnt=(O,p)=>{ let n=0; for(const v of O) if(v===p) n++; return n; }, opts=S=>[0,1,2,3,4,5].filter(k=>k!==S[0][90]&&k!==S[0][9]);
+function reach(S,p){ let n=0; for(let c=0;c<100;c++) if(S[1][c]<0&&NB_[c].some(j=>S[1][j]===p)) n++; return n; }
+function ab(S,p,d,a,z){ const m=cnt(S[1],p), y=cnt(S[1],1-p); if(m>50) return 1000+m; if(y>50) return -1000-y; if(!d||m+y===100) return (m-y)*3+reach(S,p)-reach(S,1-p); for(const k of opts(S)){ const s=-ab(play(S,p,k),1-p,d-1,-z,-a); if(s>a) a=s; if(a>=z) break; } return a; }
+function cpu(S,p,l){ const O=shuffle(opts(S)); if(l==='e'&&Math.random()<.4) return O[0]; const d=l==='h'?4:0; let bs=-1e9, r=O[0]; for(const k of O){ const T=play(S,p,k), s=l==='h'?-ab(T,1-p,d,-1e9,-bs):cnt(T[1],p); if(s>bs){ bs=s; r=k; } } return r; }
+function reset(){ gid++; do{ b=Array.from({length:100},()=>Math.floor(Math.random()*6)); }while(b[90]===b[9]); for(const h of HM) for(const j of NB_[h]) while(b[j]===b[h]) b[j]=Math.floor(Math.random()*6); o=Array(100).fill(-1); o[90]=0; o[9]=1; turn=0; st='play'; hideShare(); msg(LG('دورك: اختار لون','Your turn: pick a colour')); draw(); }
+function go(k){ const p=turn, n0=cnt(o,p); [b,o]=play([b,o],p,k); const g=cnt(o,p)-n0; sfx(p?'click':'ok'); const a=cnt(o,0), z=cnt(o,1); if(a>50||z>50||a+z===100){ st='over'; if(a>z) store.set(K,bestOf(K,0)+1); draw(); msg((a>z?LG('كسبت الحرب! 🏆 ','You won the war! 🏆 '):a<z?LG('الكمبيوتر كسب ','The computer wins '):LG('تعادل ','Draw '))+`\u2066${a} - ${z}\u2069`); sfx(a>z?'win':'lose'); gameOver(a>z?'win':a<z?'lose':'draw',LG(`حرب الألوان خلصت ${a} لـ ${z}!`,`Colour War finished ${a} to ${z}!`)); return; } turn=1-p; draw(); if(turn){ msg(LG(`خدت ${g} خانة`,`You took ${g} cells`)); const q=gid; setTimeout(()=>{ if(q===gid) go(cpu([b,o],1,lvC)); },650); } else msg(LG(`الكمبيوتر خد ${g}. دورك`,`Computer took ${g}. Your turn`)); }
+function draw(){ $('stats').innerHTML=`🐵 <b>${cnt(o,0)}</b> · 🤖 <b>${cnt(o,1)}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('cwB').innerHTML=`<u style="width:${cnt(o,0)}%;background:${CL[b[90]]}"></u><u style="width:${100-cnt(o,0)-cnt(o,1)}%"></u><u style="width:${cnt(o,1)}%;background:${CL[b[9]]}"></u>`; $('cwG').innerHTML=b.map((v,c)=>`<i style="background:${CL[v]}">${o[c]===0?'🐵':o[c]===1?'🤖':''}</i>`).join(''); const O=opts([b,o]); $('cwP').innerHTML=CL.map((c,k)=>`<button data-k="${k}" aria-label="${k+1}" style="background:${c}" ${O.includes(k)&&!turn&&st==='play'?'':'disabled'}></button>`).join(''); }
+$('cwP').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q&&!q.disabled&&st==='play'&&!turn) go(+q.dataset.k); });
+lvUI('cwL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'colorwarLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('لوّن اللوحة يا {n} 🎨','Paint the board, {n} 🎨'));
+
+</script>
+</body>
+</html>
