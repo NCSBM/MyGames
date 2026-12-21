@@ -20,6 +20,7 @@
 <main>
   <h1>🃏 باصرة</h1>
   <div class="stats" id="stats"></div>
+  <div class="vbtns" id="bLv"></div>
   <div class="escore" id="score"></div>
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
@@ -93,14 +94,19 @@ function step(lead){
   busy=false; draw();
   if(s.turn===1){ busy=true; setTimeout(()=>play(1,cpuPick()),700); } else if(!lead) msg(LG('دورك! ارمي ورقة 🃏','Your turn! Play a card 🃏'));
 }
+const BLV={e:'سهل',m:'وسط',h:'صعب 🧠'};
+let blv=store.get('basraLvl','m'); if(!BLV[blv]) blv='m';
+function renderBLv(){ $('bLv').innerHTML=Object.entries(BLV).map(([k,n])=>`<button class="opt${k===blv?' sel':''}" onclick="setBLv('${k}')">${n}</button>`).join(''); }
+window.setBLv=k=>{ if(!BLV[k]||busy) return; blv=k; store.set('basraLvl',k); renderBLv(); newGame(); };
 function cpuPick(){
+  if(blv==='e'&&Math.random()<0.6){ const h=s.hands[1]; return h[Math.floor(Math.random()*h.length)]; }
   let best=s.hands[1][0], bs=-1e9; const tbl=s.table;
-  s.hands[1].forEach(c=>{ const cap=BASRA.capture(c,tbl); let sc=cap.length*3;
+  s.hands[1].forEach(c=>{ const cap=BASRA.capture(c,tbl); let sc=cap.length*(blv==='h'?5:3);
     if(tbl.length>0&&cap.length===tbl.length&&R(c)!==11) sc+=60;
     if(R(c)===11) sc-=tbl.length<4?12:0;
     if(!cap.length){ const after=tbl.concat([c]); const sum=after.reduce((a,x)=>a+(R(x)<=10?R(x):0),0);
       if(after.length===1) sc-=20; if(after.every(x=>R(x)<=10)&&sum<=10) sc-=15; if(R(c)>=12) sc+=4; if(R(c)===11||BASRA.sevenD(c)) sc-=25; }
-    sc+=Math.random(); if(sc>bs){ bs=sc; best=c; } });
+    sc+=(blv==='h'?0:Math.random()); if(sc>bs){ bs=sc; best=c; } });
   return best;
 }
 function endHand(){
@@ -113,7 +119,7 @@ function endHand(){
     store.set('basraStats',S); showStats(); draw(); return; }
   msg(t); busy=true; setTimeout(newHand,2600);
 }
-showStats(); newGame();
+renderBLv(); showStats(); newGame();
 welcome(S.w,LG(`كسبت ${S.w} ماتش`,`I won ${S.w} matches`),LG('يلا باصرة! ركّز في الحساب واكنس الأرض 🧹','Basra time! Do the math and sweep the table 🧹'));
 </script>
 </body>

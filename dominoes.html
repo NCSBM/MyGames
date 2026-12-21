@@ -20,6 +20,7 @@
 <main>
   <h1>🁡 دومينو</h1>
   <div class="stats" id="stats"></div>
+  <div class="vbtns" id="domLv"></div>
   <div class="dscore" id="score"></div>
   <div class="status" id="cpuInfo"></div>
   <div class="taunt" id="taunt"></div>
@@ -70,6 +71,30 @@ function showStats(){
 const PIPS={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function half(n){ return '<span class="half">'+[...Array(9)].map((_,i)=>`<i${PIPS[n].includes(i)?' class="p"':''}></i>`).join('')+'</span>'; }
 function tileEl(t,cls){ const d=document.createElement('button'); d.type='button'; d.className='tile '+(cls||'')+(t[0]===t[1]?' dbl':''); d.innerHTML=half(t[0])+half(t[1]); d.setAttribute('aria-label',t[0]+' و '+t[1]); return d; }
+const DLV={e:'سهل',m:'وسط',h:'صعب 🧠'};
+let dlv=store.get('domLvl','m'); if(!DLV[dlv]) dlv='m';
+function renderDLv(){ $('domLv').innerHTML=Object.entries(DLV).map(([k,n])=>`<button class="opt${k===dlv?' sel':''}" onclick="setDLv('${k}')">${n}</button>`).join(''); }
+window.setDLv=k=>{ if(!DLV[k]) return; dlv=k; store.set('domLvl',k); renderDLv(); newMatch(); };
+/* اختيار حركة الكمبيوتر حسب المستوى */
+function cpuChoose(opts){
+  const sides=x=>x[2][0]==='any'?['R']:x[2];
+  if(dlv==='e'){ const x=opts[Math.floor(Math.random()*opts.length)]; const sd=sides(x); return [x[0],x[1],sd[Math.floor(Math.random()*sd.length)]]; }
+  if(dlv==='h'){
+    let best=null,bv=-1e9;
+    for(const x of opts) for(const sd of sides(x)){
+      const t=x[0], keep=x[2][0]==='any'?(t[0]===t[1]?t[0]:t[1]):(sd==='L'?(t[1]===L?t[0]:t[1]):(t[0]===R?t[1]:t[0]));
+      const rest=cpu.filter((_,j)=>j!==x[1]);
+      const cover=rest.filter(r=>r[0]===keep||r[1]===keep).length;
+      const other=x[2][0]==='any'?keep:(sd==='L'?R:L);
+      const cover2=rest.filter(r=>r[0]===other||r[1]===other).length;
+      const v=cover*3+cover2*2+(t[0]===t[1]?2:0)+(t[0]+t[1])*0.5;
+      if(v>bv){ bv=v; best=[t,x[1],sd]; }
+    }
+    return best;
+  }
+  opts.sort((a,b)=>((b[0][0]===b[0][1])-(a[0][0]===a[0][1]))||((b[0][0]+b[0][1])-(a[0][0]+a[0][1])));
+  const x=opts[0], sd=sides(x); return [x[0],x[1],sd[Math.floor(Math.random()*sd.length)]];
+}
 function newMatch(){ pts={me:0,cpu:0}; newRound(); }
 function newRound(){
   const all=[]; for(let a=0;a<=6;a++) for(let b=a;b<=6;b++) all.push([a,b]);
@@ -147,9 +172,8 @@ function cpuPlay(){
     turn='me'; draw(); return;
   }
   /* بيلعب الدبل الأول، وبعدين أتقل حجر */
-  opts.sort((a,b)=>((b[0][0]===b[0][1])-(a[0][0]===a[0][1]))||((b[0][0]+b[0][1])-(a[0][0]+a[0][1])));
-  const [t,i,o]=opts[0]; cpu.splice(i,1);
-  put(t,o[0]==='any'?'R':o[Math.floor(Math.random()*o.length)]); passes=0; sfx('click');
+  const [t,i,side]=cpuChoose(opts); cpu.splice(i,1);
+  put(t,side); passes=0; sfx('click');
   if(!cpu.length){ endRound('cpu'); return; }
   turn='me'; msg(`🤖 الكمبيوتر نزّل ${t[0]}|${t[1]}... دورك`); draw();
 }
@@ -172,7 +196,7 @@ function endRound(winner){
   say(w==='me'?'جولة حلوة يا {n}! كمّل كده 😎':'ركز يا {n}، الماتش لسه مخلصش 💪'); sfx(w==='me'?'win':'lose');
   draw(); setTimeout(()=>{ if(over) newRound(); },2800);
 }
-newMatch();
+renderDLv(); newMatch();
 
 </script>
 </body>

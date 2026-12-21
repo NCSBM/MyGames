@@ -20,6 +20,7 @@
 <main>
   <h1>🎲 الطاولة</h1>
   <div class="stats" id="stats"></div>
+  <div class="vbtns" id="bgLv"></div>
   <div class="taunt" id="taunt"></div>
   <div class="status" id="msg"></div>
   <div class="bgwrap"><div class="bgboard" id="board"></div></div>
@@ -122,10 +123,14 @@ function doMove(src,dst,d){
 }
 function undo(){ if(turn!=='me'||!hist.length) return; S=hist.pop(); const m=made.pop(); left.push(m[2]); sel=null; render(); }
 function endTurn(){ if(over) return; turn='cpu'; dice=[]; left=[]; sel=null; render(); setTimeout(cpu,700); }
+const GLV={e:['سهل',25],m:['وسط',4],h:['صعب 🧠',0.01]};
+let glv=store.get('bgLvl','h'); if(!GLV[glv]) glv='h';
+function renderGLv(){ $('bgLv').innerHTML=Object.entries(GLV).map(([k,x])=>`<button class="opt${k===glv?' sel':''}" onclick="setGLv('${k}')">${x[0]}</button>`).join(''); }
+window.setGLv=k=>{ if(!GLV[k]||turn!=='me') return; glv=k; store.set('bgLvl',k); renderGLv(); newGame(); };
 function cpu(){
   if(over) return; const a=die(), b=die(); dice=[a,b]; const ds=a===b?[a,a,a,a]:[a,b];
   const M=mirror(S), opts=allSeqs(M,ds); let bestQ=null, bv=-1e9;
-  for(const q of opts){ const v=evalS(q.st)+Math.random()*.01; if(v>bv){ bv=v; bestQ=q; } }
+  for(const q of opts){ const v=evalS(q.st)+Math.random()*GLV[glv][1]; if(v>bv){ bv=v; bestQ=q; } }
   render();
   if(!bestQ||!bestQ.path.length){ msg(`الكمبيوتر جاب ${a} و${b} ومعرفش يلعب 😏 دورك`); setTimeout(()=>{ turn='me'; dice=[]; render(); },1200); return; }
   const steps=bestQ.path.slice(); msg(`الكمبيوتر جاب ${a} و${b}...`);
@@ -156,7 +161,7 @@ function render(){
   $('dice').innerHTML=dice.length?dice.map(d=>`<span class="${turn==='me'&&!left.includes(d)?'used':''}">${F[d-1]}</span>`).join('')+(turn==='me'&&dice[0]===dice[1]?` <small>(${left.length} حركات فاضلة)</small>`:''):'';
   $('rollBtn').disabled=over||turn!=='me'||dice.length>0; $('undoBtn').disabled=turn!=='me'||!hist.length||!dice.length; showStats();
 }
-newGame(); welcome(ST.w,`كسبت الكمبيوتر ${ST.w} مرة`,'تعالى نلعب دور طاولة يا {n} 🎲 بس متزعلش لو اتغلبت 😏');
+renderGLv(); newGame(); welcome(ST.w,`كسبت الكمبيوتر ${ST.w} مرة`,'تعالى نلعب دور طاولة يا {n} 🎲 بس متزعلش لو اتغلبت 😏');
 
 </script>
 </body>
