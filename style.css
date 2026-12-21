@@ -1293,3 +1293,5 @@ header{position:relative}
 #themeMenu[hidden]{display:none}
 #themeMenu button{background:transparent;border:none;color:var(--text);padding:8px 12px;border-radius:10px;cursor:pointer;text-align:start;font-family:inherit;font-size:.95rem}
 #themeMenu button:hover{background:#ffffff22}
+.undo-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.undo-row .btn:disabled{opacity:.5;cursor:not-allowed}

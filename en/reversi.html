@@ -20,6 +20,7 @@
 <main>
   <h1>⚫ Reversi</h1>
   <div class="stats" id="stats"></div>
+  <div class="undo-row"><button class="btn alt" id="undoB" onclick="undo()" disabled>↩️ Undo (once)</button></div>
   <div class="opts" id="lvls" style="justify-content:center;margin:8px 0"></div>
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
@@ -56,13 +57,13 @@
 const LV={easy:[1,'Easy'],medium:[3,'Medium'],hard:[5,'Hard']};
 const W=[100,-20,10,5,5,10,-20,100,-20,-50,-2,-2,-2,-2,-50,-20,10,-2,1,1,1,1,-2,10,5,-2,1,0,0,1,-2,5,5,-2,1,0,0,1,-2,5,10,-2,1,1,1,1,-2,10,-20,-50,-2,-2,-2,-2,-50,-20,100,-20,10,5,5,10,-20,100];
 const D8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
-let lv='medium', b, turn, over, busy, last=-1;
+let lv='medium', b, turn, over, busy, last=-1, hist=null, histLast=-1, undoUsed=false;
 let S=store.get('reversiStats',{w:0,l:0,d:0,hard:0});
 const msg=t=>$('msg').textContent=t;
 function showStats(){ $('stats').innerHTML=`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b> | Hard wins <b>${S.hard}</b> times`; }
 function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,v])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${v[1]}</button>`).join(''); }
 function setLv(k){ if(busy) return; lv=k; renderLv(); newGame(); }
-function newGame(){ b=Array(64).fill(0); b[27]=b[36]=2; b[28]=b[35]=1; turn=1; over=false; busy=false; last=-1; hideShare(); say(''); msg('your turn ⚫'); draw(); }
+function newGame(){ b=Array(64).fill(0); b[27]=b[36]=2; b[28]=b[35]=1; turn=1; over=false; busy=false; last=-1; hist=null; undoUsed=false; $('undoB').disabled=true; hideShare(); say(''); msg('your turn ⚫'); draw(); }
 function flips(a,i,p){ if(a[i]) return []; const r=i>>3,c=i&7, out=[];
   for(const [dr,dc] of D8){ let rr=r+dr,cc=c+dc; const t=[]; while(rr>=0&&rr<8&&cc>=0&&cc<8&&a[rr*8+cc]===3-p){ t.push(rr*8+cc); rr+=dr; cc+=dc; }
     if(t.length&&rr>=0&&rr<8&&cc>=0&&cc<8&&a[rr*8+cc]===p) out.push(...t); } return out; }
@@ -81,7 +82,8 @@ function cpuPick(){ const ms=moves(b,2); let bi=ms[0],bv=-1e9; const d=LV[lv][0]
 function draw(){ const el=$('board'); const can=new Set(!over&&!busy&&turn===1?moves(b,1):[]); let h='';
   for(let i=0;i<64;i++) h+=`<div class="sq${can.has(i)?' can':''}${i===last?' last':''}" onclick="tap(${i})">${b[i]?`<div class="dk ${b[i]===1?'b':'w'}"></div>`:''}</div>`;
   el.innerHTML=h; $('score').innerHTML=`⚫ You ${count(b,1)} &nbsp;—&nbsp; ${count(b,2)} Computer ⚪`; }
-function tap(i){ if(over||busy||turn!==1) return; if(!flips(b,i,1).length){ sfx('bad'); return; } b=apply(b,i,1); last=i; sfx('click'); draw(); next(2); }
+function undo(){ if(!hist||undoUsed||busy||over||turn!==1) return; b=hist; last=histLast; hist=null; undoUsed=true; $('undoB').disabled=true; draw(); }
+function tap(i){ if(over||busy||turn!==1) return; if(!flips(b,i,1).length){ sfx('bad'); return; } hist=b.slice(); histLast=last; if(!undoUsed) $('undoB').disabled=false; b=apply(b,i,1); last=i; sfx('click'); draw(); next(2); }
 function next(p){ if(moves(b,p).length){ turn=p; if(p===2) cpu(); else { msg('your turn ⚫'); draw(); } return; }
   if(moves(b,3-p).length){ msg(p===1?'No legal moves... your turn is skipped 😬':'The computer has no move, play again ⚫'); turn=3-p; if(turn===2) cpu(); else draw(); return; }
   end(); }

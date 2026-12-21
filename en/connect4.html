@@ -24,7 +24,7 @@
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
   <div class="c4" id="board"></div>
-  <button class="btn" onclick="newGame()">New game</button>
+  <div class="undo-row"><button class="btn alt" id="undoB" onclick="undo()" disabled>↩️ Undo (once)</button><button class="btn" onclick="newGame()">New game</button></div>
   <div class="ad-slot"></div>
   <section class="howto">
     <h2>How to play</h2>
@@ -54,13 +54,13 @@
 
 const RW=6, CL=7;
 const LV={easy:[1,'Easy'],medium:[4,'Medium'],hard:[6,'Hard']};
-let lv='medium', b=[], over=false, busy=false;
+let lv='medium', b=[], over=false, busy=false, hist=null, undoUsed=false;
 let S=store.get('c4Stats',{w:0,l:0,d:0,hard:0});
 const msg=t=>$('msg').textContent=t;
 function showStats(){ $('stats').innerHTML=`Wins <b>${S.w}</b> | Losses <b>${S.l}</b> | Draws <b>${S.d}</b> | Hard wins <b>${S.hard}</b> `; }
 function renderLv(){ $('lvls').innerHTML=Object.entries(LV).map(([k,[,n]])=>`<button class="opt${k===lv?' sel':''}" onclick="setLv('${k}')">${n}</button>`).join(''); }
 function setLv(k){ if(!LV[k]||busy) return; lv=k; renderLv(); newGame(); }
-function newGame(){ b=Array.from({length:RW},()=>Array(CL).fill(0)); over=false; busy=false; hideShare(); say(''); msg('Your turn: drop a piece 🔴'); draw(); }
+function newGame(){ b=Array.from({length:RW},()=>Array(CL).fill(0)); over=false; busy=false; hist=null; undoUsed=false; $('undoB').disabled=true; hideShare(); say(''); msg('Your turn: drop a piece 🔴'); draw(); }
 function drop(g,c,p){ for(let r=RW-1;r>=0;r--) if(!g[r][c]){ g[r][c]=p; return r; } return -1; }
 function winAt(g,p){
   for(let r=0;r<RW;r++) for(let c=0;c<CL;c++){ if(g[r][c]!==p) continue;
@@ -97,9 +97,15 @@ function draw(line){
     d.onclick=()=>play(c); el.appendChild(d);
   }
 }
+function undo(){
+  if(!hist||undoUsed||busy||over) return;
+  b=hist; hist=null; undoUsed=true; $('undoB').disabled=true; draw(); msg('Took your move back 👍 Your turn 🔴');
+}
 function play(c){
   if(over||busy) return;
+  const before=b.map(x=>x.slice());
   const r=drop(b,c,1); if(r<0){ sfx('bad'); return; }
+  hist=before; if(!undoUsed) $('undoB').disabled=false;
   sfx('click'); draw();
   if(end(1)) return;
   busy=true; msg('The computer is thinking... 🤔');
