@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة فتح الأراضي: استراتيجية ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="conquest.html">
+<link rel="alternate" hreflang="en" href="en/conquest.html">
+<meta name="description" content="العب فتح الأراضي أونلاين ببلاش: هاجم الأراضي اللي جنبك بجيوشك ووسّع مملكتك لحد ما تاخد الخريطة كلها. ضد 1 أو 2 أو 3 خصوم.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🗺️ فتح الأراضي</h1>
+  <div class="opts" style="justify-content:center" id="cqL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="cnq-p" id="cqP"></div>
+  <div class="status" id="msg"></div>
+  <div class="cnq-g" id="cqG" dir="ltr"></div>
+  <div class="controls"><button class="btn" id="cqE" onclick="endTurn()">✅ خلّص دوري</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>إنت الأزرق. الرقم على الأرض هو عدد الجيوش.</li>
+      <li>دوس على أرض ليك فيها أكتر من جيش، وبعدين على أرض خصم جنبها.</li>
+      <li>كل جيش بيضيف رقم عشوائي من 1 لـ6، والمجموع الأكبر يكسب. التعادل للمدافع.</li>
+      <li>لما تخلّص دورك بتاخد جيوش جديدة بعدد أكبر منطقة متصلة عندك.</li>
+      <li>خد كل الأراضي عشان تكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>فتح الأراضي: وصّل أراضيك ببعض</h2>
+    <p>لعبة استراتيجية قصيرة بتوازن بين الهجوم والدفاع.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> هاجم لما جيشك أكبر من اللي قدامك.<br><b>2.</b> المنطقة المتصلة الكبيرة بتجيب جيوش أكتر.<br><b>3.</b> متسيبش حدودك بجيش واحد.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي تقدير المخاطر والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='conquestWins', C=6, R=6, N=C*R, MX=8; let ow, ar, turn, np, sel=null, st, gid=0, lvC=store.get('conquestLvl','2'), fl=-1, quick=false;
+const nb=i=>{ const r=Math.floor(i/C), c=i%C, o=[]; if(r) o.push(i-C); if(r<R-1) o.push(i+C); if(c) o.push(i-1); if(c<C-1) o.push(i+1); return o; }, cnt=p=>ow.filter(v=>v===p).length;
+function area(p){ const seen=new Set(); let b=0; for(let i=0;i<N;i++) if(ow[i]===p&&!seen.has(i)){ let n=0; const q=[i]; seen.add(i); while(q.length){ const k=q.pop(); n++; nb(k).forEach(j=>{ if(ow[j]===p&&!seen.has(j)){ seen.add(j); q.push(j); } }); } b=Math.max(b,n); } return b; }
+const roll=n=>{ let s=0; while(n--) s+=1+Math.floor(Math.random()*6); return s; };
+function attack(a,b){ const x1=roll(ar[a]), y1=roll(ar[b]), w=x1>y1; if(w){ ow[b]=ow[a]; ar[b]=ar[a]-1; } ar[a]=1; fl=b; if(!quick) sfx(w===(turn===0)?'ok':'bad'); msg(`${turn===0?LG('هجومك','Your attack'):LG('هجوم الخصم','Rival attack')} \u2066${x1} : ${y1}\u2069 ${w?'✅':'❌'}`); return w; }
+function grow(p){ let n=area(p); while(n>0){ const f=[]; for(let i=0;i<N;i++) if(ow[i]===p&&ar[i]<MX) f.push(i); if(!f.length) break; const e=f.filter(i=>nb(i).some(j=>ow[j]!==p)), s=e.length&&Math.random()<.6?e:f; ar[s[Math.floor(Math.random()*s.length)]]++; n--; } }
+function over(){ if(!cnt(0)){ st='over'; msg(LG('مملكتك وقعت','Your kingdom fell')); sfx('lose'); draw(); gameOver('lose',LG('لعبت فتح الأراضي!','I played Land Conquest!')); return true; } if(cnt(0)===N){ st='over'; store.set(K,bestOf(K,0)+1); msg(LG('الخريطة كلها بقت ليك! 🏆','The whole map is yours! 🏆')); sfx('win'); draw(); gameOver('win',LG('فتحت كل الأراضي!','I conquered every land!')); return true; } return false; }
+function pickMove(p){ let b=null, bs=0; for(let i=0;i<N;i++) if(ow[i]===p&&ar[i]>1) for(const j of nb(i)) if(ow[j]!==p){ const d=ar[i]-ar[j]; if(d<0||(d===0&&ar[i]<MX)) continue; const s=1+d*2+nb(j).filter(k=>ow[k]===p).length-nb(j).filter(k=>ow[k]!==p&&ar[k]>=ar[i]).length*.6; if(s>bs){ bs=s; b=[i,j]; } } return b; }
+function nextP(){ do turn=(turn+1)%np; while(!cnt(turn)); if(turn===0){ st='me'; msg(LG('دورك: اختار أرض وهاجم','Your turn: pick a land and attack')); draw(); return; } st='cpu'; draw(); cpuGo(0,gid); }
+function cpuGo(n,g){ setTimeout(()=>{ if(g!==gid) return; const m=n<12?pickMove(turn):null; if(m){ attack(...m); draw(); if(over()) return; cpuGo(n+1,g); } else { grow(turn); nextP(); } },n?380:450); }
+function endTurn(){ if(st!=='me') return; sel=null; grow(0); nextP(); }
+function reset(){ gid++; np=+lvC+1; const o=shuffle(Array.from({length:N},(_,i)=>i%np)); ow=o; ar=Array(N).fill(1); for(let p=0;p<np;p++){ const m=shuffle([...Array(N).keys()].filter(i=>ow[i]===p)); let ex=m.length*1.5; while(ex-->0){ const i=m[Math.floor(Math.random()*m.length)]; if(ar[i]<MX) ar[i]++; } } turn=0; sel=null; st='me'; fl=-1; hideShare(); msg(LG('دورك: اختار أرض وهاجم','Your turn: pick a land and attack')); draw(); }
+$('cqG').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b||st!=='me') return; const i=+b.dataset.i; if(ow[i]===0){ if(ar[i]<2){ msg(LG('الأرض دي فيها جيش واحد بس','This land has only one army')); sel=null; } else { sel=sel===i?null:i; sfx('click'); } draw(); return; } if(sel===null||!nb(sel).includes(i)){ msg(LG('اختار أرض ليك جنبها الأول','First pick your land next to it')); return; } const w=attack(sel,i); sel=w&&ar[i]>1?i:null; draw(); over(); });
+function draw(){ const nm=[LG('إنت','You'),LG('أحمر','Red'),LG('أخضر','Green'),LG('بنفسجي','Purple')]; $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; $('cqP').innerHTML=nm.slice(0,np).map((n,p)=>`<span class="cnq-${p} ${p===turn?'cnq-a':''}">${n} ${cnt(p)} (+${area(p)})</span>`).join(''); $('cqG').innerHTML=ow.map((p,i)=>`<button data-i="${i}" class="cnq-${p} ${i===sel?'cnq-s':''} ${sel!==null&&p!==0&&nb(sel).includes(i)?'cnq-t':''} ${i===fl?'cnq-f':''}">${ar[i]}</button>`).join(''); fl=-1; $('cqE').disabled=st!=='me'; }
+lvUI('cqL',[['1','خصم واحد','1 rival'],['2','خصمين','2 rivals'],['3','3 خصوم','3 rivals']],lvC,'conquestLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('الخريطة مستنياك يا {n} 🗺️','The map awaits, {n} 🗺️'));
+
+</script>
+</body>
+</html>

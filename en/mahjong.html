@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mahjong Solitaire: Match the Tiles | Games World</title>
+<link rel="alternate" hreflang="ar" href="../mahjong.html">
+<link rel="alternate" hreflang="en" href="mahjong.html">
+<meta name="description" content="Play Mahjong Solitaire online for free: remove matching pairs from stacked layers. 3 layouts, and every deal can be solved.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🀄 Mahjong</h1>
+  <div class="opts" style="justify-content:center" id="mjL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="mjg-b" id="mjB" dir="ltr"></div>
+  <div class="mjg-c"><button class="btn" onclick="hint()">💡 Hint</button><button class="btn" onclick="undo()">↩️ Undo</button><button class="btn" onclick="mix()">🔀 Shuffle</button><button class="btn" onclick="deal()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap two tiles with the same picture to remove them.</li>
+      <li>A tile must be free: nothing on top, and its left or right side open.</li>
+      <li>Darker tiles are still locked.</li>
+      <li>If stuck use undo or shuffle. Hints and shuffles add 15 seconds.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Mahjong: start from the top</h2>
+    <p>A calm game of spotting pairs and planning the order.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Clear the top layer first.<br><b>2.</b> Work long rows in from the ends.<br><b>3.</b> With 3 alike, take the two that open more tiles.</p>
+    <h3>Why play</h3>
+    <p>It builds observation and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const PIC=[...'🌸🌻🍀🍎🍋🍇🐟🦋🐢🐞⭐🌙☀️🔔🎈🎁⚓🚗🏠👑'.matchAll(/\p{Emoji}\uFE0F?/gu)].map(m=>m[0]);
+const LAY={e:[[1,1,6,6],[2,2,4,4]],m:[[0,1,8,6],[1,2,6,4],[2,3,4,2]],h:[[0,0,8,8],[2,1,4,6],[3,2,2,4]]}; let T, sel, hist, t0, t1, pen, won, lvC=store.get('mahjongLvl','m'); const K='mahjongBest_';
+const at=(L,z,c,r)=>L.find(t=>t.on&&t.z===z&&t.c===c&&t.r===r), free=(L,t)=>!at(L,t.z+1,t.c,t.r)&&(!at(L,t.z,t.c-1,t.r)||!at(L,t.z,t.c+1,t.r));
+/* بنفكّ التوزيعة بالعكس: كل زوج بيتشال وهو حر، فالحل موجود دايما */
+function assign(ts,pics){ for(let tr=0;tr<400;tr++){ const L=ts.map(t=>({...t,on:true})), out=[]; while(true){ const f=shuffle(L.filter(t=>t.on&&free(L,t))); if(f.length<2) break; out.push([f[0].id,f[1].id]); f[0].on=f[1].on=false; } if(out.length*2!==ts.length) continue; const p=shuffle(pics.slice()); out.forEach((q,i)=>q.forEach(id=>T[id].p=p[i])); return true; } return false; }
+function deal(){ T=[]; LAY[lvC].forEach(([c0,r0,w,h],z)=>{ for(let r=0;r<h;r++) for(let c=0;c<w;c++) T.push({id:T.length,z,c:c0+c,r:r0+r,on:true,p:''}); }); const n=T.length/2, ps=shuffle(PIC.slice()), pics=[]; for(let i=0;i<n;i++) pics.push(ps[Math.floor(i/2)%ps.length]); assign(T,pics); sel=null; hist=[]; pen=0; won=false; t0=0; t1=0; hideShare(); msg(LG('دوس على بلاطتين متشابهتين','Tap two matching tiles')); draw(); }
+const pairs=()=>{ const f=T.filter(t=>t.on&&free(T,t)), o=[]; f.forEach((a,i)=>f.slice(i+1).forEach(b=>{ if(a.p===b.p) o.push([a,b]); })); return o; };
+const secs=()=>t0?Math.floor((t1||Date.now())/1000-t0/1000)+pen:pen;
+function tap(id){ const t=T[id]; if(won||!t.on) return; if(!t0) t0=Date.now(); if(!free(T,t)){ sfx('bad'); msg(LG('البلاطة دي مقفولة','That tile is locked')); return; } if(sel===id) sel=null; else if(sel!==null&&T[sel].p===t.p){ const s=T[sel]; s.on=t.on=false; hist.push([s.id,t.id]); sel=null; sfx('ok'); msg(''); if(!T.some(q=>q.on)) return win(); if(!pairs().length) msg(LG('مفيش أزواج حرة: لخبط أو تراجع','No free pairs: shuffle or undo')); } else { sel=id; sfx('click'); } draw(); }
+function win(){ won=true; t1=Date.now(); draw(); const s=secs(), k=K+lvC, b=bestOf(k,0); if(!b||s<b) store.set(k,s); if(!bestOf('mahjongBest',0)||s<bestOf('mahjongBest',0)) store.set('mahjongBest',s); draw(); sfx('win'); msg(LG(`خلصتها في ${s} ثانية! 🏆`,`Cleared in ${s} seconds! 🏆`)); gameOver('win',LG(`خلصت ماهجونج في ${s} ثانية!`,`I cleared Mahjong in ${s} seconds!`)); }
+function hint(){ if(won) return; const p=pairs()[0]; if(!p){ msg(LG('مفيش أزواج حرة: لخبط أو تراجع','No free pairs: shuffle or undo')); return; } pen+=15; sel=null; draw(); p.forEach(t=>document.querySelector(`[data-m="${t.id}"]`).classList.add('mjg-h')); }
+function undo(){ if(!hist.length||won) return; hist.pop().forEach(i=>T[i].on=true); sel=null; msg(''); draw(); }
+function mix(){ if(won) return; const L=T.filter(t=>t.on), c=new Map(); L.forEach(t=>c.set(t.p,(c.get(t.p)||0)+1)); const pics=[]; c.forEach((n,p)=>{ for(let i=0;i<n/2;i++) pics.push(p); }); sel=null; if(assign(L,pics)){ pen+=15; hist=[]; msg(LG('اتلخبطوا 🔀','Shuffled 🔀')); } else msg(LG('الشكل ده مينفعش يتلخبط، جرّب تراجع','This shape cannot be shuffled, try undo')); draw(); }
+function stat(){ const b=bestOf(K+lvC,0); $('stats').innerHTML=`${LG('باقي','Left')} <b>${T.filter(t=>t.on).length}</b> · ⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${b||'-'}</b>`; }
+function draw(){ stat(); $('mjB').innerHTML=T.filter(t=>t.on).map(t=>`<button data-m="${t.id}" class="${free(T,t)?'':'mjg-x'} ${sel===t.id?'mjg-s':''}" style="left:${t.c*12.3+1-t.z*.9}%;top:${t.r*12.1+2.5-t.z*1.3}%;z-index:${t.z*100+t.r+1}">${t.p}</button>`).join(''); }
+$('mjB').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(b) tap(+b.dataset.m); }); setInterval(()=>{ if(t0&&!won) stat(); },1000);
+lvUI('mjL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'mahjongLvl',v=>{ lvC=v; deal(); });
+deal();
+welcome(0,'',LG('ركّز يا {n} 🀄','Focus, {n} 🀄'));
+
+</script>
+</body>
+</html>

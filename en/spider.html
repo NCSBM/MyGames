@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spider Solitaire Online | Games World</title>
+<link rel="alternate" hreflang="ar" href="../spider.html">
+<link rel="alternate" hreflang="en" href="spider.html">
+<meta name="description" content="Play Spider Solitaire online for free: 10 columns, 104 cards, build 8 runs from king to ace. One or two suits, unlimited undo.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🕷️ Spider Solitaire</h1>
+  <div class="opts" style="justify-content:center" id="spL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="spd-b"><button class="btn" id="spD" onclick="dealRow()"></button><button class="btn" onclick="undo()">↩️ Undo</button><button class="btn" onclick="deal()">🔄 New</button></div>
+  <div class="spd-t" id="spT" dir="ltr"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Build columns downward: king, queen... to ace.</li>
+      <li>A card can go on any card one rank higher, but a run moves together only if it is one suit.</li>
+      <li>Tap a card, then a column. Tapping twice sends it to the best place.</li>
+      <li>When stuck, press "Deal" to add a card to every column.</li>
+      <li>A full run in one suit leaves by itself. Clear 8 to win.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Spider Solitaire: start with one suit</h2>
+    <p>One of the best known solitaires, harder with more suits.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Turn face-down cards quickly.<br><b>2.</b> Empty a column and use it as working space.<br><b>3.</b> Tidy up before dealing a new row.</p>
+    <h3>Why play</h3>
+    <p>It builds patience and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='spiderWins', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥'; let col, stock, done, sel=null, hist, won, lvC=store.get('spiderLvl','1');
+/* الورقة رقم: النوع*13 + القيمة، والمقلوبة سالبة ناقص واحد */
+const up=v=>v>=0, rk=v=>v%13, su=v=>Math.floor(v/13), snap=()=>JSON.stringify([col,stock,done]);
+function deal(){ const d=[]; for(let i=0;i<8;i++) for(let r=0;r<13;r++) d.push((lvC==='2'?i%2:0)*13+r); shuffle(d); col=Array.from({length:10},()=>[]); for(let i=0;i<54;i++) col[i%10].push(-1-d.pop()); col.forEach(c=>c.push(-1-c.pop())); stock=d; done=0; hist=[]; sel=null; won=false; hideShare(); msg(LG('دوس على ورقة وبعدين على العمود','Tap a card, then a column')); draw(); }
+function run(c,i){ const a=col[c]; if(i<0||i>=a.length||!up(a[i])) return false; for(let k=i;k<a.length-1;k++) if(su(a[k])!==su(a[k+1])||rk(a[k+1])!==rk(a[k])-1) return false; return true; }
+function settle(){ col.forEach((a,c)=>{ if(a.length>=13&&rk(a[a.length-1])===0&&up(a[a.length-13])&&rk(a[a.length-13])===12&&run(c,a.length-13)){ a.length-=13; done++; sfx('ok'); msg(LG('سلسلة كاملة! 🎉','Full run! 🎉')); } if(a.length&&!up(a[a.length-1])) a.push(-1-a.pop()); }); if(done===8&&!won){ won=true; store.set(K,bestOf(K,0)+1); sfx('win'); msg(LG('مبروك! خلصت الـ8 سلاسل 🏆','Well done! All 8 runs cleared 🏆')); draw(); gameOver('win',LG('خلصت سوليتير العنكبوت!','I cleared Spider Solitaire!')); } }
+const can=(v,t)=>t!==sel.c&&(!col[t].length||rk(col[t][col[t].length-1])===rk(v)+1);
+function move(t){ const v=col[sel.c][sel.i]; if(!can(v,t)) return false; hist.push(snap()); const k=col[sel.c].splice(sel.i); col[t].push(...k); sel=null; sfx('click'); msg(''); settle(); draw(); return true; }
+function auto(){ const v=col[sel.c][sel.i]; let b=-1, bs=0; for(let t=0;t<10;t++) if(can(v,t)){ const a=col[t], s=!a.length?1:su(a[a.length-1])===su(v)?3:2; if(s===1&&sel.i===0) continue; if(s>bs){ bs=s; b=t; } } return b>=0&&move(b); }
+function dealRow(){ if(!stock.length||won) return; hist.push(snap()); col.forEach(a=>a.push(stock.pop())); sel=null; sfx('click'); settle(); draw(); }
+function undo(){ if(!hist.length||won) return; [col,stock,done]=JSON.parse(hist.pop()); sel=null; draw(); }
+$('spT').addEventListener('click',e=>{ const w=e.target.closest('[data-c]'); if(!w||won) return; const c=+w.dataset.c, b=e.target.closest('[data-i]'), i=b?+b.dataset.i:col[c].length-1; if(sel){ if(sel.c===c&&sel.i===i){ if(!auto()){ sel=null; draw(); } return; } if(sel.c!==c&&move(c)) return; } if(run(c,i)){ sel={c,i}; } else { if(col[c].length) sfx('bad'); sel=null; } draw(); });
+function draw(){ $('stats').innerHTML=`${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b> · ${LG('سلاسل','Runs')} <b>\u2066${done}/8\u2069</b>`; $('spD').textContent=LG('🂠 وزّع ','🂠 Deal ')+'('+stock.length/10+')'; $('spD').disabled=!stock.length;
+  $('spT').innerHTML=col.map((a,c)=>{ const n=a.filter(up).length, of=n>13?15:20; return `<div class="spd-c" data-c="${c}">`+(a.length?a.map((v,i)=>{ const m=i?`style="margin-top:${(up(a[i-1])?of:8)-50}px"`:''; return up(v)?`<button data-i="${i}" ${m} class="spd-u ${su(v)?'spd-r':''} ${sel&&sel.c===c&&i>=sel.i?'spd-s':''}">${RK[rk(v)]}${SU[su(v)]}</button>`:`<button data-i="${i}" ${m} class="spd-d" aria-label="?"></button>`; }).join(''):'<button class="spd-e" aria-label="empty"></button>')+'</div>'; }).join(''); }
+lvUI('spL',[['1','نوع واحد','One suit'],['2','نوعين','Two suits']],lvC,'spiderLvl',v=>{ lvC=v; deal(); });
+deal();
+welcome(0,'',LG('انسج خطتك يا {n} 🕸️','Weave your plan, {n} 🕸️'));
+
+</script>
+</body>
+</html>

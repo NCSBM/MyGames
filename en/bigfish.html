@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hungry Fish: Eat Small, Dodge Big | Games World</title>
+<link rel="alternate" hreflang="ar" href="../bigfish.html">
+<link rel="alternate" hreflang="en" href="bigfish.html">
+<meta name="description" content="Play Hungry Fish online for free: eat fish smaller than you and grow, and dodge the bigger ones. 3 lives and rising speed.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐠 Hungry Fish</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Move your finger or mouse and the orange fish follows.</li>
+      <li>Smaller fish get eaten and make you grow.</li>
+      <li>Bigger fish take a life, and you have 3.</li>
+      <li>Once you grow huge you move to a harder sea and start small again.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Hungry Fish: patience makes you grow</h2>
+    <p>A fast game of comparing sizes at a glance.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Stay near the middle so the sides do not surprise you.<br><b>2.</b> Do not chase a small fish toward a big one.<br><b>3.</b> After a hit you have two seconds of protection.</p>
+    <h3>Why play</h3>
+    <p>It trains reactions and size judgment.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='bigfishBest', CL=['#38bdf8','#a78bfa','#34d399','#f472b6','#facc15']; let me, fs, score, lives, sea, st='ready', sp, safe, tx, ty, tm;
+function reset(){ me={x:180,y:270,r:13,d:1}; fs=[]; score=0; lives=3; sea=1; sp=0; safe=1.5; tx=180; ty=270; tm=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const mv=e=>{ const p=pt(e); tx=p.x; ty=p.y; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } mv(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(st==='play') mv(e); });
+function spawn(){ const small=Math.random()<.62, r=small?Math.max(6,me.r*(.4+Math.random()*.48)):Math.min(62,me.r*(1.18+Math.random()*.9)), d=Math.random()<.5?1:-1; fs.push({r,d,x:d>0?-r*1.6:W+r*1.6,y:30+Math.random()*(H-60),v:(45+Math.random()*45)*(1+.13*(sea-1)),w:Math.random()*6,c:CL[Math.floor(Math.random()*5)]}); }
+function step(dt){ if(st!=='play') return; tm+=dt; safe-=dt; const dx=tx-me.x, dy=ty-me.y, l=Math.hypot(dx,dy), v=Math.min(l*7,270); if(l>1){ me.x+=dx/l*Math.min(l,v*dt); me.y+=dy/l*Math.min(l,v*dt); if(Math.abs(dx)>4) me.d=Math.sign(dx); }
+  sp-=dt; if(sp<=0&&fs.length<16){ if(!fs.some(f=>f.r<me.r)) { spawn(); } spawn(); sp=Math.max(.32,.62-.04*sea); }
+  for(const f of fs.slice()){ f.x+=f.d*f.v*dt; f.y+=Math.sin(tm*2+f.w)*12*dt; if((f.d>0&&f.x>W+f.r*1.7)||(f.d<0&&f.x<-f.r*1.7)){ fs.splice(fs.indexOf(f),1); continue; } const ex=(f.x-me.x)/1.25, ey=(f.y-me.y)/.8; if(Math.hypot(ex,ey)<(f.r+me.r)*.82){ if(f.r<me.r){ fs.splice(fs.indexOf(f),1); score+=Math.max(1,Math.round(f.r/5)); me.r+=.28+f.r*.022; sfx('click'); if(me.r>44){ sea++; me.r=13; score+=50; fs=[]; safe=2; sfx('win'); msg(LG('بحر جديد! 🌊 ','New sea! 🌊 ')+sea); } } else if(safe<=0){ lives--; safe=2; sfx('bad'); me.r=Math.max(12,me.r*.85); if(!lives){ st='over'; finish(K,score,'نقطة','points',`جبت ${score} نقطة في السمكة الجعانة!`,`I scored ${score} in Hungry Fish!`); return; } } } } }
+function fish(X,Y,r,d,c,me_){ x.save(); x.translate(X,Y); x.scale(d,1); x.fillStyle=c; x.beginPath(); x.moveTo(-r*1.0,0); x.lineTo(-r*1.65,-r*.65); x.lineTo(-r*1.65,r*.65); x.closePath(); x.fill(); x.beginPath(); x.ellipse(0,0,r*1.25,r*.8,0,0,7); x.fill(); if(me_){ x.strokeStyle='#fff'; x.lineWidth=2; x.stroke(); } x.fillStyle='#fff'; x.beginPath(); x.arc(r*.7,-r*.2,r*.2,0,7); x.fill(); x.fillStyle='#0f172a'; x.beginPath(); x.arc(r*.75,-r*.2,r*.1,0,7); x.fill(); x.restore(); }
+function render(){ x.fillStyle=['#075985','#1e3a8a','#134e4a','#4c1d95'][(sea-1)%4]; x.fillRect(0,0,W,H); x.fillStyle='rgba(255,255,255,.12)'; for(let i=0;i<12;i++){ x.beginPath(); x.arc((i*83)%W,H-((tm*(14+i%5*6)+i*61)%(H+20)),2+i%4,0,7); x.fill(); } for(const f of fs) fish(f.x,f.y,f.r,f.d,f.c); if(st!=='over'&&(safe<=0||Math.floor(tm*8)%2===0||st==='ready')) fish(me.x,me.y,me.r,me.d,'#f97316',true);
+  txt(score,12,22,24,'#fff','left'); txt('❤️'.repeat(Math.max(0,lives)),W-12,22,16,'#fff','right'); x.fillStyle='rgba(0,0,0,.35)'; x.fillRect(110,14,140,10); x.fillStyle='#f97316'; x.fillRect(110,14,140*Math.min(1,(me.r-12)/32),10); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,200,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,270,22); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('كُل كويس يا {n} 🐠','Eat well, {n} 🐠'));
+
+</script>
+</body>
+</html>
