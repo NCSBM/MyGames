@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة حجارة الجليد: كيرلنج ضد الكمبيوتر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="curling.html">
+<link rel="alternate" hreflang="en" href="en/curling.html">
+<meta name="description" content="العب كيرلنج أونلاين ببلاش ضد الكمبيوتر: زحلق الحجر على الجليد وقرّبه من المركز، وخبّط حجارة الخصم برّه. 3 أشواط و3 مستويات.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🥌 حجارة الجليد</h1>
+  <div class="crl-l opts" id="crlL"></div>  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب من أي مكان وسيب عشان ترمي الحجر، وطول السحبة هو قوة الرمية.</li>
+      <li>كل لاعب عنده 4 حجارة في الشوط، بالتبادل. إنت الأزرق.</li>
+      <li>تقدر تخبّط حجارة الكمبيوتر وتطلعها برّه.</li>
+      <li>في آخر الشوط، صاحب أقرب حجر ياخد نقطة عن كل حجر أقرب من أحسن حجر للتاني.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>حجارة الجليد: الدقة قبل القوة</h2>
+    <p>لعبة شتوية بتجمع بين الدقة والتكتيك.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> سيب حجر قدّام المركز يحمي حجارتك.<br><b>2.</b> آخر رمية هي الأهم، وفّر لها مكان.<br><b>3.</b> الخبطة الخفيفة بتزق حجرك لجوه.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التقدير والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='curlingWins', R=13, HX=180, HY=115, SX=180, SY=500, FR=70, DT=1/120; let ss, turn, thrown, end_, sc, st='aim', drag=null, acc=0, lvC=store.get('curlingLvl','m'), gid=0;
+function adv(a){ let mv=false; for(const s of a){ const v=Math.hypot(s.vx,s.vy); if(v>0){ const nv=Math.max(0,v-FR*DT); s.vx*=nv/v; s.vy*=nv/v; s.x+=s.vx*DT; s.y+=s.vy*DT; if(nv>0) mv=true; } }
+  for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++){ const p=a[i], q=a[j], dx=q.x-p.x, dy=q.y-p.y, d=Math.hypot(dx,dy)||1; if(d<2*R){ const nx=dx/d, ny=dy/d, k=((p.vx-q.vx)*nx+(p.vy-q.vy)*ny)*.95; if(k>0){ p.vx-=k*nx; p.vy-=k*ny; q.vx+=k*nx; q.vy+=k*ny; mv=true; } const o=(2*R-d)/2; p.x-=nx*o; p.y-=ny*o; q.x+=nx*o; q.y+=ny*o; } }
+  for(let i=a.length-1;i>=0;i--){ const s=a[i]; if(s.x<8||s.x>W-8||s.y<20) a.splice(i,1); } return mv; }
+const dist=s=>Math.hypot(s.x-HX,s.y-HY);
+function pts(a){ const d=[[],[]]; for(const s of a) if(dist(s)<=75+R) d[s.o].push(dist(s)); d[0].sort((p,q)=>p-q); d[1].sort((p,q)=>p-q); const w=(d[0][0]??1e9)<(d[1][0]??1e9)?0:1; const lim=d[1-w][0]??1e9; return [w,d[w].filter(v=>v<lim).length]; }
+const mk=(o,a,v)=>({o,x:SX,y:SY,vx:Math.cos(a)*v,vy:Math.sin(a)*v});
+function cpu(){ let best=-1e9, bs=[-Math.PI/2,235]; const tgt=ss.filter(s=>s.o===0&&dist(s)<90), n=lvC==='e'?12:lvC==='m'?45:110; for(let i=0;i<n;i++){ let a=-Math.PI/2+(Math.random()-.5)*.36, v=205+Math.random()*60; if(tgt.length&&i%3===0){ const t=tgt[i%tgt.length]; a=Math.atan2(t.y-SY,t.x-SX+(Math.random()-.5)*16); v=250+Math.random()*130; } const b=ss.map(s=>({...s})); b.push(mk(1,a,v)); let g=0; while(adv(b)&&g++<1500); const [w,p]=pts(b); let e=(w?1:-1)*p*100; for(const s of b) e+=(s.o?1:-1)*Math.max(0,90-dist(s))*.3; if(e>best){ best=e; bs=[a,v]; } } const nz=lvC==='e'?.05:lvC==='m'?.02:.004; return [bs[0]+(Math.random()-.5)*2*nz,bs[1]*(1+(Math.random()-.5)*2*nz)]; }
+function shoot(o,a,v){ ss.push(mk(o,a,v)); st='run'; sfx('click'); msg(''); }
+function next(){ if(thrown>=8){ const [w,p]=pts(ss); sc[w]+=p; st='wait'; msg(p?(w?LG('الكمبيوتر أخد ','Computer scores '):LG('أخدت ','You score '))+p:LG('محدش أخد نقط','No points')); sfx(p?(w?'bad':'win'):'click'); const my=gid; setTimeout(()=>{ if(my!==gid) return; end_++; if(end_>3){ over(); return; } ss=[]; thrown=0; turn=end_===2?1:0; go(); },1700); return; } go(); }
+function go(){ if(turn===0){ st='aim'; msg(LG('دورك: اسحب وسيب','Your turn: drag and release')); } else { st='cpu'; msg(LG('دور الكمبيوتر','Computer\'s turn')); const my=gid; setTimeout(()=>{ if(my!==gid) return; const [a,v]=cpu(); shoot(1,a,v); },600); } }
+function over(){ st='over'; const w=sc[0]>sc[1], d=sc[0]===sc[1]; if(w) store.set(K,bestOf(K,0)+1); stat(); msg(w?LG('كسبت! 🏆','You win! 🏆'):d?LG('تعادل','Draw'):LG('الكمبيوتر كسب','The computer wins')); sfx(w?'win':'lose'); gameOver(w?'win':d?'draw':'lose',LG(`${sc[0]} - ${sc[1]} في حجارة الجليد!`,`${sc[0]} - ${sc[1]} in Ice Stones!`)); }
+function stat(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; }
+function reset(){ gid++; ss=[]; thrown=0; turn=0; end_=1; sc=[0,0]; drag=null; hideShare(); stat(); go(); }
+const aim=()=>{ const dx=drag.x-drag.x0, dy=drag.y-drag.y0, d=Math.hypot(dx,dy); return d<15||dy>-8?null:[Math.atan2(dy,dx),Math.min(400,130+d*1.1)]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st!=='aim') return; const p=pt(e); drag={x0:p.x,y0:p.y,x:p.x,y:p.y}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(drag){ const p=pt(e); drag.x=p.x; drag.y=p.y; } });
+cv.addEventListener('pointerup',()=>{ if(!drag) return; const a=aim(); drag=null; if(a&&st==='aim') shoot(0,a[0],a[1]); }); cv.addEventListener('pointercancel',()=>drag=null);
+function step(dt){ if(st!=='run') return; acc+=dt; while(acc>=DT){ acc-=DT; if(!adv(ss)){ thrown++; turn=1-turn; next(); return; } } }
+function render(){ x.fillStyle='#e0f2fe'; x.fillRect(0,0,W,H); for(const [r,c] of [[75,'#2563eb'],[50,'#f8fafc'],[27,'#dc2626'],[9,'#f8fafc']]){ x.fillStyle=c; x.beginPath(); x.arc(HX,HY,r,0,7); x.fill(); } x.strokeStyle='#93c5fd'; x.lineWidth=1; x.beginPath(); x.moveTo(HX,20); x.lineTo(HX,H); x.stroke();
+  const D1=(X,Y,o)=>{ x.fillStyle='#475569'; x.beginPath(); x.arc(X,Y,R,0,7); x.fill(); x.fillStyle=o?'#fbbf24':'#1d4ed8'; x.beginPath(); x.arc(X,Y,8,0,7); x.fill(); }; for(const s of ss) D1(s.x,s.y,s.o); if(st==='aim'||st==='cpu') D1(SX,SY,turn);
+  if(drag){ const a=aim(); if(a){ const d=a[1]*a[1]/(2*FR)*.35; x.strokeStyle='#0f172a'; x.lineWidth=3; x.setLineDash([6,6]); x.beginPath(); x.moveTo(SX,SY); x.lineTo(SX+Math.cos(a[0])*d,SY+Math.sin(a[0])*d); x.stroke(); x.setLineDash([]); } }
+  x.fillStyle='#0f172a'; x.fillRect(0,H-26,W,26); txt(LG('إنت ','You ')+(sc?sc[0]:0),12,H-12,16,'#93c5fd','left'); txt(LG('الكمبيوتر ','CPU ')+(sc?sc[1]:0),W-12,H-12,16,'#fde68a','right'); txt(LG('شوط ','End ')+'\u2066'+Math.min(3,end_)+'/3\u2069 · 🥌'+(8-thrown),W/2,H-12,14); }
+function lv(){ $('crlL').innerHTML=[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']].map(l=>`<button class="opt ${l[0]===lvC?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); }
+$('crlL').addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; lvC=b.dataset.l; store.set('curlingLvl',lvC); lv(); reset(); });
+lv(); reset(); runLoop(step,render);
+welcome(0,'',LG('ركّز في المركز يا {n} 🥌','Aim for the centre, {n} 🥌'));
+
+</script>
+</body>
+</html>

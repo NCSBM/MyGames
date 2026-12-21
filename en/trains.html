@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Train Switch: Send Each Train Home | Games World</title>
+<link rel="alternate" hreflang="ar" href="../trains.html">
+<link rel="alternate" hreflang="en" href="trains.html">
+<meta name="description" content="Play Train Switch online for free: flip the track switches so every train reaches the station of its colour. It speeds up and you have 3 mistakes.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚂 Train Switch</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Trains come down from the top, each with a colour.</li>
+      <li>Tap a switch (circle) to change its direction.</li>
+      <li>Send each train to the station with the same colour and number.</li>
+      <li>Each correct train is a point and the speed grows. 3 mistakes end the game.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Train Switch: think about the next train</h2>
+    <p>A game of tracking several goals at once.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Set the lower switches first.<br><b>2.</b> Flip a switch as soon as a train passes it.<br><b>3.</b> Check a train's colour while it is still at the top.</p>
+    <h3>Why play</h3>
+    <p>It trains divided attention.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='trainsBest', ST=[[45,470],[135,470],[225,470],[315,470]], SW=[[180,140],[90,290],[270,290]], CL=['#ef4444','#3b82f6','#22c55e','#f59e0b']; let sw, tr, score, miss, sp, nt, st='ready';
+function reset(){ sw=[0,0,0]; tr=[]; score=0; miss=0; nt=.3; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); return; } const p=pt(e); let b=-1, bd=62; SW.forEach((s,i)=>{ const d=Math.hypot(p.x-s[0],p.y-s[1]); if(d<bd){ bd=d; b=i; } }); if(b>=0){ sw[b]=1-sw[b]; sfx('click'); } });
+/* كل قطر ماشي من نقطة لنقطة: فوق ثم التحويلة ثم التحويلة التانية ثم المحطة */
+const node=k=>k===0?[180,20]:k<=3?SW[k-1]:ST[k-4];
+function step(dt){ if(st!=='play') return; sp=62+Math.min(70,score*2.2); nt-=dt; if(nt<=0){ tr.push({c:Math.floor(Math.random()*4),a:0,b:1,t:0,x:180,y:20}); nt=Math.max(1.35,3.1-score*.055); }
+  for(const q of tr.slice()){ const A=node(q.a), B=node(q.b), L=Math.hypot(B[0]-A[0],B[1]-A[1]); q.t+=sp*dt/L; if(q.t>=1){ if(q.b>=4){ tr.splice(tr.indexOf(q),1); if(q.b-4===q.c){ score++; sfx('ok'); } else { miss++; sfx('bad'); if(miss>=3){ st='over'; finish(K,score,'قطر','trains',`وصّلت ${score} قطر في محوّل القطارات!`,`I sent ${score} trains home!`); return; } } continue; } const s=q.b-1; q.a=q.b; q.b=s===0?2+sw[0]:4+(s-1)*2+sw[s]; q.t=0; } const a=node(q.a), b=node(q.b); q.x=a[0]+(b[0]-a[0])*q.t; q.y=a[1]+(b[1]-a[1])*q.t; } }
+function render(){ x.fillStyle='#14321f'; x.fillRect(0,0,W,H); const ln=(a,b,on)=>{ x.strokeStyle=on?'#fde68a':'#57534e'; x.lineWidth=on?8:6; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }; ln([180,0],SW[0],true); for(const on of [0,1]) SW.forEach((s,i)=>[0,1].forEach(d=>{ if((sw[i]===d?1:0)===on) ln(s,i===0?SW[1+d]:ST[(i-1)*2+d],on===1); }));
+  ST.forEach((s,i)=>{ x.fillStyle=CL[i]; x.beginPath(); x.roundRect(s[0]-34,s[1]-14,68,46,10); x.fill(); txt('🏠'+(i+1),s[0],s[1]+10,20); }); SW.forEach((s,i)=>{ x.fillStyle='#0f172a'; x.beginPath(); x.arc(s[0],s[1],23,0,7); x.fill(); x.strokeStyle='#fde68a'; x.lineWidth=3; x.stroke(); emo(sw[i]?'↘️':'↙️',s[0],s[1],24); });
+  for(const q of tr){ x.fillStyle=CL[q.c]; x.beginPath(); x.arc(q.x,q.y,17,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=2; x.stroke(); txt(q.c+1,q.x,q.y+1,17); }
+  txt(score,12,22,26,'#fff','left'); txt('❤️'.repeat(Math.max(0,3-miss)),W-12,22,16,'#fff','right'); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,220,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,220,22); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('كله على القضبان يا {n} 🚂','All aboard, {n} 🚂'));
+
+</script>
+</body>
+</html>
