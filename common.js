@@ -131,10 +131,10 @@ const store={
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 /* الثيمات: الكرتوني هو الافتراضي، والتغيير بيتحفظ على الجهاز */
-const THEMES=[['cartoon','🎨 كرتوني','🎨 Cartoon'],['classic','🌙 داكن','🌙 Dark'],['light','☀️ فاتح','☀️ Light'],['egypt','🏺 مصري','🏺 Egyptian']];
-let THEME=store.get('theme','classic'); if(!THEMES.some(t=>t[0]===THEME)) THEME='classic';
-document.documentElement.dataset.theme=THEME;
-function setTheme(k){ if(!THEMES.some(t=>t[0]===k)) return; THEME=k; store.set('theme',k); document.documentElement.dataset.theme=k; const b=document.getElementById('themeB'); if(b) b.textContent=THEMES.find(t=>t[0]===k)[EN?2:1]; }
+const GW_THEMES=[['cartoon','🎨 كرتوني','🎨 Cartoon'],['classic','🌙 داكن','🌙 Dark'],['light','☀️ فاتح','☀️ Light'],['egypt','🏺 مصري','🏺 Egyptian']];
+let GW_THEME=store.get('theme','classic'); if(!GW_THEMES.some(t=>t[0]===GW_THEME)) GW_THEME='classic';
+document.documentElement.dataset.theme=GW_THEME;
+function setTheme(k){ if(!GW_THEMES.some(t=>t[0]===k)) return; GW_THEME=k; store.set('theme',k); document.documentElement.dataset.theme=k; const b=document.getElementById('themeB'); if(b) b.textContent=GW_THEMES.find(t=>t[0]===k)[EN?2:1]; }
 /* إيقاف مؤقت للألعاب اللي بتتحرك لوحدها (زرار أو حرف P)، وبيقف تلقائي لو خرجت من التابة */
 const GWP={paused:false,_i:false,
   init(){ if(this._i||ROOM) return; this._i=true;
@@ -406,11 +406,11 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
     icon(); nav.appendChild(b);
     const tb=document.createElement('button'); tb.type='button'; tb.id='themeB'; tb.title=LG('غيّر الثيم','Change theme');
     const menu=document.createElement('div'); menu.id='themeMenu'; menu.hidden=true;
-    menu.innerHTML=THEMES.map(t=>`<button type="button" data-t="${t[0]}">${t[EN?2:1]}</button>`).join('');
+    menu.innerHTML=GW_THEMES.map(t=>`<button type="button" data-t="${t[0]}">${t[EN?2:1]}</button>`).join('');
     menu.onclick=e=>{ const k=e.target.dataset&&e.target.dataset.t; if(!k) return; setTheme(k); menu.hidden=true; sfx('click'); };
     tb.onclick=e=>{ e.stopPropagation(); menu.hidden=!menu.hidden; };
     document.addEventListener('click',e=>{ if(!menu.contains(e.target)&&e.target!==tb) menu.hidden=true; });
-    nav.appendChild(tb); nav.appendChild(menu); setTheme(THEME);
+    nav.appendChild(tb); nav.appendChild(menu); setTheme(GW_THEME);
   }
   if(f && !f.children.length)
     f.innerHTML=EN?`<a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a><p>© ${new Date().getFullYear()} Games World</p>`:`<a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a><p>© ${new Date().getFullYear()} عالم الألعاب</p>`;
