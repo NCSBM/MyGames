@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mosaic: Colour by Numbers Logic | Games World</title>
+<link rel="alternate" hreflang="ar" href="../mosaic.html">
+<link rel="alternate" hreflang="en" href="mosaic.html">
+<meta name="description" content="Play Mosaic online for free: each number tells how many cells are black in the 3×3 square around it. A logic puzzle with no guessing.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧩 Mosaic</h1>
+  <div class="opts" style="justify-content:center" id="msL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="msa-g" id="msG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 Hint</button> <button class="btn" onclick="clr()">🧹 Clear</button> <button class="btn" onclick="gen()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>A number tells how many cells around it, including itself, are black (a 3×3 square).</li>
+      <li>Tap once for black, twice for white, three times to clear.</li>
+      <li>A number fades when complete and turns red when wrong.</li>
+      <li>Every puzzle can be solved by logic alone.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Mosaic: start with 0 and 9</h2>
+    <p>Close to minesweeper but with no risk.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> 0 means all white around it and 9 means all black.<br><b>2.</b> Edge numbers have fewer cells: 6 on an edge and 4 in a corner.<br><b>3.</b> Compare two neighbouring numbers and their difference.</p>
+    <h3>Why play</h3>
+    <p>It builds logic and focus.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='mosaicBest'; let N, sol, cl, mk, AR, t0, t1, pen, won, lvC=store.get('mosaicLvl','6');
+const area=n=>Array.from({length:n*n},(_,k)=>{ const r=Math.floor(k/n), c=k%n, o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) if(r+a>=0&&c+b>=0&&r+a<n&&c+b<n) o.push((r+a)*n+c+b); return o; });
+/* حل بالمنطق بس: رقم لوحده، أو مقارنة رقمين متداخلين */
+function logic(cu,n){ const g=Array(n*n).fill(-1); let ch=true; const L=[]; cu.forEach((v,k)=>{ if(v>=0) L.push(k); }); while(ch){ ch=false; const st_=new Map(); for(const k of L){ const u=[]; let b=0; for(const j of AR[k]) g[j]<0?u.push(j):b+=g[j]; const w=cu[k]-b; if(!u.length) continue; if(w===0||w===u.length){ u.forEach(j=>g[j]=w?1:0); ch=true; } else st_.set(k,[u,w]); } if(ch) continue; const E=[...st_.entries()]; for(let i=0;i<E.length&&!ch;i++) for(let q=0;q<E.length&&!ch;q++){ if(i===q) continue; const [ka,[A,a]]=E[i], [kb,[B,b]]=E[q]; if(Math.abs(Math.floor(ka/n)-Math.floor(kb/n))>2||Math.abs(ka%n-kb%n)>2) continue; const oa=A.filter(j=>!B.includes(j)), ob=B.filter(j=>!A.includes(j)); if(!oa.length&&!ob.length) continue; if(a-b===oa.length){ oa.forEach(j=>g[j]=1); ob.forEach(j=>g[j]=0); ch=true; } } } return g.every(v=>v>=0); }
+function gen(){ N=+lvC; AR=area(N); while(true){ sol=Array.from({length:N*N},()=>Math.random()<.55?1:0); for(let i=0;i<N*N*.5;i++){ const k=Math.floor(Math.random()*N*N), s=AR[k].reduce((a,j)=>a+sol[j],0); sol[k]=s*2>AR[k].length?1:0; } const q=sol.reduce((a,b)=>a+b,0)/(N*N); if(q<.3||q>.75) continue; cl=sol.map((_,k)=>AR[k].reduce((a,j)=>a+sol[j],0)); if(!logic(cl,N)) continue; let left=N*N; for(const k of shuffle([...Array(N*N).keys()])){ if(left<=N*N*.42) break; const v=cl[k]; cl[k]=-1; if(logic(cl,N)) left--; else cl[k]=v; } break; } pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('دوسة أسود، دوستين أبيض','One tap black, two taps white')); }
+function clr(q){ if(won&&!q) return; mk=Array(N*N).fill(0); won=false; draw(); }
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function check(){ if(sol.some((v,k)=>v!==(mk[k]===1?1:0))) return; won=true; t1=Date.now(); const s=secs(), q=K+'_'+N, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(`اللوحة كملت في ${s} ثانية 🏆`,`Mosaic done in ${s} seconds 🏆`)); gameOver('win',LG(`حليت الفسيفساء في ${s} ثانية!`,`I solved Mosaic in ${s} seconds!`)); }
+function tap(k){ if(won) return; if(!t0) t0=Date.now(); mk[k]=(mk[k]+1)%3; sfx('click'); check(); draw(); }
+function hint(){ if(won) return; const o=[...Array(N*N).keys()].filter(k=>mk[k]!==(sol[k]?1:2)); if(!o.length) return; if(!t0) t0=Date.now(); const k=o[Math.floor(Math.random()*o.length)]; mk[k]=sol[k]?1:2; pen+=8; check(); draw(); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+N,0)||'-'}</b>`; }
+function draw(){ stat(); $('msG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('msG').innerHTML=mk.map((v,k)=>{ let c=''; if(cl[k]>=0){ const b=AR[k].filter(j=>mk[j]===1).length, u=AR[k].filter(j=>!mk[j]).length; c=b>cl[k]||b+u<cl[k]?'msa-e':b===cl[k]&&!u?'msa-k':''; } return `<button data-k="${k}" class="${v===1?'msa-b':v===2?'msa-w':''} ${c}" aria-label="${k}">${cl[k]>=0?cl[k]:''}</button>`; }).join(''); }
+$('msG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); }); setInterval(()=>{ if(t0&&!won) stat(); },1000);
+lvUI('msL',[['5','5×5','5×5'],['6','6×6','6×6'],['8','8×8','8×8'],['10','10×10','10×10']],lvC,'mosaicLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('لوّن بالمنطق يا {n} 🧩','Shade with logic, {n} 🧩'));
+
+</script>
+</body>
+</html>

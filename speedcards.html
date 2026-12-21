@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة سباق الورق: أسرع إيد تكسب | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="speedcards.html">
+<link rel="alternate" hreflang="en" href="en/speedcards.html">
+<meta name="description" content="العب سباق الورق أونلاين ببلاش ضد الكمبيوتر: مفيش أدوار، حط ورقك أعلى أو أقل بواحد بأسرع ما يمكن وخلّص الأول.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚡ سباق الورق</h1>
+  <div class="opts" style="justify-content:center" id="scL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="spc-r" id="scC" dir="ltr"></div>
+  <div class="spc-r spc-m" id="scM" dir="ltr"></div>
+  <div class="spc-r" id="scH" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" id="scG" onclick="go()"></button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل واحد عنده 5 أوراق في إيده و15 في الكومة.</li>
+      <li>دوس على ورقة أعلى أو أقل بواحد من أي ورقة في النص.</li>
+      <li>مفيش أدوار: العب بأسرع ما تقدر قبل الكمبيوتر.</li>
+      <li>لو محدش عارف يلعب بتتقلب ورقتين جداد لوحدهم.</li>
+      <li>أول واحد يخلّص كل ورقه يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سباق الورق: عينك على النص</h2>
+    <p>لعبة ورق سرعتها بتخليك متغمضش.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> جهّز الورقة الجاية قبل ما تحط الأولى.<br><b>2.</b> لو ورقتين ينفعوا ابدأ باللي بيفتح التانية.<br><b>3.</b> الآس بيمشي مع الملك والاتنين.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي سرعة الملاحظة والقرار.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='speedcardsWins', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥♣♦'; let h, d, m, side, st='idle', lvC=store.get('speedcardsLvl','m'), ct, stuck, tI=null, lt;
+const near=(a,b)=>{ const q=Math.abs(a%13-b%13); return q===1||q===12; };
+function deal(){ const a=shuffle(Array.from({length:52},(_,i)=>i)); h=[a.splice(0,5),a.splice(0,5)]; d=[a.splice(0,15),a.splice(0,15)]; m=[a.pop(),a.pop()]; side=a; ct=1.5; stuck=0; }
+function play(p,i,q){ const c=h[p][i]; if(c===undefined||c<0||!near(c,m[q])) return false; side.unshift(m[q]); m[q]=c; if(d[p].length) h[p][i]=d[p].pop(); else h[p].splice(i,1); sfx(p?'click':'ok'); stuck=0; if(!h[p].length) end(p===0); draw(); return true; }
+const can=p=>h[p].some(c=>near(c,m[0])||near(c,m[1]));
+function end(w){ st='over'; clearInterval(tI); tI=null; if(w) store.set(K,bestOf(K,0)+1); msg(w?LG('خلّصت الأول! 🏆','You finished first! 🏆'):LG('الكمبيوتر أسرع المرة دي','The computer was faster')); sfx(w?'win':'lose'); gameOver(w?'win':'lose',LG('لعبت سباق الورق ضد الكمبيوتر!','I played Speed Cards vs the computer!')); }
+function flip(){ for(let q=0;q<2;q++){ if(side.length){ const o=m[q]; m[q]=side.splice(Math.floor(Math.random()*side.length),1)[0]; side.push(o); } } stuck=0; ct=Math.max(ct,.9); sfx('click'); msg(LG('ورق جديد!','New cards!')); draw(); }
+function tick(dt){ if(st!=='play') return; if(!can(0)&&!can(1)){ stuck+=dt; if(stuck>.9) flip(); return; } if(!can(0)&&can(1)) ct=Math.min(ct,1); ct-=dt; if(ct<=0){ const T={e:3,m:1.9,h:1.15}[lvC]; ct=T*(.7+Math.random()*.6); for(let i=0;i<h[1].length;i++) for(let q=0;q<2;q++) if(near(h[1][i],m[q])){ play(1,i,q); return; } } }
+function go(){ hideShare(); deal(); st='play'; lt=performance.now(); clearInterval(tI); tI=setInterval(()=>{ const n=performance.now(), q=Math.min(.3,(n-lt)/1000); lt=n; if(!document.hidden) tick(q); },80); msg(LG('يلا بسرعة!','Go, fast!')); draw(); }
+const fc=c=>RK[c%13]+SU[Math.floor(c/13)], rd=c=>Math.floor(c/13)%2?'spd-r':'';
+function draw(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; $('scG').textContent=st==='idle'?LG('▶️ ابدأ','▶️ Start'):LG('🔄 جديد','🔄 New'); $('scC').innerHTML=h[1].map(()=>'<i class="spd-d"></i>').join('')+`<b>+${d[1].length}</b>`; $('scM').innerHTML=m.map(c=>st==='idle'?'<i class="spd-d"></i>':`<i class="spd-u ${rd(c)}">${fc(c)}</i>`).join(''); $('scH').innerHTML=h[0].map((c,i)=>st==='idle'?'<i class="spd-d"></i>':`<button class="spd-u ${rd(c)}" data-i="${i}">${fc(c)}</button>`).join('')+`<b>+${d[0].length}</b>`; }
+$('scH').addEventListener('pointerdown',e=>{ const b=e.target.closest('[data-i]'); if(!b||st!=='play') return; e.preventDefault(); const i=+b.dataset.i; if(!play(0,i,0)&&!play(0,i,1)){ sfx('bad'); msg(LG('مش جنبها','Does not fit')); } else if(st==='play') msg(''); });
+deal(); draw(); msg(LG('دوس ابدأ','Press Start'));
+lvUI('scL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'speedcardsLvl',v=>{ lvC=v; if(st==='play') go(); });
+welcome(0,'',LG('سخّن إيدك يا {n} ⚡','Warm up, {n} ⚡'));
+
+</script>
+</body>
+</html>

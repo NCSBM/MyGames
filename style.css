@@ -1398,3 +1398,12 @@ html[data-theme="egypt"] .opt.sel{background:var(--accent)!important;color:#4314
 
 /* g:yukon */
 .ykn-t{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;width:min(460px,100%);margin:8px auto;min-height:340px;align-items:start}.ykn-t .spd-c button{font-size:15px;height:58px;padding:2px 3px}.ykn-f{display:grid;grid-template-columns:repeat(4,46px);gap:6px;justify-content:center;margin:8px 0}.ykn-f button{height:60px;border-radius:6px;border:1px solid #64748b;background:#0f3d2e;color:#94a3b8;font-size:17px;font-weight:bold;cursor:pointer;font-family:inherit;padding:0}.ykn-f .spd-u{background:#f8fafc;color:#0f172a}.ykn-f .spd-r{color:#dc2626}
+
+/* g:speedcards */
+.spc-r{display:flex;gap:6px;justify-content:center;align-items:center;margin:10px auto;min-height:74px}.spc-r button,.spc-r i{width:50px;height:70px;border-radius:8px;border:1px solid #334155;font-size:20px;font-weight:bold;font-family:inherit;font-style:normal;padding:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0}.spc-r button{cursor:pointer;touch-action:manipulation}.spc-m i{width:62px;height:86px;font-size:25px}.spc-r .spd-r{color:#dc2626}.spc-r .spd-d{background:repeating-linear-gradient(45deg,#1e40af 0 4px,#3b82f6 4px 8px);color:#fff}.spc-r .spc-n{opacity:.25}
+
+/* g:hidato */
+.hdt-g{display:grid;gap:4px;width:min(400px,100%);margin:10px auto}.hdt-g button{aspect-ratio:1;min-width:0;border:2px solid #475569;border-radius:9px;background:var(--card);color:var(--text);font-size:clamp(15px,5vw,22px);font-weight:bold;padding:0;cursor:pointer;font-family:inherit}.hdt-g .hdt-f{background:#1d4ed8;color:#fff}.hdt-g .hdt-c{border-color:#fde047;box-shadow:0 0 0 2px #fde047}.hdt-g .hdt-o{background:#15803d;color:#fff}
+
+/* g:mosaic */
+.msa-g{display:grid;gap:1px;width:min(400px,100%);margin:10px auto;background:#334155;border:2px solid #334155}.msa-g button{aspect-ratio:1;min-width:0;border:0;background:#cbd5e1;color:#0f172a;font-size:clamp(12px,4.2vw,19px);font-weight:bold;padding:0;cursor:pointer;font-family:inherit}.msa-g .msa-b{background:#0f172a;color:#fff}.msa-g .msa-w{background:#fff}.msa-g .msa-e{color:#dc2626}.msa-g .msa-k{opacity:1;text-decoration:none;color:#94a3b8}

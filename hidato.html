@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة طريق الأرقام: وصّل من 1 للآخر | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="hidato.html">
+<link rel="alternate" hreflang="en" href="en/hidato.html">
+<meta name="description" content="العب طريق الأرقام أونلاين ببلاش: املا الشبكة بأرقام ورا بعض، كل رقم جنب اللي قبله. كل لغز ليه حل واحد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐾 طريق الأرقام</h1>
+  <div class="opts" style="justify-content:center" id="hdL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="hdt-g" id="hdG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ تراجع</button> <button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الأرقام الزرقا ثابتة. ابدأ من 1.</li>
+      <li>دوس على خانة جنب الرقم الأخير عشان تحط الرقم اللي بعده (حتى بالميل).</li>
+      <li>لازم تعدّي على الأرقام الزرقا في ترتيبها.</li>
+      <li>املا كل الشبكة عشان تكسب. دوس على رقم في طريقك عشان ترجعله.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>طريق الأرقام: بُص على الرقم الجاي</h2>
+    <p>لغز أرقام سهل القواعد.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> احسب كام خطوة بينك وبين الرقم الأزرق الجاي.<br><b>2.</b> متسيبش خانة لوحدها في الركن.<br><b>3.</b> ارجع بسرعة لو حسيت إنك اتزنقت.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط والعد.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='hidatoBest'; let N, sol, fx, tr, t0, t1, pen, won, lvC=store.get('hidatoLvl','5'), NB;
+const nbs=n=>Array.from({length:n*n},(_,k)=>{ const r=Math.floor(k/n), c=k%n, o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) if((a||b)&&r+a>=0&&c+b>=0&&r+a<n&&c+b<n) o.push((r+a)*n+c+b); return o; });
+function path(n){ let p=[]; for(let r=0;r<n;r++) for(let c=0;c<n;c++) p.push(r*n+(r%2?n-1-c:c)); for(let i=0;i<n*n*14;i++){ if(Math.random()<.5) p.reverse(); const e=p[p.length-1], o=NB[e].filter(k=>k!==p[p.length-2]), k=o[Math.floor(Math.random()*o.length)], j=p.indexOf(k); p=p.slice(0,j+1).concat(p.slice(j+1).reverse()); } return p; }
+/* عدد الحلول لحد 2، ولو البحث كبر بيرجع 9 */
+function count(at,n){ const T=n*n, pos=Array(T+1).fill(-1); at.forEach((v,k)=>{ if(v) pos[v]=k; }); const us=new Set(at.map((v,k)=>v?k:-1).filter(k=>k>=0)); let f=0, it=0; const cheb=(a,b)=>Math.max(Math.abs(Math.floor(a/n)-Math.floor(b/n)),Math.abs(a%n-b%n)); const nx=[]; let l=-1; for(let v=T;v>0;v--){ nx[v]=l; if(pos[v]>=0) l=v; } (function go(v,k){ if(f>1||it>40000) return; it++; if(v===T){ f++; return; } const w=v+1; if(pos[w]>=0){ if(NB[k].includes(pos[w])) go(w,pos[w]); return; } const t=nx[w]; for(const j of NB[k]){ if(us.has(j)||(t>0&&cheb(j,pos[t])>t-w)) continue; us.add(j); go(w,j); us.delete(j); } })(1,pos[1]); return it>40000?9:f; }
+function gen(){ N=+lvC; NB=nbs(N); const T=N*N; while(true){ const p=path(N); sol=Array(T); p.forEach((k,i)=>sol[k]=i+1); const at=sol.slice(); const o=shuffle([...Array(T).keys()]).filter(k=>sol[k]!==1&&sol[k]!==T); let left=T; const goal=Math.round(T*({4:.38,5:.36,6:.36,7:.4}[N])); for(const k of o){ if(left<=goal) break; const v=at[k]; at[k]=0; if(count(at,N)!==1) at[k]=v; else left--; } fx=at; break; } tr=[sol.indexOf(1)]; pen=0; t0=0; t1=0; won=false; hideShare(); msg(LG('دوس على الخانة اللي بعد 1','Tap the cell after 1')); draw(); }
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function tap(k){ if(won) return; const i=tr.indexOf(k); if(i>=0){ tr.length=i+1; sfx('click'); draw(); return; } const v=tr.length+1, l=tr[tr.length-1]; if(!NB[l].includes(k)||(fx[k]&&fx[k]!==v)||(!fx[k]&&fx.includes(v))){ sfx('bad'); msg(!NB[l].includes(k)?LG('لازم تكون جنب آخر رقم','It must touch the last number'):LG('الترتيب مش مظبوط','That breaks the order')); return; } if(!t0) t0=Date.now(); tr.push(k); sfx('click'); msg(''); if(tr.length===N*N){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+N, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(`وصلت للآخر في ${s} ثانية 🏆`,`Trail finished in ${s} seconds 🏆`)); gameOver('win',LG(`حليت طريق الأرقام في ${s} ثانية!`,`I solved Number Trail in ${s} seconds!`)); } draw(); }
+function undo(){ if(won||tr.length<2) return; tr.pop(); draw(); }
+function hint(){ if(won) return; let i=0; while(i<tr.length&&sol[tr[i]]===i+1) i++; if(i<tr.length){ tr.length=Math.max(1,i); msg(LG('رجّعتك لآخر خطوة صح','Back to your last correct step')); } pen+=10; tap(sol.indexOf(tr.length+1)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('الرقم الجاي','Next')} <b>${Math.min(N*N,tr.length+1)}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+N,0)||'-'}</b>`; }
+function draw(){ stat(); $('hdG').style.gridTemplateColumns=`repeat(${N},1fr)`; const l=tr[tr.length-1]; $('hdG').innerHTML=fx.map((v,k)=>{ const i=tr.indexOf(k); return `<button data-k="${k}" class="${i>=0?'hdt-o':v?'hdt-f':''} ${k===l?'hdt-c':''}">${v||(i>=0?i+1:'')}</button>`; }).join(''); }
+$('hdG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); }); setInterval(()=>{ if(t0&&!won) stat(); },1000);
+lvUI('hdL',[['4','4×4','4×4'],['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7']],lvC,'hidatoLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('امشي على الأرقام يا {n} 🐾','Follow the numbers, {n} 🐾'));
+
+</script>
+</body>
+</html>
