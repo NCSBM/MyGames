@@ -1252,27 +1252,37 @@ span.jto{cursor:default}
 .mem.mem5{grid-template-columns:repeat(5,min(60px,15.5vw));gap:min(8px,2vw)}
 .mem.mem5 .mcard{width:min(60px,15.5vw);height:min(60px,15.5vw);font-size:min(1.8rem,7vw)}
 
+
+/* ===== الثيمات: كل ثيم بيغيّر الألوان بس (الافتراضي = الداكن الأصلي) ===== */
+html[data-theme="light"]{--bg:#f8fafc;--card:#ffffff;--accent:#ea580c;--text:#0f172a;--muted:#475569}
+html[data-theme="light"] body{background:var(--bg)}
+html[data-theme="light"] header,html[data-theme="light"] footer{border-color:#cbd5e1}
+html[data-theme="light"] .btn{color:#fff}
+html[data-theme="egypt"]{--bg:#4a1d0c;--card:#7c2d12;--accent:#fbbf24;--text:#fff7ed;--muted:#fed7aa}
+html[data-theme="egypt"] body{background:radial-gradient(circle at 50% 0%,#b45309 0%,#7c2d12 40%,#431407 100%) fixed}
+html[data-theme="egypt"] .btn{color:#431407}
+#themeB{background:#ffffff1a;border:2px solid #ffffff55;color:inherit;border-radius:999px;padding:4px 10px;cursor:pointer;font-family:inherit}
 /* ===== الشكل الكرتوني: ألوان زاهية، حواف مستديرة، حدود سميكة ===== */
-:root{--bg:#3b1d8f;--card:#5b2fb8;--accent:#facc15;--text:#ffffff;--muted:#e0d7ff;--cartoon-pink:#ff5fa2;--cartoon-teal:#2dd4bf}
-body{background:radial-gradient(circle at 20% 0%,#7c3aed 0%,#3b1d8f 45%,#1e1b4b 100%) fixed;font-family:'Comic Sans MS','Tahoma','Segoe UI',sans-serif;letter-spacing:.2px}
-header{background:#ffffff14;border-bottom:4px solid #facc15;border-radius:0 0 28px 28px;margin-bottom:6px}
-.logo{font-size:1.8rem;text-shadow:3px 3px 0 #be185d}
-h1,h2,h3{text-shadow:2px 2px 0 #1e1b4b}
-nav a{color:#fff;font-weight:bold;padding:4px 10px;border-radius:999px;background:#ffffff1a}
-nav a:hover{background:#facc15;color:#1e1b4b}
-.game-card,.others,.howto,.pcard,.stats-card{border-radius:24px!important;border:3px solid #ffffff33!important;box-shadow:0 8px 0 #1e1b4b55}
-.game-card:hover{transform:translateY(-6px) rotate(-1deg);border-color:#facc15!important}
-.btn{border-radius:999px!important;border:3px solid #1e1b4b!important;box-shadow:0 5px 0 #1e1b4b;transition:transform .08s,box-shadow .08s;font-weight:900!important}
-.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1e1b4b}
-.btn.alt{background:#fff!important;color:#1e1b4b!important;border-color:#1e1b4b!important}
-.opt{border-radius:999px!important;border:2px solid #ffffff88!important;background:#ffffff22!important;color:#fff!important;font-weight:bold}
-.opt.sel,.opt:hover{background:#facc15!important;color:#1e1b4b!important;border-color:#1e1b4b!important}
-.taunt{color:#fde047}
-.status,.stats{color:#fff}
-.others a{border-radius:14px}
-.others a:hover{background:#ffffff22}
-.mcard{border-radius:18px!important;border:3px solid #ffffff55;background:#fff!important;box-shadow:0 5px 0 #1e1b4b66}
-.mcard.open{background:#fde047!important}
-.mcard.done{background:#2dd4bf!important}
-.race-bar{border-radius:20px!important}
-footer{background:#ffffff10;border-top:4px solid #facc15;border-radius:28px 28px 0 0}
+html[data-theme="cartoon"]{--bg:#3b1d8f;--card:#5b2fb8;--accent:#facc15;--text:#ffffff;--muted:#e0d7ff;--cartoon-pink:#ff5fa2;--cartoon-teal:#2dd4bf}
+html[data-theme="cartoon"] body{background:radial-gradient(circle at 20% 0%,#7c3aed 0%,#3b1d8f 45%,#1e1b4b 100%) fixed;font-family:'Comic Sans MS','Tahoma','Segoe UI',sans-serif;letter-spacing:.2px}
+html[data-theme="cartoon"] header{background:#ffffff14;border-bottom:4px solid #facc15;border-radius:0 0 28px 28px;margin-bottom:6px}
+html[data-theme="cartoon"] .logo{font-size:1.8rem;text-shadow:3px 3px 0 #be185d}
+html[data-theme="cartoon"] h1,html[data-theme="cartoon"] h2,html[data-theme="cartoon"] h3{text-shadow:2px 2px 0 #1e1b4b}
+html[data-theme="cartoon"] nav a{color:#fff;font-weight:bold;padding:4px 10px;border-radius:999px;background:#ffffff1a}
+html[data-theme="cartoon"] nav a:hover{background:#facc15;color:#1e1b4b}
+html[data-theme="cartoon"] .game-card,html[data-theme="cartoon"] .others,html[data-theme="cartoon"] .howto,html[data-theme="cartoon"] .pcard,html[data-theme="cartoon"] .stats-card{border-radius:24px!important;border:3px solid #ffffff33!important;box-shadow:0 8px 0 #1e1b4b55}
+html[data-theme="cartoon"] .game-card:hover{transform:translateY(-6px) rotate(-1deg);border-color:#facc15!important}
+html[data-theme="cartoon"] .btn{border-radius:999px!important;border:3px solid #1e1b4b!important;box-shadow:0 5px 0 #1e1b4b;transition:transform .08s,box-shadow .08s;font-weight:900!important}
+html[data-theme="cartoon"] .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1e1b4b}
+html[data-theme="cartoon"] .btn.alt{background:#fff!important;color:#1e1b4b!important;border-color:#1e1b4b!important}
+html[data-theme="cartoon"] .opt{border-radius:999px!important;border:2px solid #ffffff88!important;background:#ffffff22!important;color:#fff!important;font-weight:bold}
+html[data-theme="cartoon"] .opt.sel,html[data-theme="cartoon"] .opt:hover{background:#facc15!important;color:#1e1b4b!important;border-color:#1e1b4b!important}
+html[data-theme="cartoon"] .taunt{color:#fde047}
+html[data-theme="cartoon"] .status,html[data-theme="cartoon"] .stats{color:#fff}
+html[data-theme="cartoon"] .others a{border-radius:14px}
+html[data-theme="cartoon"] .others a:hover{background:#ffffff22}
+html[data-theme="cartoon"] .mcard{border-radius:18px!important;border:3px solid #ffffff55;background:#fff!important;box-shadow:0 5px 0 #1e1b4b66}
+html[data-theme="cartoon"] .mcard.open{background:#fde047!important}
+html[data-theme="cartoon"] .mcard.done{background:#2dd4bf!important}
+html[data-theme="cartoon"] .race-bar{border-radius:20px!important}
+html[data-theme="cartoon"] footer{background:#ffffff10;border-top:4px solid #facc15;border-radius:28px 28px 0 0}

@@ -130,6 +130,11 @@ const store={
   get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
+/* الثيمات: الكرتوني هو الافتراضي، والتغيير بيتحفظ على الجهاز */
+const THEMES=[['cartoon','🎨 كرتوني','🎨 Cartoon'],['classic','🌙 داكن','🌙 Dark'],['light','☀️ فاتح','☀️ Light'],['egypt','🏺 مصري','🏺 Egyptian']];
+let THEME=store.get('theme','cartoon'); if(!THEMES.some(t=>t[0]===THEME)) THEME='cartoon';
+document.documentElement.dataset.theme=THEME;
+function setTheme(k){ if(!THEMES.some(t=>t[0]===k)) return; THEME=k; store.set('theme',k); document.documentElement.dataset.theme=k; const b=document.getElementById('themeB'); if(b) b.textContent=THEMES.find(t=>t[0]===k)[EN?2:1]; }
 function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
 function seeded(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function shuffle(arr,rnd){ rnd=rnd||Math.random; for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
@@ -390,6 +395,9 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
     const icon=()=>b.textContent=SOUND.on?'🔊':'🔇';
     b.onclick=()=>{ SOUND.on=!SOUND.on; store.set('sound',SOUND.on); icon(); sfx('click'); };
     icon(); nav.appendChild(b);
+    const tb=document.createElement('button'); tb.type='button'; tb.id='themeB'; tb.title=LG('غيّر الثيم','Change theme');
+    tb.onclick=()=>{ const i=THEMES.findIndex(t=>t[0]===THEME); setTheme(THEMES[(i+1)%THEMES.length][0]); sfx('click'); };
+    nav.appendChild(tb); setTheme(THEME);
   }
   if(f && !f.children.length)
     f.innerHTML=EN?`<a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a><p>© ${new Date().getFullYear()} Games World</p>`:`<a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a><p>© ${new Date().getFullYear()} عالم الألعاب</p>`;
