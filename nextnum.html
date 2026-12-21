@@ -75,7 +75,7 @@ function seq(lv){ const r=Math.floor(Math.random()*(lv<3?2:lv<6?5:8)); const s=[
    default: { const o=Math.floor(Math.random()*3); for(let i=1;i<=5;i++) s.push(i*i*i+o); } }
   return s; }
 function next(){ if(rnd>=10){ $('go').style.display='inline-block'; $('go').textContent=LG('العب تاني','Play again'); $('opts').innerHTML=''; $('q').textContent=''; msg(LG(`خلصت! ${score} من 10`,`Done! ${score} of 10`)); finish(K,score,'من 10','of 10',`جبت ${score} من 10 في كمّل السلسلة 🔢`,`I got ${score}/10 in Next Number 🔢`); return; }
-  rnd++; const s=seq(rnd); ans=s.pop(); $('q').textContent=s.join(', ')+', ?'; const o=new Set([ans]); while(o.size<4){ const d=pick([1,2,3,-1,-2,-3,ans>20?10:4,ans>20?-10:5]); if(ans+d>=0) o.add(ans+d); }
+  rnd++; const s=seq(rnd); ans=s.pop(); $('q').textContent=s.join(', ')+', ?'; const o=new Set([ans]); while(o.size<4){ const d=pick([1,2,3,-1,-2,-3,ans>20?10:4,ans>20?-10:5]); if(ans<0||ans+d>=0) o.add(ans+d); }
   $('opts').innerHTML=shuffle([...o]).map(v=>`<button class="btn alt" onclick="pickN(${v})">${v}</button>`).join(''); msg(LG(`سؤال ${rnd} من 10`,`Question ${rnd} of 10`)); busy=false; }
 window.newGame=()=>{ rnd=0; score=0; hideShare(); $('go').style.display='none'; showBest(K); next(); };
 window.pickN=v=>{ if(busy) return; busy=true; if(v===ans){ score++; sfx('ok'); msg(LG('صح! ✅','Correct! ✅')); } else { sfx('bad'); msg(LG(`غلط، الإجابة ${ans}`,`Wrong, it was ${ans}`)); } setTimeout(next,900); };

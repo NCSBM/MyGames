@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لعبة زقّ الصناديق: وصّل كل صندوق لمكانه | عالم الألعاب</title>
+<title>لعبة عامل المخزن: وصّل كل صندوق لمكانه | عالم الألعاب</title>
 <link rel="alternate" hreflang="ar" href="push.html">
 <link rel="alternate" hreflang="en" href="en/push.html">
-<meta name="description" content="العب زقّ الصناديق أونلاين ببلاش: زقّ الصناديق لحد ما كل صندوق يقف على علامته. 8 مراحل بتزيد صعوبة، مع زرار تراجع.">
+<meta name="description" content="العب عامل المخزن أونلاين ببلاش: عامل المخزن لحد ما كل صندوق يقف على علامته. 8 مراحل بتزيد صعوبة، مع زرار تراجع.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +17,7 @@
 <header></header>
 <div class="layout">
 <main>
-  <h1>📦 زقّ الصناديق</h1>
+  <h1>📦 عامل المخزن</h1>
   <div class="stats" id="stats"></div>
   <div class="taunt" id="taunt"></div>
   <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
@@ -35,7 +35,7 @@
     </ul>
   </section>
   <section class="howto article">
-    <h2>زقّ الصناديق: خطّط خطوة خطوة</h2>
+    <h2>عامل المخزن: خطّط خطوة خطوة</h2>
     <p>لعبة ألغاز كلاسيكية كل حركة فيها بتأثر على اللي بعدها.</p>
     <h3>حيل</h3>
     <p><b>1.</b> متزقش صندوق في ركن لأنه هيتحشر.<br><b>2.</b> ابدأ بالصندوق الأبعد عن علامته.<br><b>3.</b> فكّر في آخر خطوة قبل أول خطوة.</p>
@@ -72,7 +72,7 @@ function boxAt(c,r){ return boxes.findIndex(b=>b[0]===c&&b[1]===r); }
 function solved(){ return boxes.every(b=>goals.some(g=>g[0]===b[0]&&g[1]===b[1])); }
 function move(dx,dy){ if(st!=='play') return; const nx=P[0]+dx, ny=P[1]+dy; if(wall[ny]&&wall[ny][nx]!==false) return; if(!wall[ny]) return; const bi=boxAt(nx,ny);
   if(bi>=0){ const bx=nx+dx, by=ny+dy; if(!wall[by]||wall[by][bx]!==false||boxAt(bx,by)>=0) { sfx('bad'); return; } hist.push({P:P.slice(),B:boxes.map(b=>b.slice())}); boxes[bi]=[bx,by]; sfx('click'); } else hist.push({P:P.slice(),B:boxes.map(b=>b.slice())});
-  P=[nx,ny]; mvs++; if(solved()){ st='won'; sfx('win'); const done=li+1; if(done>bestOf(K,0)) store.set(K,done); showBest(K); if(li+1<LV.length){ msg(LG('برافو! 🎉','Great! 🎉')); setTimeout(()=>load(li+1),900); } else { say(LG('خلصت كل المراحل! 🏆','You cleared every level! 🏆')); gameOver('win',LG('خلصت كل مراحل زقّ الصناديق!','I cleared every Box Pusher level!')); } } }
+  P=[nx,ny]; mvs++; if(solved()){ st='won'; sfx('win'); const done=li+1; if(done>bestOf(K,0)) store.set(K,done); showBest(K); if(li+1<LV.length){ msg(LG('برافو! 🎉','Great! 🎉')); setTimeout(()=>load(li+1),900); } else { say(LG('خلصت كل المراحل! 🏆','You cleared every level! 🏆')); gameOver('win',LG('خلصت كل مراحل عامل المخزن!','I cleared every Warehouse Push level!')); } } }
 function undo(){ if(st!=='play'||!hist.length) return; const h=hist.pop(); P=h.P; boxes=h.B; mvs--; }
 function render(){ x.fillStyle='#0b1220'; x.fillRect(0,0,W,H);
   for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ const X=ox+c*cs, Y=oy+r*cs; if(wall[r][c]){ x.fillStyle='#475569'; x.fillRect(X,Y,cs,cs); x.fillStyle='#64748b'; x.fillRect(X+2,Y+2,cs-4,cs/3); } else { x.fillStyle=(r+c)%2?'#1e293b':'#17223a'; x.fillRect(X,Y,cs,cs); } }
