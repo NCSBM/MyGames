@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة ثنائي المجموع: اختار رقمين مجموعهم الهدف | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="sumpair.html">
+<link rel="alternate" hreflang="en" href="en/sumpair.html">
+<meta name="description" content="العب ثنائي المجموع أونلاين ببلاش: اختار رقمين مجموعهم يساوي الرقم المطلوب قبل ما الـ 60 ثانية تخلص. حساب ذهني سريع.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>➕ ثنائي المجموع</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="sp-t" id="spt"></div>
+  <div class="sp-g" id="spg"></div>
+  <button class="btn" id="go" onclick="startS()">ابدأ</button>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>فوق رقم هدف، وتحته مربعات أرقام.</li>
+      <li>دوس على رقمين مجموعهم يساوي الهدف بالظبط.</li>
+      <li>كل ثنائي صح بنقطة وبيجيب أرقام وهدف جديد.</li>
+      <li>عندك 60 ثانية، والغلط بيخصم 3 ثواني.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ثنائي المجموع: احسب بسرعة</h2>
+    <p>تمرين حساب ذهني سريع على الجمع.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> اطرح الرقم من الهدف وشوف لو الناتج موجود.<br><b>2.</b> ابدأ بأكبر رقم.<br><b>3.</b> بُص على الصف كله قبل ما تدوس.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الحساب الذهني.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='sumpairBest'; let nums, target, sel=[], score, left, run=false, tI=null;
+function mkTarget(){ for(;;){ const i=Math.floor(Math.random()*16); let j=Math.floor(Math.random()*16); if(i===j) continue; target=nums[i]+nums[j]; return; } }
+function fill(){ nums=Array.from({length:16},()=>1+Math.floor(Math.random()*20)); sel=[]; mkTarget(); draw(); }
+function draw(){ $('spt').textContent=run?LG('الهدف: ','Target: ')+target:'—'; $('spg').innerHTML=nums.map((n,i)=>`<button data-i="${i}" class="${sel.includes(i)?'sel':''}" ${run?'':'disabled'}>${n}</button>`).join(''); }
+function head(){ msg(LG('الوقت ','Time ')+left+' · '+LG('النتيجة ','Score ')+score); }
+function startS(){ score=0; left=60; run=true; hideShare(); $('go').style.display='none'; fill(); head(); clearInterval(tI); tI=setInterval(()=>{ left--; if(left<=0){ clearInterval(tI); run=false; left=0; draw(); msg(LG('الوقت خلص!','Time is up!')); finish(K,score,'ثنائي','pairs',`جمعت ${score} ثنائي في ثنائي المجموع!`,`I made ${score} pairs in Sum Pairs!`); $('go').style.display=''; $('go').textContent=LG('العب تاني','Play again'); } else head(); },1000); }
+$('spg').addEventListener('click',e=>{ const b=e.target.closest('button[data-i]'); if(!b||!run) return; const i=+b.dataset.i; if(sel.includes(i)){ sel=sel.filter(k=>k!==i); draw(); return; } sel.push(i); if(sel.length<2){ draw(); return; } const [a,c]=sel; if(nums[a]+nums[c]===target){ score++; sfx('ok'); sel=[]; fill(); head(); } else { left=Math.max(1,left-3); sfx('bad'); const bs=$('spg').querySelectorAll('button'); bs[a].classList.add('bad'); bs[c].classList.add('bad'); sel=[]; setTimeout(draw,300); head(); } });
+nums=Array(16).fill('?'); run=false; draw(); showBest(K); msg(LG('دوس ابدأ','Press Start'));
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('احسب يا {n} ➕','Add up, {n} ➕'));
+
+</script>
+</body>
+</html>

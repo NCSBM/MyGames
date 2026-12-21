@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة مدار الكوكب: اتفادى العوائق بين المدارات | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="orbit.html">
+<link rel="alternate" hreflang="en" href="en/orbit.html">
+<meta name="description" content="العب مدار الكوكب أونلاين ببلاش: كوكب بيلف في 3 مدارات، انقله بين المدارات بالدوس عشان تتفادى العوائق وتجمع النجوم.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪐 مدار الكوكب</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كوكبك 🔵 بيلف حوالين الشمس لوحده.</li>
+      <li>دوس على الشمال عشان تنقله لمدار أقرب، وعلى اليمين لمدار أبعد.</li>
+      <li>تفادى الصخور 🪨 اللي على المدارات، واجمع النجوم ⭐ (كل نجمة بتلاتة نقط).</li>
+      <li>أول صخرة تلمسك بتنهي اللعبة، والنقط بتزيد كل ثانية.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>مدار الكوكب: اقرا الحركة</h2>
+    <p>لعبة رد فعل بتحتاج تقدير لسرعة العوائق من بعيد.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> بُص قدامك مش على كوكبك.<br><b>2.</b> الانتقال بياخد لحظة، فابدأ بدري.<br><b>3.</b> المدار الأوسط أكتر أمانًا لأنك تقدر تروح لأي جنب.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتحسّن سرعة رد الفعل والتقدير.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='orbitBest', CX=W/2, CY=270, R=[70,115,160]; let ring, rad, ang, rocks, stars, score, t, st='ready', sp, spawnT, starT;
+function reset(){ ring=1; rad=R[1]; ang=-Math.PI/2; rocks=[]; stars=[]; score=0; t=0; sp=1.5; spawnT=1; starT=2; st='ready'; hideShare(); msg(LG('دوس يمين أو شمال عشان تبدأ','Tap left or right to start')); showBest(K); }
+function end(){ st='over'; finish(K,Math.floor(score),'نقطة','points',`جبت ${Math.floor(score)} نقطة في مدار الكوكب!`,`I scored ${Math.floor(score)} in Planet Orbit!`); }
+function go(d){ if(st==='over'){ reset(); return; } if(st==='ready'){ st='play'; msg(''); } ring=Math.max(0,Math.min(2,ring+d)); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); go(pt(e).x<W/2?-1:1); }); addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='a') go(-1); if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='d') go(1); });
+const dA=(a,b)=>{ let d=Math.abs(a-b)%(Math.PI*2); return d>Math.PI?Math.PI*2-d:d; };
+function step(dt){ if(st!=='play') return; t+=dt; score+=dt*1.5; sp=1.5+Math.min(1,t/60); rad+=(R[ring]-rad)*Math.min(1,dt*9); ang+=sp*dt*(1);
+  spawnT-=dt; if(spawnT<=0){ const r=Math.floor(Math.random()*3); const a=ang+1.6+Math.random()*2.5; rocks.push({r,a,w:(Math.random()<.5?-.5:.5),life:9}); spawnT=Math.max(.45,1.3-t/80); }
+  starT-=dt; if(starT<=0){ stars.push({r:Math.floor(Math.random()*3),a:ang+1+Math.random()*4,life:8}); starT=3+Math.random()*2; }
+  for(const k of rocks){ k.a+=k.w*dt; k.life-=dt; } for(const s of stars) s.life-=dt; rocks=rocks.filter(k=>k.life>0); stars=stars.filter(s=>s.life>0);
+  for(const k of rocks) if(Math.abs(rad-R[k.r])<16&&dA(ang,k.a)<.17){ sfx('bad'); end(); return; }
+  for(const s of stars.slice()) if(Math.abs(rad-R[s.r])<16&&dA(ang,s.a)<.2){ stars.splice(stars.indexOf(s),1); score+=3; sfx('ok'); } }
+function render(){ x.fillStyle='#060b1a'; x.fillRect(0,0,W,H); x.strokeStyle='#33415588'; x.lineWidth=2; for(const r of R){ x.beginPath(); x.arc(CX,CY,r,0,7); x.stroke(); }
+  emo('☀️',CX,CY,40); for(const s of stars) emo('⭐',CX+Math.cos(s.a)*R[s.r],CY+Math.sin(s.a)*R[s.r],22); for(const k of rocks) emo('🪨',CX+Math.cos(k.a)*R[k.r],CY+Math.sin(k.a)*R[k.r],24);
+  emo('🔵',CX+Math.cos(ang)*rad,CY+Math.sin(ang)*rad,24); txt(Math.floor(score),W/2,34,30); if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,480,20); if(st==='over') txt(LG('خلصت!','Game over'),W/2,480,28); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أعلى نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('دور يا {n} 🪐','Orbit on, {n} 🪐'));
+
+</script>
+</body>
+</html>
