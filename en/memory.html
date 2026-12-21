@@ -25,6 +25,7 @@
   <div class="stats" id="stats"></div>
   <div class="status" id="memStatus"></div>
   <div class="taunt" id="taunt"></div>
+  <div class="vbtns" id="memLv"></div>
   <div class="mem" id="memBoard"></div>
   <button class="btn" onclick="resetMemory()">New game</button>
   <div class="ad-slot"></div>
@@ -58,19 +59,25 @@
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
-const emojis=['🍎','🚗','⚽','🐱','🌙','🎸','🍕','🚀'];
+const emojis=['🍎','🚗','⚽','🐱','🌙','🎸','🍕','🚀','🌟','🐸'];
+const LV={e:{n:'Easy',pairs:6,cols:4},m:{n:'Medium',pairs:8,cols:4},h:{n:'Hard',pairs:10,cols:5}};
+let lvl=store.get('memLvl','m'); if(!LV[lvl]) lvl='m';
 let first=null, lock=false, moves=0, matched=0, flipTimer=null, tick=null, t0=0, secs=0;
-let B=store.get('memBest',{moves:null,time:null});
+let B=store.get(bKey(),{moves:null,time:null});
+function bKey(){ return lvl==='m'?'memBest':'memBest_'+lvl; }
 
 function upd(){
   $('memStatus').textContent=`Moves: ${moves} | Time: ${fmt(secs)}`;
   $('stats').innerHTML=`Fewest moves: <b>${B.moves??'-'}</b> | fastest time: <b>${B.time==null?'-':fmt(B.time)}</b>`;
 }
+function renderLv(){ $('memLv').innerHTML=Object.entries(LV).map(([k,x])=>`<button class="opt${k===lvl?' sel':''}" onclick="setLvl('${k}')">${x.n}</button>`).join(''); }
+window.setLvl=k=>{ if(!LV[k]) return; lvl=k; store.set('memLvl',k); B=store.get(bKey(),{moves:null,time:null}); renderLv(); resetMemory(); };
 function resetMemory(){
   clearTimeout(flipTimer); clearInterval(tick); tick=null; secs=0;
-  const deck=[...emojis,...emojis];
+  const L=LV[lvl], deck=emojis.slice(0,L.pairs).concat(emojis.slice(0,L.pairs));
+  $('memBoard').classList.toggle('mem5',L.cols===5);
   for(let i=deck.length-1;i>0;i--){ const j=Math.floor(RND()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
-  first=null; lock=false; moves=0; matched=0;
+  first=null; lock=false; moves=0; matched=0; renderLv();
   const b=$('memBoard'); b.innerHTML='';
   deck.forEach(em=>{
     const c=document.createElement('div');
@@ -81,7 +88,7 @@ function resetMemory(){
 }
 function flip(c){
   if(lock || c.classList.contains('open') || c.classList.contains('done')) return;
-  if(!tick && matched<emojis.length){
+  if(!tick && matched<LV[lvl].pairs){
     t0=Date.now();
     tick=setInterval(()=>{ secs=Math.floor((Date.now()-t0)/1000); upd(); },1000);
   }
@@ -90,7 +97,7 @@ function flip(c){
   moves++; upd();
   if(first.dataset.em===c.dataset.em){
     first.classList.add('done'); c.classList.add('done'); first=null; matched++;
-    if(matched===emojis.length) finish();
+    if(matched===LV[lvl].pairs) finish();
   } else {
     lock=true; const a=first; first=null;
     flipTimer=setTimeout(()=>{ [a,c].forEach(x=>{ x.classList.remove('open'); x.textContent='❓'; }); lock=false; },800);
@@ -103,9 +110,9 @@ function finish(){
   let m=r.msg;
   if(r.rec) B.moves=moves;
   if(B.time==null || secs<B.time){ if(B.time!=null) m+=' ⏱️ and you also beat your fastest time!'; B.time=secs; }
-  store.set('memBest',B); upd();
+  store.set(bKey(),B); upd();
   say(`🎉 You finished in ${moves} moves and${fmt(secs)}. ${m}`);
-  gameOver('win', `I finished Memory Match in ${moves} moves and${fmt(secs)} 🧠 Can you beat me?`);
+  gameOver('win', `I finished Memory Match (${LV[lvl].n}) in ${moves} moves and${fmt(secs)} 🧠 Can you beat me?`);
   roomFinish(secs, `${moves} moves`);
 }
 resetMemory();

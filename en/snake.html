@@ -29,6 +29,7 @@
     <span></span><button onclick="setDir(0,-1)">⬆️</button><span></span>
     <button onclick="setDir(-1,0)">⬅️</button><button onclick="setDir(0,1)">⬇️</button><button onclick="setDir(1,0)">➡️</button>
   </div>
+  <div class="vbtns" id="snLv"></div>
   <button class="btn" onclick="startSnake()">Start</button>
   <div class="ad-slot"></div>
   <section class="howto">
@@ -65,6 +66,10 @@
 const cv=$('snakeCanvas'), ctx=cv.getContext('2d'), G=20, N=cv.width/G;
 let snake=[], dir={x:1,y:0}, nextDir=dir, food={x:0,y:0}, score=0, loop=null, paused=false;
 let best=store.get('snakeBest',0), prevBest=0;
+const SLV={s:['Slow',170],n:['Normal',120],f:['Fast',80]};
+let slv=store.get('snakeSpeed','n'); if(!SLV[slv]) slv='n';
+function renderSLv(){ $('snLv').innerHTML=Object.entries(SLV).map(([k,x])=>`<button class="opt${k===slv?' sel':''}" onclick="setSLv('${k}')">${x[0]}</button>`).join(''); }
+window.setSLv=k=>{ if(!SLV[k]) return; slv=k; store.set('snakeSpeed',k); renderSLv(); if(loop){ stopSnake(); loop=setInterval(stepSnake,SLV[slv][1]); } };
 
 function updScore(){ $('score').textContent=score; $('best').textContent=best; }
 function startSnake(){
@@ -72,7 +77,7 @@ function startSnake(){
   snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
   dir={x:1,y:0}; nextDir=dir; score=0; prevBest=best; say('');
   placeFood(); updScore(); drawSnake();
-  loop=setInterval(stepSnake,120);
+  loop=setInterval(stepSnake,SLV[slv][1]);
 }
 function stopSnake(){ if(loop){ clearInterval(loop); loop=null; } }
 function placeFood(){
@@ -111,7 +116,7 @@ function setDir(x,y){
   if(!loop && !paused) return;
   if(x===-dir.x && y===-dir.y) return;
   nextDir={x,y};
-  if(paused){ paused=false; loop=setInterval(stepSnake,120); }   
+  if(paused){ paused=false; loop=setInterval(stepSnake,SLV[slv][1]); }   
 }
 
 document.addEventListener('visibilitychange',()=>{
@@ -132,6 +137,7 @@ cv.addEventListener('touchend',e=>{
 });
 updScore();
 ctx.fillStyle='#020617'; ctx.fillRect(0,0,cv.width,cv.height); overlay('Press "Start" to play');
+renderSLv();
 welcome(best,`Your high score ${best} points`,'Let’s see how many you get 🐍');
 </script>
 </body>
