@@ -396,8 +396,12 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
     b.onclick=()=>{ SOUND.on=!SOUND.on; store.set('sound',SOUND.on); icon(); sfx('click'); };
     icon(); nav.appendChild(b);
     const tb=document.createElement('button'); tb.type='button'; tb.id='themeB'; tb.title=LG('غيّر الثيم','Change theme');
-    tb.onclick=()=>{ const i=THEMES.findIndex(t=>t[0]===THEME); setTheme(THEMES[(i+1)%THEMES.length][0]); sfx('click'); };
-    nav.appendChild(tb); setTheme(THEME);
+    const menu=document.createElement('div'); menu.id='themeMenu'; menu.hidden=true;
+    menu.innerHTML=THEMES.map(t=>`<button type="button" data-t="${t[0]}">${t[EN?2:1]}</button>`).join('');
+    menu.onclick=e=>{ const k=e.target.dataset&&e.target.dataset.t; if(!k) return; setTheme(k); menu.hidden=true; sfx('click'); };
+    tb.onclick=e=>{ e.stopPropagation(); menu.hidden=!menu.hidden; };
+    document.addEventListener('click',e=>{ if(!menu.contains(e.target)&&e.target!==tb) menu.hidden=true; });
+    nav.appendChild(tb); nav.appendChild(menu); setTheme(THEME);
   }
   if(f && !f.children.length)
     f.innerHTML=EN?`<a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a><p>© ${new Date().getFullYear()} Games World</p>`:`<a href="about.html">من نحن</a><a href="contact.html">تواصل معنا</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">الشروط والأحكام</a><p>© ${new Date().getFullYear()} عالم الألعاب</p>`;
