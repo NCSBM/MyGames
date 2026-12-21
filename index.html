@@ -31,6 +31,7 @@
     <a class="game-card" href="stats.html"><div class="icon">🏅</div><h2>إنجازاتي</h2><p>أرقامك القياسية والأوسمة</p></a>
     <a class="game-card" href="rooms.html?g=judge"><div class="icon">🎰</div><h2>كازينو الألعاب</h2><p>حكم و3 متسابقين وجرس ونقط ظالمة بهزار</p></a>
   </div>
+  <div id="gotd" class="recent" style="display:none"></div>
   <div id="favs" class="recent" style="display:none"></div>
   <div id="recent" class="recent" style="display:none"></div>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
@@ -266,6 +267,14 @@ fromHash(); addEventListener('hashchange',fromHash);
     b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); let f=favs(); f=f.includes(id)?f.filter(x=>x!==id):[id].concat(f); store.set('favs',f.slice(0,20)); upd(); renderFavs(); sfx('click'); };
     a.style.position='relative'; a.appendChild(b); });
   renderFavs();
+  /* لعبة اليوم: نفس اللعبة لكل الناس في نفس اليوم */
+  (function(){ const d=new Date(), k=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); const g=GAMES[(k*2654435761>>>0)%GAMES.length];
+    $('gotd').innerHTML='<h3>🌟 لعبة النهارده</h3><div class="rlist"><a href="'+g[0]+'.html"><span>'+g[1]+'</span>'+g[2]+'</a></div>'; $('gotd').style.display='block'; })();
+  /* الأكتر لعبًا على جهازك */
+  (function(){ const pc=store.get('plays',{}), top=Object.entries(pc).filter(([k,v])=>v>1&&GAMES.some(g=>g[0]===k)).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    if(!top.length) return; const box=document.createElement('div'); box.className='recent';
+    box.innerHTML='<h3>🔥 الأكتر لعبًا عندك</h3><div class="rlist">'+top.map(([k,v])=>{ const g=GAMES.find(x=>x[0]===k); return `<a href="${k}.html"><span>${g[1]}</span>${g[2]} <small>(${v} مرة)</small></a>`; }).join('')+'</div>';
+    $('favs').before(box); })();
   window.randomGame=()=>{ const g=GAMES[Math.floor(Math.random()*GAMES.length)]; location.href=g[0]+'.html'; };
 })();
 </script>

@@ -487,7 +487,7 @@ const GAME_CAT={'snake':'action','breakout':'action','bubble':'action','mole':'a
   if(GAMES.some(g=>g[0]===PAGE) && !ROOM && !EMBED && !EN){   /* زرار ثابت: كمّل اللعبة دي جوه سيرفر الصحاب والصوت جنبك */
     const f=document.createElement('a'); f.className='voice-fab'; f.href='hangout.html?play='+PAGE; f.title='العب وانت بتكلم صحابك في الصوت';
     f.innerHTML='🎧 <span>العب مع صحابك بالصوت</span>'; document.body.appendChild(f); }
-  if(GAMES.some(g=>g[0]===PAGE) && !ROOM){ const r=store.get('recent',[]).filter(k=>k!==PAGE); r.unshift(PAGE); store.set('recent',r.slice(0,8)); }
+  if(GAMES.some(g=>g[0]===PAGE) && !ROOM){ const r=store.get('recent',[]).filter(k=>k!==PAGE); r.unshift(PAGE); store.set('recent',r.slice(0,8)); const pc=store.get('plays',{}); pc[PAGE]=(pc[PAGE]||0)+1; store.set('plays',pc); }
   const box=$('others'); if(!box) return;
   const mine=GAME_CAT[PAGE], link=([f,ic,name])=>`<a href="${f}.html"><span class="ic">${ic}</span><span>${name}</span></a>`;
   /* 8 ألعاب بس: 4 من نفس النوع و4 من الباقي، بتتغير عشوائي كل زيارة */
