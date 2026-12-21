@@ -20,6 +20,7 @@
 <main>
   <h1>🃏 آخر كارت</h1>
   <div class="opts" id="nOpts"></div>
+  <div class="vbtns" id="lcLv"></div>
   <div class="stats" id="stats"></div>
   <div class="taunt" id="taunt"></div>
   <div class="lc-table">
@@ -70,6 +71,14 @@ let N=store.get('lcN',1); if(![1,2,3].includes(N)) N=1;
 let S, said=false, wildC=null, busy=false, ST=store.get('lcStats',{w:0,l:0});
 function showStats(){ $('stats').innerHTML=`كسبت <b>${ST.w}</b> | خسرت <b>${ST.l}</b>`; }
 function nOpts(){ $('nOpts').innerHTML=[1,2,3].map(k=>`<button class="opt${k===N?' sel':''}" onclick="setN(${k})">ضد ${k===1?'كمبيوتر واحد':k===2?'2 كمبيوتر':'3 كمبيوتر'}</button>`).join(''); }
+const LLV={e:'سهل',n:'عادي'};
+let llv=store.get('lcLvl','n'); if(!LLV[llv]) llv='n';
+function renderLLv(){ $('lcLv').innerHTML=Object.entries(LLV).map(([k,n])=>`<button class="opt${k===llv?' sel':''}" onclick="setLLv('${k}')">${n}</button>`).join(''); }
+window.setLLv=k=>{ if(!LLV[k]) return; llv=k; store.set('lcLvl',k); renderLLv(); newGame(); };
+/* السهل: الكمبيوتر بيلعب كارت عشوائي نص المرات */
+function cpuAct(p){
+  if(llv==='e'&&Math.random()<.5){ const ok=S.hands[p].filter(c=>LC.can(S,c)&&(!S.drawn||c===S.drawn)); if(ok.length){ const c=ok[Math.floor(Math.random()*ok.length)]; return {t:'p',c,col:LC.isWild(c)?LC.COLORS[Math.floor(Math.random()*4)]:undefined,u:false}; } }
+  return LC.cpu(S,p); }
 function setN(k){ N=k; store.set('lcN',k); nOpts(); newGame(); }
 const nm=p=>p===0?'انت':BOTS[p-1][1];
 function newGame(){ S=LC.start(Math.floor(Math.random()*2e9)+1,N+1); said=false; wildC=null; busy=false; hideShare(); say(''); $('msg').textContent='دورك! نزّل كارت أو اسحب 🃏'; render(); }
@@ -105,8 +114,8 @@ function bots(){
   busy=true; render();
   setTimeout(()=>{ if(S.winner>=0) return;
     const p=S.turn; if(p===0){ busy=false; $('msg').textContent+=' • دورك!'; render(); return; }
-    const before=S.hands[0].length, a=LC.cpu(S,p); LC.act(S,p,a);
-    let m=describe(p,a); if(a.t==='d'&&S.turn===p){ const b=LC.cpu(S,p); LC.act(S,p,b); m=nm(p)+' سحب ونزّل على طول'; }
+    const before=S.hands[0].length, a=cpuAct(p); LC.act(S,p,a);
+    let m=describe(p,a); if(a.t==='d'&&S.turn===p){ const b=cpuAct(p); LC.act(S,p,b); m=nm(p)+' سحب ونزّل على طول'; }
     if(S.hands[0].length>before&&a.t==='p'){ const v=LC.val(a.c); if(v==='D'||v==='W4'){ sfx('bad'); say(pick(['اتضربت يا {n}! 😱 اسحب واسكت','هاهاها '+nm(p)+' ضربك 😂'])); } }
     if(S.hands[p].length===1) m+=' 📢 آخر كارت!';
     $('msg').textContent=m; sfx('click');
@@ -117,7 +126,7 @@ function end(){ busy=false; render(); const w=S.winner===0;
   if(w){ ST.w++; $('msg').textContent='🎉 خلّصت كروتك! كسبت'; say(pick(MSG.win)); gameOver('win',`كسبت ${N===1?'الكمبيوتر':N+' كمبيوتر'} في آخر كارت 🃏 تقدر تكسبهم انت كمان؟`); }
   else { ST.l++; $('msg').textContent=`😅 ${nm(S.winner)} خلّص الأول`; say(pick(MSG.lose)); gameOver('lose','الكمبيوتر غلبني في آخر كارت 🃏 تقدر تاخدلي حقي؟'); }
   store.set('lcStats',ST); showStats(); }
-nOpts(); newGame(); welcome(ST.w,`كسبت ${ST.w} مرة`,'يلا دور آخر كارت يا {n}! 🃏 ومتنساش تقول آخر كارت 📢');
+nOpts(); renderLLv(); newGame(); welcome(ST.w,`كسبت ${ST.w} مرة`,'يلا دور آخر كارت يا {n}! 🃏 ومتنساش تقول آخر كارت 📢');
 
 </script>
 </body>
