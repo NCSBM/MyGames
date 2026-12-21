@@ -132,7 +132,7 @@ const store={
 };
 /* الثيمات: الكرتوني هو الافتراضي، والتغيير بيتحفظ على الجهاز */
 const THEMES=[['cartoon','🎨 كرتوني','🎨 Cartoon'],['classic','🌙 داكن','🌙 Dark'],['light','☀️ فاتح','☀️ Light'],['egypt','🏺 مصري','🏺 Egyptian']];
-let THEME=store.get('theme','cartoon'); if(!THEMES.some(t=>t[0]===THEME)) THEME='cartoon';
+let THEME=store.get('theme','classic'); if(!THEMES.some(t=>t[0]===THEME)) THEME='classic';
 document.documentElement.dataset.theme=THEME;
 function setTheme(k){ if(!THEMES.some(t=>t[0]===k)) return; THEME=k; store.set('theme',k); document.documentElement.dataset.theme=k; const b=document.getElementById('themeB'); if(b) b.textContent=THEMES.find(t=>t[0]===k)[EN?2:1]; }
 function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
