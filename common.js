@@ -135,6 +135,15 @@ const THEMES=[['cartoon','🎨 كرتوني','🎨 Cartoon'],['classic','🌙 د
 let THEME=store.get('theme','classic'); if(!THEMES.some(t=>t[0]===THEME)) THEME='classic';
 document.documentElement.dataset.theme=THEME;
 function setTheme(k){ if(!THEMES.some(t=>t[0]===k)) return; THEME=k; store.set('theme',k); document.documentElement.dataset.theme=k; const b=document.getElementById('themeB'); if(b) b.textContent=THEMES.find(t=>t[0]===k)[EN?2:1]; }
+/* إيقاف مؤقت للألعاب اللي بتتحرك لوحدها (زرار أو حرف P)، وبيقف تلقائي لو خرجت من التابة */
+const GWP={paused:false,_i:false,
+  init(){ if(this._i||ROOM) return; this._i=true;
+    const b=document.createElement('button'); b.type='button'; b.id='pauseB'; b.onclick=()=>GWP.toggle(); document.body.appendChild(b); this.set(false);
+    document.addEventListener('keydown',e=>{ if((e.key==='p'||e.key==='P')&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')) GWP.toggle(); });
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden) GWP.set(true); }); },
+  set(v){ this.paused=v; const b=document.getElementById('pauseB'); if(b) b.textContent=v?LG('▶️ كمّل (P)','▶️ Resume (P)'):LG('⏸️ وقفة (P)','⏸️ Pause (P)'); document.body.classList.toggle('gw-paused',v); },
+  toggle(){ this.set(!this.paused); } };
+window.GWP=GWP;
 function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
 function seeded(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function shuffle(arr,rnd){ rnd=rnd||Math.random; for(let i=arr.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
