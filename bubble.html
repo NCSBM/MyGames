@@ -112,7 +112,7 @@ function draw(){
   if(!over) ball(SX+52,SY+8,nxt,10);
   if(over){ ctx.fillStyle='rgba(2,6,23,.7)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#f8fafc'; ctx.font='bold 30px Tahoma'; ctx.textAlign='center'; ctx.fillText('انتهت اللعبة',W/2,H/2); }
 }
-function loop(){ step(); draw(); requestAnimationFrame(loop); }
+function loop(){ if(window.GWP) GWP.init(); if(!(window.GWP&&GWP.paused)) step(); draw(); requestAnimationFrame(loop); }
 function end(){ over=true; shot=null; const r=judge(score,best||null,true,'نقطة'); if(r.rec){ best=score; store.set('bubbleBest',best); } showStats(); say(r.msg);
   $('msg').textContent=`الفقاعات وصلت للخط! جمعت ${score} نقطة`; gameOver(r.rec?'win':'lose',`فرقعت فقاعات بـ ${score} نقطة ووصلت المرحلة ${lvl} 🫧 تقدر تجيب أكتر؟`); }
 function setAim(e){ const b=cv.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width, y=(e.clientY-b.top)*H/b.height;

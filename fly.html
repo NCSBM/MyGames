@@ -97,7 +97,7 @@ function render(){
   if(st==='ready'){ x.font='bold 22px sans-serif'; x.lineWidth=4; x.strokeText(LG('دوس عشان تطير 👆','Tap to fly 👆'),W/2,330); x.fillText(LG('دوس عشان تطير 👆','Tap to fly 👆'),W/2,330); }
   if(st==='over'){ x.fillStyle='rgba(15,23,42,.55)'; x.fillRect(40,190,280,130); x.fillStyle='#fff'; x.font='bold 26px sans-serif'; x.fillText(LG('خبطت! 💥','Crashed! 💥'),W/2,228); x.font='18px sans-serif'; x.fillText(LG(`النقط ${score} · الأحسن ${best}`,`Score ${score} · Best ${best}`),W/2,265); x.fillText(LG('دوس عشان تعيد','Tap to retry'),W/2,295); }
 }
-function loop(ts){ const dt=Math.min(.034,(ts-last)/1000||0); last=ts; step(dt); render(); requestAnimationFrame(loop); }
+function loop(ts){ const dt=Math.min(.034,(ts-last)/1000||0); last=ts; if(window.GWP) GWP.init(); if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(loop); }
 reset(); requestAnimationFrame(loop);
 welcome(best,`أحسن نتيجة ليك ${best}`,'زيكو عايز يطير! دوس عشان ترفرف 🐵');
 

@@ -20,6 +20,7 @@
 <main>
   <h1>🧱 كسر الطوب</h1>
   <div class="stats" id="stats"></div>
+  <div class="vbtns" id="bkLv"></div>
   <div class="taunt" id="taunt"></div>
   <div class="hud"><span>❤️ <b id="lives">3</b></span><span>⭐ <b id="score">0</b></span><span>🧱 مرحلة <b id="lvl">1</b></span></div>
   <canvas id="cv" width="400" height="520" class="bcv"></canvas>
@@ -61,7 +62,11 @@ function build(){ bricks=[]; const left=(W-(COLS*BW+(COLS-1)*GAP))/2;
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) bricks.push({x:left+c*(BW+GAP),y:TOP+r*(BH+GAP),r,on:true}); }
 function resetBall(){ ball={x:pad.x,y:H-48,vx:0,vy:0,r:7}; state='ready'; }
 function newGame(){ pad={x:W/2,w:80}; lives=3; score=0; lvl=1; build(); resetBall(); hideShare(); say(''); hud(); $('msg').textContent='دوس على اللوحة أو مسافة عشان تبدأ'; loop(); }
-function speed(){ return 4.2+lvl*0.6; }
+const KLV={e:['سهل',0.8],m:['وسط',1],h:['صعب 🔥',1.25]};
+let klv=store.get('breakLvl','m'); if(!KLV[klv]) klv='m';
+function renderKLv(){ $('bkLv').innerHTML=Object.entries(KLV).map(([k,x])=>`<button class="opt${k===klv?' sel':''}" onclick="setKLv('${k}')">${x[0]}</button>`).join(''); }
+window.setKLv=k=>{ if(!KLV[k]) return; klv=k; store.set('breakLvl',k); renderKLv(); newGame(); };
+function speed(){ return (4.2+lvl*0.6)*KLV[klv][1]; }
 function launch(){ if(state!=='ready') return; const a=(-Math.PI/2)+(Math.random()-.5)*.6, s=speed(); ball.vx=Math.cos(a)*s; ball.vy=Math.sin(a)*s; state='play'; $('msg').textContent=''; }
 function step(){
   if(keys.ArrowLeft) pad.x-=7; if(keys.ArrowRight) pad.x+=7;
@@ -97,7 +102,7 @@ function draw(){
   ctx.fillStyle='#f8fafc'; ctx.beginPath(); ctx.arc(ball.x,ball.y,ball.r,0,7); ctx.fill();
   if(state==='over'){ ctx.fillStyle='rgba(2,6,23,.7)'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#f8fafc'; ctx.font='bold 30px Tahoma'; ctx.textAlign='center'; ctx.fillText('انتهت اللعبة',W/2,H/2); }
 }
-function loop(){ cancelAnimationFrame(raf); const f=()=>{ step(); draw(); if(state!=='over') raf=requestAnimationFrame(f); }; raf=requestAnimationFrame(f); }
+function loop(){ if(window.GWP) GWP.init(); cancelAnimationFrame(raf); const f=()=>{ if(!(window.GWP&&GWP.paused)) step(); draw(); if(state!=='over') raf=requestAnimationFrame(f); }; raf=requestAnimationFrame(f); }
 function end(){ state='over'; draw(); const r=judge(score,best||null,true,'نقطة'); if(r.rec){ best=score; store.set('breakBest',best); } showStats(); say(r.msg);
   $('msg').textContent=`انتهت اللعبة! جمعت ${score} نقطة`; gameOver(r.rec?'win':'lose',`كسرت طوب بـ ${score} نقطة ووصلت المرحلة ${lvl} في كسر الطوب 🧱 تقدر تكسر أكتر؟`); }
 const toX=e=>{ const b=cv.getBoundingClientRect(); return (e.clientX-b.left)*W/b.width; };
@@ -106,7 +111,7 @@ cv.addEventListener('pointerdown',e=>{ pad.x=toX(e); if(state==='ready') launch(
 document.addEventListener('keydown',e=>{ if(['ArrowLeft','ArrowRight',' '].includes(e.key)){ e.preventDefault(); keys[e.key]=true; if(e.key===' ') launch(); } });
 document.addEventListener('keyup',e=>{ keys[e.key]=false; });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && state==='play'){ state='ready'; ball.y=H-48; ball.vx=ball.vy=0; $('msg').textContent='اللعبة واقفة ⏸️ دوس عشان تكمل'; } });
-showStats(); newGame(); welcome(best,`أعلى نتيجة ليك ${best}`,'يلا نكسر الطوب يا {n}! 🧱');
+renderKLv(); showStats(); newGame(); welcome(best,`أعلى نتيجة ليك ${best}`,'يلا نكسر الطوب يا {n}! 🧱');
 
 </script>
 </body>
