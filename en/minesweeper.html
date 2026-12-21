@@ -23,6 +23,7 @@
 <main>
   <h1>Minesweeper</h1>
   <div class="stats" id="stats"></div>
+  <div class="vbtns" id="msLv"></div>
   <div class="status">🚩 Flags left: <b id="flags">10</b> &nbsp;|&nbsp; ⏱️ <b id="time">0:00</b></div>
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
@@ -61,17 +62,25 @@
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
-const R=9, C=9, M=10, el=$('board');
+let R=9, C=9, M=10; const el=$('board');
+const MLV={e:['Easy 9×9',9,10],m:['Medium 12×12',12,25],h:['Hard 14×14',14,40]};
+let ML=ROOM?'e':store.get('msLvl','e'); if(!MLV[ML]) ML='e';
+[,R,M]=MLV[ML]; C=R;
+const bestOf=()=>ML==='e'?S.best:S['best_'+ML]??null;
+function setBest(v){ if(ML==='e') S.best=v; else S['best_'+ML]=v; }
+function renderMLv(){ if(ROOM){ $('msLv').style.display='none'; return; } $('msLv').innerHTML=Object.entries(MLV).map(([k,x])=>`<button class="opt${k===ML?' sel':''}" onclick="setMLv('${k}')">${x[0]}</button>`).join(''); }
+window.setMLv=k=>{ if(!MLV[k]||ROOM) return; store.set('msLvl',k); location.reload(); };
 const NC=['','#60a5fa','#4ade80','#f87171','#c084fc','#fb923c','#22d3ee','#e2e8f0','#94a3b8'];
 let cells=[], started=false, over=false, revealed=0, flagMode=false, tick=null, t0=0, secs=0;
 let S=store.get('msStats',{wins:0,games:0,best:null});
 const msg=t=>$('msg').textContent=t;
 
 function showStats(){
-  $('stats').innerHTML=`Wins <b>${S.wins}</b> of <b>${S.games}</b> | fastest time: <b>${S.best==null?'-':fmt(S.best)}</b>`;
+  $('stats').innerHTML=`Wins <b>${S.wins}</b> of <b>${S.games}</b> | fastest time: <b>${bestOf()==null?'-':fmt(bestOf())}</b>`;
 }
 function stopTimer(){ clearInterval(tick); tick=null; }
 function newGame(){
+  el.style.gridTemplateColumns=`repeat(${C},1fr)`; renderMLv();
   stopTimer(); secs=0; $('time').textContent=fmt(0);
   cells=Array.from({length:R*C},()=>({mine:false,n:0,rev:false,flag:false,boom:false}));
   started=false; over=false; revealed=0;
@@ -107,7 +116,7 @@ function reveal(i){
 function click(i){
   if(over) return;
   const c=cells[i];
-  if(c.rev) return;
+  if(c.rev){ if(!flagMode&&c.n&&!ROOM){ const nb=nbrs(i); if(nb.filter(j=>cells[j].flag).length===c.n) nb.forEach(j=>{ if(!cells[j].rev&&!cells[j].flag&&!over) click(j); }); } return; }
   if(flagMode){ toggleFlag(i); return; }
   if(c.flag) return;
   if(!started){
@@ -126,8 +135,8 @@ function click(i){
     over=true; stopTimer(); secs=Math.floor((Date.now()-t0)/1000); $('time').textContent=fmt(secs);
     cells.forEach(x=>{ if(x.mine) x.flag=true; });
     S.games++; S.wins++;
-    const r=judge(secs,S.best,false,'seconds');
-    if(r.rec) S.best=secs;
+    const r=judge(secs,bestOf(),false,'seconds');
+    if(r.rec) setBest(secs);
     store.set('msStats',S); showStats();
     updFlags(); draw(); msg(`🎉 You won in ${fmt(secs)}`); say(r.msg);
     gameOver('win', `I beat Minesweeper in ${fmt(secs)} 💣 Can you beat me?`);
@@ -149,7 +158,7 @@ function draw(){
   el.innerHTML='';
   cells.forEach((c,i)=>{
     const d=document.createElement('div');
-    d.className='mc'+(c.rev?' rev':'');
+    d.className='msc'+(c.rev?' rev':'');
     if(c.rev){
       if(c.mine){ d.textContent='💣'; if(c.boom) d.style.background='#b91c1c'; }
       else if(c.n){ d.textContent=c.n; d.style.color=NC[c.n]; }

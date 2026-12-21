@@ -74,8 +74,8 @@ canvas{background:#020617;border-radius:12px;border:2px solid #334155;width:100%
 .t{aspect-ratio:1;border-radius:8px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:min(1.8rem,7vw)}
 /* ===== كاسحة الألغام ===== */
 .ms{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;width:min(340px,100%);margin:16px auto;direction:ltr}
-.mc{aspect-ratio:1;background:#475569;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer;user-select:none;font-size:min(1.1rem,4.5vw)}
-.mc.rev{background:#1e293b;cursor:default}
+.msc{aspect-ratio:1;background:#475569;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:bold;cursor:pointer;user-select:none;font-size:min(1.1rem,4.5vw)}
+.msc.rev{background:#1e293b;cursor:default}
 /* ===== حجرة ورقة مقص ===== */
 .choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0}
 .choice{font-size:3rem;background:var(--card);border:2px solid transparent;border-radius:16px;width:96px;height:96px;cursor:pointer}
