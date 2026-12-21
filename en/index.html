@@ -26,8 +26,10 @@
   <div class="grid top-grid">
     <a class="game-card" href="stats.html"><div class="icon">🏅</div><h2>My Badges</h2><p>Your records and badges</p></a>
   </div>
+  <div id="favs" class="recent" style="display:none"></div>
   <div id="recent" class="recent" style="display:none"></div>
   <div class="ad-slot"></div>
+  <div style="margin:8px 0"><button class="btn" onclick="randomGame()">🎲 Random game</button></div>
   <div class="finder">
     <input id="q" type="search" placeholder="🔎 Search for a game..." autocomplete="off" aria-label="Search for a game">
     <div class="opts chips" id="chips"><button class="opt sel" data-c="all" onclick="showCat('all')">🎮 All</button><button class="opt" data-c="action" onclick="showCat('action')">⚡ Action & Speed</button><button class="opt" data-c="puzzle" onclick="showCat('puzzle')">🧩 Puzzles & Logic</button><button class="opt" data-c="brain" onclick="showCat('brain')">🧠 Memory & Focus</button><button class="opt" data-c="board" onclick="showCat('board')">🎲 Board & Card Games</button></div>
@@ -233,6 +235,22 @@ fromHash(); addEventListener('hashchange',fromHash);
 
 (function(){ const r=store.get('recent',[]).map(k=>GAMES.find(g=>g[0]===k)).filter(Boolean).slice(0,6); if(!r.length) return;
   $('recent').innerHTML='<h3>🕹️ Recently played</h3><div class="rlist">'+r.map(([f,ic,n])=>`<a href="${f}.html"><span>${ic}</span>${n}</a>`).join('')+'</div>'; $('recent').style.display='block'; })();
+
+/* المفضلة ⭐ ولعبة عشوائية 🎲 */
+(function(){
+  const gid=a=>{ const m=(a.getAttribute('href')||'').match(/^([a-z0-9-]+)\.html$/); return m&&GAMES.some(g=>g[0]===m[1])?m[1]:null; };
+  const favs=()=>store.get('favs',[]);
+  function renderFavs(){ const f=favs().map(k=>GAMES.find(g=>g[0]===k)).filter(Boolean);
+    const box=$('favs'); if(!f.length){ box.style.display='none'; box.innerHTML=''; return; }
+    box.innerHTML='<h3>⭐ Favorites</h3><div class="rlist">'+f.map(([id,ic,n])=>`<a href="${id}.html"><span>${ic}</span>${n}</a>`).join('')+'</div>'; box.style.display='block'; }
+  document.querySelectorAll('.game-card').forEach(a=>{ const id=gid(a); if(!id) return;
+    const b=document.createElement('button'); b.type='button'; b.className='favb'; b.setAttribute('aria-label','favorite');
+    const upd=()=>{ const on=favs().includes(id); b.textContent=on?'⭐':'☆'; b.title=on?'Remove from favorites':'Add to favorites'; b.classList.toggle('on',on); }; upd();
+    b.onclick=e=>{ e.preventDefault(); e.stopPropagation(); let f=favs(); f=f.includes(id)?f.filter(x=>x!==id):[id].concat(f); store.set('favs',f.slice(0,20)); upd(); renderFavs(); sfx('click'); };
+    a.style.position='relative'; a.appendChild(b); });
+  renderFavs();
+  window.randomGame=()=>{ const g=GAMES[Math.floor(Math.random()*GAMES.length)]; location.href=g[0]+'.html'; };
+})();
 </script>
 </body>
 </html>
