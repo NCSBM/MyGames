@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة إشارة المرور: نظّم التقاطع | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="traffic.html">
+<link rel="alternate" hreflang="en" href="en/traffic.html">
+<meta name="description" content="العب إشارة المرور أونلاين ببلاش: دوس عشان تبدّل الإشارة، عدّي العربيات من غير حوادث ومن غير زحمة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚦 إشارة المرور</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس في أي مكان عشان الإشارة تتبدل بين الطريقين.</li>
+      <li>العربيات اللي دخلت التقاطع بتكمل، فاستنى لما يفضى.</li>
+      <li>لو عربيتين خبطوا في بعض تخلص.</li>
+      <li>لو طريق اتزحم لحد الآخر والعداد الأحمر اتملى تخلص برضه.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>إشارة المرور: بدّل في الفراغ</h2>
+    <p>لعبة تنظيم بضغطة واحدة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> بدّل أول ما يبقى فيه فراغ بين العربيات.<br><b>2.</b> متسيبش طريق واقف كتير.<br><b>3.</b> كل ما الوقت يعدي العربيات بتزيد.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقيت وتوزيع الانتباه.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='trafficBest', CX=180, CY=280, HL=17, HW=10, VM=165; const DR=[{v:1,x:158,d:1,a:Math.PI/2},{v:1,x:202,d:-1,a:-Math.PI/2},{v:0,y:302,d:1,a:0},{v:0,y:258,d:-1,a:Math.PI}]; const LEN=[540,540,360,360], MID=[280,260,180,180]; let q, g, score, st='ready', nt, nx, jam, cr, tm;
+/* s = مسافة العربية من أول الطريق */
+function reset(){ q=[[],[],[],[]]; g=0; score=0; nt=0; nx=[.2,1.2,.8,2]; jam=[0,0,0,0]; cr=null; tm=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+function tog(){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); return; } g=1-g; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); tog(); }); addEventListener('keydown',e=>{ if(!e.repeat&&(e.key===' '||e.key==='Enter')) tog(); });
+const xy=(i,s)=>{ const D=DR[i]; return D.v?[D.x,D.d>0?s:540-s]:[D.d>0?s:360-s,D.y]; };
+function step(dt){ if(nt>0) nt-=dt; if(st!=='play') return; tm+=dt; for(let i=0;i<4;i++){ nx[i]-=dt; const L=q[i][q[i].length-1]; if(nx[i]<=0){ if(!L||L.s>30){ q[i].push({s:-22,v:VM*.7,c:`hsl(${Math.floor(Math.random()*12)*30} 75% 55%)`}); nx[i]=Math.max(1.15,3.4-tm*.017)*(.55+Math.random()*.9); jam[i]=Math.max(0,jam[i]-dt); } else jam[i]+=dt; } else jam[i]=Math.max(0,jam[i]-dt*.7); if(jam[i]>5) return end(null); const stp=MID[i]-52, red=(i<2?0:1)!==g; let pr=null; for(const c of q[i]){ let lim=1e9; if(pr) lim=pr.s-HL*2-7; if(red&&c.s+HL<=stp+3) lim=Math.min(lim,stp-HL); const room=lim-c.s, vt=Math.min(VM,Math.max(0,room*5)); c.v=vt<c.v?Math.max(vt,c.v-900*dt):Math.min(vt,c.v+230*dt); c.s+=Math.min(c.v*dt,Math.max(0,room)); pr=c; } if(q[i].length&&q[i][0].s>LEN[i]+25){ q[i].shift(); score++; sfx('ok'); } }
+  for(let i=0;i<2;i++) for(let j=2;j<4;j++) for(const a of q[i]) for(const b of q[j]){ const [ax,ay]=xy(i,a.s), [bx,by]=xy(j,b.s); if(Math.abs(ax-bx)<HW+HL-3&&Math.abs(ay-by)<HW+HL-3) return end([(ax+bx)/2,(ay+by)/2]); } }
+function end(p){ st='over'; nt=.7; cr=p; sfx('bad'); finish(K,score,'عربية','cars',`عدّيت ${score} عربية في إشارة المرور!`,`I got ${score} cars through in Traffic Light!`); if(!p) msg(LG('الطريق اتزحم! ','The road jammed! ')+$('msg').textContent); }
+function render(){ x.fillStyle='#4d7c0f'; x.fillRect(0,0,W,H); x.fillStyle='#365314'; for(const [a,b] of [[60,90],[300,120],[70,440],[290,450],[40,190],[320,390]]) { x.beginPath(); x.arc(a,b,24,0,7); x.fill(); } x.fillStyle='#374151'; x.fillRect(136,0,88,H); x.fillRect(0,236,W,88); x.strokeStyle='#fde047'; x.lineWidth=2; x.setLineDash([12,10]); x.beginPath(); x.moveTo(180,0); x.lineTo(180,236); x.moveTo(180,324); x.lineTo(180,H); x.moveTo(0,280); x.lineTo(136,280); x.moveTo(224,280); x.lineTo(W,280); x.stroke(); x.setLineDash([]); x.fillStyle='#fff'; x.fillRect(138,228,40,5); x.fillRect(182,327,40,5); x.fillRect(128,282,5,40); x.fillRect(227,238,5,40);
+  q.forEach((l,i)=>l.forEach(c=>{ const [X,Y]=xy(i,c.s); x.save(); x.translate(X,Y); x.rotate(DR[i].a); x.fillStyle=c.c; x.beginPath(); x.roundRect(-HL,-HW,HL*2,HW*2,5); x.fill(); x.fillStyle='#e0f2fe'; x.fillRect(4,-7,6,14); x.fillRect(-12,-7,4,14); x.fillStyle='#fef08a'; x.fillRect(HL-3,-9,3,5); x.fillRect(HL-3,4,3,5); x.restore(); })); const L=(X,Y,o)=>{ x.fillStyle='#0f172a'; x.beginPath(); x.roundRect(X-10,Y-19,20,38,6); x.fill(); x.fillStyle=o?'#450a0a':'#ef4444'; x.beginPath(); x.arc(X,Y-9,7,0,7); x.fill(); x.fillStyle=o?'#22c55e':'#052e16'; x.beginPath(); x.arc(X,Y+9,7,0,7); x.fill(); }; L(120,212,g===0); L(240,348,g===0); L(112,346,g===1); L(248,214,g===1);
+  jam.forEach((j,i)=>{ if(j<.4) return; const [X,Y]=[[158,60],[202,480],[34,340],[326,222]][i]; x.fillStyle='#0009'; x.fillRect(X-24,Y,48,8); x.fillStyle='#ef4444'; x.fillRect(X-24,Y,48*Math.min(1,j/5),8); }); if(cr) emo('💥',cr[0],cr[1],52); x.fillStyle='#0f172acc'; x.fillRect(6,6,96,32); txt('🚗 '+score,54,23,20); ovl(180); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('التقاطع معاك يا {n} 🚦','The crossing is yours, {n} 🚦'));
+
+</script>
+</body>
+</html>

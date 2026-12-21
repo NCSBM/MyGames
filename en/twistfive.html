@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twist Five: Five in a Row on a Turning Board | Games World</title>
+<link rel="alternate" hreflang="ar" href="../twistfive.html">
+<link rel="alternate" hreflang="en" href="twistfive.html">
+<meta name="description" content="Play Twist Five online for free against the computer: place a marble, twist a quarter of the board and line up five. 3 levels.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🌀 Twist Five</h1>
+  <div class="opts" style="justify-content:center" id="tfL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="twf-r" id="tfA" dir="ltr"></div>
+  <div class="twf-g" id="tfG" dir="ltr"></div>
+  <div class="twf-r" id="tfB" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are white and the computer is black.</li>
+      <li>On your turn place a marble in any empty spot.</li>
+      <li>Then twist one of the four squares left or right with the orange buttons.</li>
+      <li>The first to line up 5 in any direction wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Twist Five: think past the twist</h2>
+    <p>A board game where every turn changes the picture.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> The centre of each square never moves, so take it.<br><b>2.</b> Before twisting, check you are not helping your rival.<br><b>3.</b> Build two lines at once.</p>
+    <h3>Why play</h3>
+    <p>It trains spatial thinking and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='twistfiveWins'; let b, turn, ph, last, wl, st, gid=0, lvC=store.get('twistfiveLvl','m');
+const LN=[]; for(let r=0;r<6;r++) for(let c=0;c<6;c++) for(const [a,d] of [[0,1],[1,0],[1,1],[1,-1]]) if(r+a*4<6&&c+d*4<6&&c+d*4>=0) LN.push([0,1,2,3,4].map(k=>(r+a*k)*6+c+d*k));
+const QC=[0,3,18,21].map(o=>[0,1,2,6,7,8,12,13,14].map(k=>o+k)), CW=[6,3,0,7,4,1,8,5,2], CC=[2,5,8,1,4,7,0,3,6];
+const rot=(B,q,d)=>{ const o=B.slice(), Q=QC[q], M=d?CC:CW; for(let i=0;i<9;i++) o[Q[i]]=B[Q[M[i]]]; return o; };
+const five=(B,p)=>LN.find(l=>l.every(k=>B[k]===p)); const VL=[0,1,5,22,90,5000];
+function ev(B,p){ let s=0; for(const l of LN){ let a=0,z=0; for(const k of l){ if(B[k]===p) a++; else if(B[k]===1-p) z++; } if(!z) s+=VL[a]; else if(!a) s-=VL[z]*1.1; } return s; }
+function best(B,p,n){ const L=[]; for(let c=0;c<36;c++){ if(B[c]>=0) continue; B[c]=p; if(five(B,p)){ B[c]=-1; return [[c,0,0,1e6]]; } for(let q=0;q<4;q++) for(let d=0;d<2;d++) L.push([c,q,d,ev(rot(B,q,d),p)]); B[c]=-1; } L.sort((a,z)=>z[3]-a[3]); return L.slice(0,n); }
+function cpu(B0,p,l){ const B=B0.slice(), L=best(B,p,l==='h'?60:l==='m'?1:40); if(L[0][3]>=4000||l==='m') return L[0]; if(l==='e') return L[Math.floor(Math.random()*L.length)]; let r=L[0], bs=-1e9; for(const m of L){ B[m[0]]=p; const N_=rot(B,m[1],m[2]); B[m[0]]=-1; const o=N_.includes(-1)?best(N_,1-p,1)[0][3]:0, s=m[3]*.05-o; if(s>bs){ bs=s; r=m; } } return r; }
+function reset(){ gid++; b=Array(36).fill(-1); turn=0; ph='put'; last=-1; wl=null; st='play'; hideShare(); msg(LG('دورك: حط بلية','Your turn: place a marble')); draw(); }
+function ended(p){ const a=five(b,p), z=five(b,1-p); if(!a&&!z&&b.includes(-1)) return false; st='over'; const w=a&&z?-1:a?p:z?1-p:-1; wl=w<0?null:five(b,w); if(w===0) store.set(K,bestOf(K,0)+1); draw(); msg(w<0?LG('تعادل','Draw'):w?LG('الكمبيوتر كسب','The computer wins'):LG('كسبت! 🏆','You win! 🏆')); sfx(w===0?'win':w<0?'ok':'lose'); gameOver(w===0?'win':w<0?'draw':'lose',LG('لعبت الخمسة اللفّافة ضد الكمبيوتر!','I played Twist Five vs the computer!')); return true; }
+function put(c){ if(st!=='play'||turn||ph!=='put'||b[c]>=0) return; b[c]=0; last=c; sfx('ok'); if(five(b,0)) return ended(0); ph='rot'; msg(LG('دلوقتي لف مربع بالزراير','Now twist a square')); draw(); }
+function spin(q,d,then){ const el=$('tfG').children[q]; el.style.transform=`rotate(${d?-90:90}deg)`; const g=gid; sfx('click'); setTimeout(()=>{ if(g!==gid) return; b=rot(b,q,d); const M=d?CC:CW, i=QC[q].indexOf(last); if(i>=0) last=QC[q][M.indexOf(i)]; then(); },260); }
+function twist(q,d){ if(st!=='play'||turn||ph!=='rot') return; ph='wait'; draw(); spin(q,d,()=>{ if(ended(0)) return; turn=1; draw(); msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g!==gid) return; const m=cpu(b,1,lvC); b[m[0]]=1; last=m[0]; draw(); if(five(b,1)) return ended(1); setTimeout(()=>{ if(g!==gid) return; spin(m[1],m[2],()=>{ if(ended(1)) return; turn=0; ph='put'; draw(); msg(LG('دورك: حط بلية','Your turn: place a marble')); }); },450); },350); }); }
+function draw(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; const dis=ph==='rot'&&!turn&&st==='play'?'':'disabled'; const B_=a=>a.map(q=>`<button ${dis} data-r="${q},1" aria-label="left">↺</button><button ${dis} data-r="${q},0" aria-label="right">↻</button>`).join(''); $('tfA').innerHTML=B_([0,1]); $('tfB').innerHTML=B_([2,3]); $('tfG').innerHTML=QC.map(Q=>`<div class="twf-q">${Q.map(c=>`<button data-k="${c}" aria-label="${c}" class="${b[c]>=0?'twf-'+b[c]:''} ${wl&&wl.includes(c)?'twf-w':c===last?'twf-l':''}"></button>`).join('')}</div>`).join(''); }
+$('tfG').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) put(+q.dataset.k); }); for(const i of ['tfA','tfB']) $(i).addEventListener('click',e=>{ const q=e.target.closest('[data-r]'); if(q){ const [a,d]=q.dataset.r.split(','); twist(+a,+d); } });
+lvUI('tfL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'twistfiveLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('لفها صح يا {n} 🌀','Twist it right, {n} 🌀'));
+
+</script>
+</body>
+</html>

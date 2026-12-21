@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة المغناطيسات: موجب وسالب | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="magnets.html">
+<link rel="alternate" hreflang="en" href="en/magnets.html">
+<meta name="description" content="العب المغناطيسات أونلاين ببلاش: حط المغناطيسات في أماكنها بحيث المتشابه ميلمسش بعضه والأرقام تظبط.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧲 المغناطيسات</h1>
+  <div class="opts" style="justify-content:center" id="mgL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="mgn-g" id="mgG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل قطعة يا مغناطيس (+ و−) يا فاضية.</li>
+      <li>+ مينفعش يلمس + ولا − يلمس − من فوق أو تحت أو الجنب.</li>
+      <li>الأرقام الحمرا فوق وشمال: عدد الـ+. الزرقا تحت ويمين: عدد الـ−.</li>
+      <li>دوس على القطعة عشان تلف بين + و− وفاضي.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>المغناطيسات: الصفر بيسهّل</h2>
+    <p>لغز منطق مش منتشر.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الصف اللي رقمه صفر مفيهوش الإشارة دي خالص.<br><b>2.</b> الأرقام الكبيرة بتحدد شكل شطرنج.<br><b>3.</b> حدد القطع الفاضية كمان، بتساعد.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي المنطق والاستبعاد.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='magnetsBest', SZ={4:[4,4],5:[5,6],6:[6,6],8:[7,8]}; let R, C, pr, sol, B, cn, t0, t1, pen, won, lvC=store.get('magnetsLvl','5');
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+const adj=c=>{ const q=c%C, o=[]; if(q) o.push(c-1); if(q<C-1) o.push(c+1); if(c>=C) o.push(c-C); if(c<R*C-C) o.push(c+C); return o; };
+function tile(){ const p=Array(R*C).fill(-1); let it=0; return (function go(){ if(++it>4000) return false; let b=-1, bo=null; for(let c=0;c<R*C;c++){ if(p[c]>=0) continue; const o=adj(c).filter(k=>p[k]<0); if(!bo||o.length<bo.length){ b=c; bo=o; if(o.length<2) break; } } if(b<0) return true; for(const k of shuffle(bo)){ p[b]=k; p[k]=b; if(go()) return true; p[b]=p[k]=-1; } return false; })()?p:null; }
+const counts=a=>{ const o=[Array(R).fill(0),Array(C).fill(0),Array(R).fill(0),Array(C).fill(0)]; a.forEach((v,c)=>{ if(v===1||v===2){ o[(v-1)*2][Math.floor(c/C)]++; o[(v-1)*2+1][c%C]++; } }); return o; };
+function count(){ const a=Array(R*C).fill(0), L=[]; pr.forEach((k,c)=>{ if(k>c) L.push(c); }); const nd=cn.map(v=>v.slice()), fr=[Array(R).fill(0),Array(C).fill(0)]; for(let c=0;c<R*C;c++){ fr[0][Math.floor(c/C)]++; fr[1][c%C]++; } let f=0, it=0; const ok=c=>{ const r=Math.floor(c/C), q=c%C; return nd[0][r]>=0&&nd[2][r]>=0&&nd[1][q]>=0&&nd[3][q]>=0&&nd[0][r]+nd[2][r]<=fr[0][r]&&nd[1][q]+nd[3][q]<=fr[1][q]; }; const put=(c,v,s)=>{ const r=Math.floor(c/C), q=c%C; fr[0][r]-=s; fr[1][q]-=s; if(v<3){ nd[(v-1)*2][r]-=s; nd[(v-1)*2+1][q]-=s; } a[c]=s>0?v:0; }; (function go(i){ if(f>1||++it>40000) return; if(i===L.length){ f++; return; } const c=L[i], k=pr[c]; for(const [u,w] of [[1,2],[2,1],[3,3]]){ if(u<3&&(adj(c).some(j=>a[j]===u)||adj(k).some(j=>a[j]===w))) continue; put(c,u,1); put(k,w,1); if(ok(c)&&ok(k)) go(i+1); put(c,u,-1); put(k,w,-1); } })(0); return it>40000?9:f; }
+function gen(){ [R,C]=SZ[lvC]; while(true){ pr=tile(); if(!pr) continue; sol=Array(R*C).fill(0); for(const c of shuffle([...Array(R*C).keys()])){ const k=pr[c]; if(sol[c]) continue; const o=[[1,2],[2,1]].filter(([u,w])=>!adj(c).some(j=>sol[j]===u)&&!adj(k).some(j=>sol[j]===w)); if(!o.length||Math.random()<.12){ sol[c]=sol[k]=3; continue; } const [u,w]=o[Math.floor(Math.random()*o.length)]; sol[c]=u; sol[k]=w; } cn=counts(sol); if(count()===1) break; } pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('دوس على قطعة عشان تغيّرها','Tap a tile to change it')); }
+function clr(q){ if(won&&!q) return; B=Array(R*C).fill(0); won=false; draw(); }
+const clash=c=>(B[c]===1||B[c]===2)&&adj(c).some(k=>B[k]===B[c]);
+function set(c,v){ B[c]=v; B[pr[c]]=v===1?2:v===2?1:v; }
+function check(){ const n=counts(B); if(n.every((l,i)=>l.every((v,j)=>v===cn[i][j]))&&!B.some((_,c)=>clash(c))) record('المغناطيسات ظبطت في # ثانية 🏆','Magnets solved in # seconds 🏆','حليت المغناطيسات في # ثانية!','I solved Magnets in # seconds!'); }
+function tap(c){ if(won) return; if(!t0) t0=Date.now(); set(c,(B[c]+1)%4); sfx('click'); check(); draw(); }
+function hint(){ if(won) return; const o=[...B.keys()].filter(c=>pr[c]>c&&B[c]!==sol[c]); if(!o.length) return; if(!t0) t0=Date.now(); const c=o[Math.floor(Math.random()*o.length)]; set(c,sol[c]); pen+=10; check(); draw(); }
+function draw(){ stat(); const n=counts(B); $('mgG').style.gridTemplateColumns=`repeat(${C+2},1fr)`; const L=(i,j)=>`<i class="${i<2?'mgn-p':'mgn-m'} ${n[i][j]===cn[i][j]?'mgn-ok':n[i][j]>cn[i][j]?'mgn-no':''}">${cn[i][j]}</i>`; let h='<i class="mgn-p">+</i>'; for(let q=0;q<C;q++) h+=L(1,q); h+='<i></i>'; for(let r=0;r<R;r++){ h+=L(0,r); for(let q=0;q<C;q++){ const c=r*C+q, k=pr[c]; h+=`<button data-k="${c}" aria-label="${c}" class="mgn-${k===c+1?'R':k===c-1?'L':k>c?'D':'U'} ${B[c]?'mgn-'+B[c]:''} ${clash(c)?'mgn-e':''}"><span>${['','+','−','·'][B[c]]}</span></button>`; } h+=L(2,r); } h+='<i></i>'; for(let q=0;q<C;q++) h+=L(3,q); h+='<i class="mgn-m">−</i>'; $('mgG').innerHTML=h; }
+$('mgG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+lvUI('mgL',[['4','4×4','4×4'],['5','5×6','5×6'],['6','6×6','6×6'],['8','7×8','7×8']],lvC,'magnetsLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('الأقطاب بتتنافر يا {n} 🧲','Poles repel, {n} 🧲'));
+
+</script>
+</body>
+</html>
