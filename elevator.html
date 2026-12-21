@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الأسانسير: وصّل كل واحد لدوره | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="elevator.html">
+<link rel="alternate" hreflang="en" href="en/elevator.html">
+<meta name="description" content="العب الأسانسير أونلاين ببلاش: ابعت الأسانسير للدور الصح، ركّب الناس ووصلهم قبل ما يزهقوا. لعبة تنظيم وسرعة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🛗 الأسانسير</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس على أي دور عشان الأسانسير يروحله.</li>
+      <li>الناس بتركب وتنزل لوحدها لما يقف، وبياخد 4 بس.</li>
+      <li>الرقم اللي على كل واحد هو الدور اللي رايحه.</li>
+      <li>لو 3 زهقوا ومشيوا تخلص.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الأسانسير: وصّل كذا واحد في مشوار</h2>
+    <p>لعبة إدارة صغيرة وممتعة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> ركّب اللي رايحين نفس الناحية مع بعض.<br><b>2.</b> اللي شريطه أحمر أولى.<br><b>3.</b> متلفش بالأسانسير وهو فاضي على الفاضي.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط وترتيب الأولويات.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='elevatorBest', F=6, FH=78, TY=48, PE=['👩','👨','👴','👵','👦','👧','🧕','👷','👨‍🍳','👩‍⚕️']; let ps, rd, y, tg, dw, score, bad, nx, st='ready', nt, pop, tm;
+const fy=f=>TY+(F-f)*FH;
+function reset(){ ps=[]; rd=[]; y=1; tg=1; dw=0; score=0; bad=0; nx=.3; nt=0; tm=0; pop=[]; st='ready'; hideShare(); msg(LG('دوس على دور عشان تبدأ','Tap a floor to start')); showBest(K); }
+function spawn(){ const f=Math.random()<.35?1:1+Math.floor(Math.random()*F); if(ps.filter(p=>p.f===f).length>=5) return; let t=f; while(t===f) t=Math.random()<.3?1:1+Math.floor(Math.random()*F); const P=Math.max(17,30-score*.12); ps.push({f,t,e:PE[Math.floor(Math.random()*PE.length)],w:P,P,X:380}); }
+function go(f){ if(f>=1&&f<=F){ tg=f; if(Math.abs(y-f)<.01) stop(); sfx('click'); } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } go(F-Math.floor((pt(e).y-TY)/FH)); }); addEventListener('keydown',e=>{ if(st==='play'&&e.key>='1'&&e.key<=String(F)) go(+e.key); });
+function stop(){ const f=Math.round(y); let n=0; for(const p of rd.slice()) if(p.t===f){ rd.splice(rd.indexOf(p),1); score++; n++; pop.push({f,t:.9,e:p.e}); } for(const p of ps.slice()) if(p.f===f&&rd.length<4){ ps.splice(ps.indexOf(p),1); rd.push(p); n++; } if(n){ dw=.3+n*.08; sfx('ok'); } }
+function step(dt){ if(nt>0) nt-=dt; if(st!=='play') return; tm+=dt; nx-=dt; if(nx<=0){ spawn(); nx=Math.max(.6,3.3-score*.024)*(.75+Math.random()*.5); } for(const q of pop) q.t-=dt; pop=pop.filter(q=>q.t>0); for(const p of ps.slice()){ p.w-=dt; if(p.w<=0){ ps.splice(ps.indexOf(p),1); bad++; sfx('bad'); if(bad>=3){ st='over'; nt=.6; finish(K,score,'راكب','people',`وصّلت ${score} راكب في الأسانسير!`,`I delivered ${score} people in Elevator!`); return; } } } if(dw>0){ dw-=dt; return; } if(y!==tg){ const v=2.6*dt, d=tg-y; if(Math.abs(d)<=v){ y=tg; stop(); } else y+=Math.sign(d)*v; } else if(ps.some(p=>p.f===y)&&rd.length<4) stop(); }
+function render(){ x.fillStyle='#1e293b'; x.fillRect(0,0,W,H); for(let f=1;f<=F;f++){ const Y=fy(f); x.fillStyle=f%2?'#fef3c7':'#fde68a'; x.fillRect(0,Y,W,FH-5); x.fillStyle='#78350f'; x.fillRect(0,Y+FH-5,W,5); x.fillStyle='#334155'; x.fillRect(48,Y,92,FH-5); x.fillStyle=tg===f?'#ea580c':'#475569'; x.beginPath(); x.arc(24,Y+36,17,0,7); x.fill(); txt(f,24,Y+37,20); ps.filter(p=>p.f===f).forEach((p,i)=>{ const T=162+i*42; p.X+=(T-p.X)*.15; emo(p.e,p.X,Y+48,30); x.fillStyle='#0f172a'; x.beginPath(); x.arc(p.X,Y+17,12,0,7); x.fill(); txt(p.t,p.X,Y+18,15); x.fillStyle='#0003'; x.fillRect(p.X-15,Y+66,30,5); const q=p.w/p.P; x.fillStyle=q>.5?'#16a34a':q>.25?'#f59e0b':'#dc2626'; x.fillRect(p.X-15,Y+66,30*q,5); }); }
+  x.strokeStyle='#94a3b8'; x.lineWidth=2; const Y=fy(y); x.beginPath(); x.moveTo(94,TY); x.lineTo(94,Y+3); x.stroke(); x.fillStyle=dw>0?'#e0f2fe':'#94a3b8'; x.beginPath(); x.roundRect(51,Y+3,86,FH-9,6); x.fill(); x.strokeStyle='#0f172a'; x.stroke(); rd.forEach((p,i)=>{ const a=73+(i%2)*42, b=Y+21+Math.floor(i/2)*33; emo(p.e,a-8,b,21); x.fillStyle='#0f172a'; x.beginPath(); x.arc(a+12,b,9,0,7); x.fill(); txt(p.t,a+12,b+1,12); }); for(const q of pop) txt('+1 '+q.e,200,fy(q.f)+30-(.9-q.t)*30,20,'#15803d'); txt('🛗 '+score,12,24,22,'#fff','left'); txt('😡 \u2066'+bad+'/3\u2069',W-12,24,18,'#fff','right'); ovl(240); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الأدوار مستنياك يا {n} 🛗','The floors are waiting, {n} 🛗'));
+
+</script>
+</body>
+</html>

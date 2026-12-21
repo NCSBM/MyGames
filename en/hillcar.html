@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hill Car: Drive and Keep Your Balance | Games World</title>
+<link rel="alternate" hreflang="ar" href="../hillcar.html">
+<link rel="alternate" hreflang="en" href="hillcar.html">
+<meta name="description" content="Play Hill Car online for free: hit the gas and cross the hills without flipping over, collecting fuel cans on the way.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚙 Hill Car</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Press ▶ for gas and ◀ to brake or reverse (or arrow keys).</li>
+      <li>In the air, gas lifts the nose and brake lowers it.</li>
+      <li>Grab ⛽ before you run dry, and 🪙 for extra points.</li>
+      <li>If the roof touches the ground the run ends.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Hill Car: calm at the top</h2>
+    <p>A driving and balance game.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Ease off the gas before a tall peak.<br><b>2.</b> Set the car's angle before landing.<br><b>3.</b> Do not let the fuel reach red.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and control.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+/* أزرار لمس مرسومة على الكانفاس مع دعم أكتر من صباع والكيبورد */
+const held=new Map(), keys=new Set(); let PADS=[]; const on=k=>keys.has(k)||[...held.values()].includes(k);
+const padAt=p=>{ let b=null, bd=1e9; for(const q of PADS){ const d=Math.hypot(p.x-q[1],p.y-q[2]); if(d<q[3]+16&&d<bd){ bd=d; b=q; } } return b&&b[0]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e), k=padAt(p); try{ cv.setPointerCapture(e.pointerId); }catch(_){} held.set(e.pointerId,k); press(k,p); });
+cv.addEventListener('pointermove',e=>{ if(!held.has(e.pointerId)) return; const k=padAt(pt(e)); if(k!==held.get(e.pointerId)){ held.set(e.pointerId,k); if(k) press(k); } });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId)); addEventListener('blur',()=>{ keys.clear(); held.clear(); });
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'F',a:'L',d:'R',w:'U',s:'D'}; addEventListener('keydown',e=>{ const k=KM[e.key]; if(!k||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if(!keys.has(k)){ keys.add(k); press(k); } }); addEventListener('keyup',e=>keys.delete(KM[e.key]));
+function drawPads(){ x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); for(const q of PADS){ x.fillStyle=on(q[0])?'#f59e0b':'#1e293b'; x.beginPath(); x.arc(q[1],q[2],q[3],0,7); x.fill(); x.strokeStyle='#f59e0b'; x.lineWidth=2; x.stroke(); txt(q[4],q[1],q[2]+1,q[3]*.8); } }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='hillcarBest', L=46, WR=12; PADS=[['L',80,472,42,'◀'],['R',280,472,42,'▶']]; let A, B, cam, fuel, it, st='ready', best, coins, ph, nt, air, tilt;
+const amp=X=>Math.min(1.75,Math.max(0,(X-180)/9000))+.4; const gy=X=>X<150?300:300-((Math.sin(X/170+ph[0])-Math.sin(150/170+ph[0]))*46+(Math.sin(X/83+ph[1])-Math.sin(150/83+ph[1]))*15+(Math.sin(X/420+ph[2])-Math.sin(150/420+ph[2]))*44)*amp(X)*Math.min(1,(X-150)/200);
+function reset(){ ph=[Math.random()*6,Math.random()*6,Math.random()*6]; A={x:60,y:288,vx:0,vy:0,r:0}; B={x:60+L,y:288,vx:0,vy:0,r:0}; cam=0; fuel=1; best=0; coins=0; nt=0; it=[]; air=0; let X=420, nf=5; for(let i=0;i<900;i++){ it.push({x:X,k:'🪙'}); if(--nf<=0){ it.push({x:X+60,k:'⛽'}); nf=6+Math.min(16,Math.floor(i/9)); } X+=110+Math.random()*90; } st='ready'; hideShare(); msg(LG('دوس ▶ عشان تبدأ','Press ▶ to start')); showBest(K); }
+const score=()=>Math.floor(best/10)+coins*5;
+function press(){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } }
+function end(why){ st='over'; nt=.6; sfx('bad'); finish(K,score(),'نقطة','points',`جبت ${score()} نقطة في عربية التلال!`,`I scored ${score()} in Hill Car!`); }
+function sub(dt){ const g=fuel>0?(on('R')?1:on('L')?-1:0):0; let gr=0; for(const w of [A,B]){ w.vy+=760*dt; w.x+=w.vx*dt; w.y+=w.vy*dt; const G=gy(w.x), s=(gy(w.x+2)-gy(w.x-2))/4, m=Math.hypot(1,s), tx=1/m, ty=s/m, nx=ty, ny=-tx, d=(w.y-G)/m+WR; if(d>0){ gr++; w.x+=nx*d; w.y+=ny*d; const vn=w.vx*nx+w.vy*ny; if(vn<0){ w.vx-=vn*1.12*nx; w.vy-=vn*1.12*ny; } let vt=w.vx*tx+w.vy*ty; const a=g*(g*vt<0?900:Math.max(0,1-Math.abs(vt)/(g>0?430:170))*860); w.vx+=(a*tx-w.vx*.12)*dt; w.vy+=(a*ty-w.vy*.12)*dt; } w.r+=w.vx*dt/WR; }
+  const dx=B.x-A.x, dy=B.y-A.y, D=Math.hypot(dx,dy)||1, ux=dx/D, uy=dy/D, e=(D-L)/2; A.x+=ux*e; A.y+=uy*e; B.x-=ux*e; B.y-=uy*e; const rv=((B.vx-A.vx)*ux+(B.vy-A.vy)*uy)/2; A.vx+=ux*rv; A.vy+=uy*rv; B.vx-=ux*rv; B.vy-=uy*rv;
+  air=gr?0:air+dt; if(g&&gr<2){ const q=g*(gr?300:230)*dt; B.vx+=uy*q; B.vy-=ux*q; A.vx-=uy*q; A.vy+=ux*q; } if(!gr){ const w=((B.vx-A.vx)*-uy+(B.vy-A.vy)*ux)*.6*dt/2; B.vx+=uy*w; B.vy-=ux*w; A.vx-=uy*w; A.vy+=ux*w; }
+  if(A.x<20){ A.x=20; A.vx=Math.max(0,A.vx); } const hx=(A.x+B.x)/2+uy*30, hy=(A.y+B.y)/2-ux*30; if(hy>gy(hx)-3) return end(); }
+function step(dt){ if(nt>0) nt-=dt; if(st!=='play') return; for(let i=0;i<4&&st==='play';i++) sub(dt/4); if(st!=='play') return; const X=(A.x+B.x)/2, Y=(A.y+B.y)/2; best=Math.max(best,X-83); if(on('L')||on('R')) fuel=Math.max(0,fuel-dt/14); else fuel=Math.max(0,fuel-dt/60); for(const o of it) if(!o.d&&Math.abs(o.x-X)<38&&Math.abs(gy(o.x)-28-Y)<60){ o.d=true; if(o.k==='⛽'){ fuel=1; sfx('win'); } else { coins++; sfx('ok'); } } if(!fuel&&Math.hypot(A.vx,A.vy)<14) end(); }
+function render(){ const X=(A.x+B.x)/2; cam=Math.max(0,X-120); const vy=Math.max(-400,Math.min(0,(A.y+B.y)/2-230)), lo=Math.max(0,(A.y+B.y)/2-300), S=-vy-lo; const g=x.createLinearGradient(0,0,0,402); g.addColorStop(0,'#38bdf8'); g.addColorStop(1,'#e0f2fe'); x.fillStyle=g; x.fillRect(0,0,W,402); x.save(); x.beginPath(); x.rect(0,0,W,402); x.clip(); x.fillStyle='#93c5fd'; x.beginPath(); x.moveTo(0,402); for(let i=0;i<=W;i+=12) x.lineTo(i,250+Math.sin((i+cam*.3)/70)*34); x.lineTo(W,402); x.fill(); x.translate(-cam,S);
+  x.fillStyle='#92400e'; x.beginPath(); x.moveTo(cam-5,1400); for(let i=cam-5;i<=cam+W+8;i+=6) x.lineTo(i,gy(i)); x.lineTo(cam+W+8,1400); x.fill(); x.strokeStyle='#22c55e'; x.lineWidth=9; x.beginPath(); for(let i=cam-5;i<=cam+W+8;i+=6) x.lineTo(i,gy(i)+3); x.stroke(); for(const o of it) if(!o.d&&o.x>cam-30&&o.x<cam+W+30) emo(o.k,o.x,gy(o.x)-28,o.k==='⛽'?30:22);
+  x.save(); x.translate(X,(A.y+B.y)/2); x.rotate(Math.atan2(B.y-A.y,B.x-A.x)); emo('🐵',-2,-27,22); x.fillStyle='#ef4444'; x.beginPath(); x.roundRect(-34,-18,68,17,6); x.fill(); x.fillStyle='#b91c1c'; x.fillRect(-34,-8,68,4); x.fillStyle='#fde047'; x.fillRect(29,-15,5,6); x.strokeStyle='#1e293b'; x.lineWidth=3; x.beginPath(); x.moveTo(-18,-18); x.lineTo(-18,-38); x.lineTo(12,-38); x.lineTo(20,-18); x.stroke(); x.restore(); for(const w of [A,B]){ x.fillStyle='#0f172a'; x.beginPath(); x.arc(w.x,w.y,WR,0,7); x.fill(); x.strokeStyle='#cbd5e1'; x.lineWidth=2; x.beginPath(); x.moveTo(w.x-Math.cos(w.r)*7,w.y-Math.sin(w.r)*7); x.lineTo(w.x+Math.cos(w.r)*7,w.y+Math.sin(w.r)*7); x.stroke(); } x.restore();
+  x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); drawPads(); emo('⛽',20,22,18); x.fillStyle='#0f172a'; x.fillRect(34,14,110,16); x.fillStyle=fuel>.25?'#22c55e':'#ef4444'; x.fillRect(36,16,106*fuel,12); txt(score(),W-14,24,24,'#fff','right'); ovl(200); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اربط الحزام يا {n} 🚙','Buckle up, {n} 🚙'));
+
+</script>
+</body>
+</html>

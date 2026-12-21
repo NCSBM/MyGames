@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shared Trait: Four in a Row with One Trait | Games World</title>
+<link rel="alternate" hreflang="ar" href="../common4.html">
+<link rel="alternate" hreflang="en" href="common4.html">
+<meta name="description" content="Play Shared Trait online for free against the computer: your rival picks the piece and you place it. Line up 4 that share one trait.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔷 Shared Trait</h1>
+  <div class="opts" style="justify-content:center" id="c4L"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="cm4-h" id="c4H"></div>
+  <div class="cm4-g" id="c4G" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="cm4-p" id="c4P" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>There are 16 pieces with 4 traits each: colour, shape, size, and solid or hollow.</li>
+      <li>The computer hands you a piece and you place it on any empty spot.</li>
+      <li>Then you choose the piece it must play.</li>
+      <li>Whoever completes a row, column or diagonal of 4 sharing one trait wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Shared Trait: mind what you give</h2>
+    <p>A clever twist on four in a row.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Before giving a piece, check if it completes a line.<br><b>2.</b> Watch for traits that are running out.<br><b>3.</b> Avoid making two lines of 3 with opposite traits.</p>
+    <h3>Why play</h3>
+    <p>It builds logic and observation.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='common4Wins'; let b, left, hand, ph, st, last, wl, gid=0, lvC=store.get('common4Lvl','m');
+const LN=[[0,5,10,15],[3,6,9,12]]; for(let i=0;i<4;i++){ LN.push([0,1,2,3].map(k=>i*4+k)); LN.push([0,1,2,3].map(k=>k*4+i)); } const LC=Array.from({length:16},(_,c)=>LN.filter(l=>l.includes(c)));
+const lineOf=(B,c)=>LC[c].find(l=>{ let a=15, o=15; for(const k of l){ if(B[k]<0) return false; a&=B[k]; o&=~B[k]; } return a||o; });
+const wins=(B,p)=>{ for(let c=0;c<16;c++) if(B[c]<0){ B[c]=p; const w=lineOf(B,c); B[c]=-1; if(w) return c; } return -1; };
+let nd; function solve(B,L,p){ if(wins(B,p)>=0) return 1; if(++nd>25000) return 0; if(!L.length) return 0; let bs=-1; for(let c=0;c<16;c++){ if(B[c]>=0) continue; B[c]=p; for(let i=0;i<L.length;i++){ const s=-solve(B,L.filter((_,k)=>k!==i),L[i]); if(s>bs) bs=s; if(bs===1) break; } B[c]=-1; if(bs===1) return 1; } return bs; }
+/* بيرجع [مكان، القطعة اللي هيديها] */
+function cpu(B,L,p,l){ const E=shuffle([...Array(16).keys()].filter(c=>B[c]<0)); const w=wins(B,p); if(w>=0&&(l!=='e'||Math.random()<.6)) return [w,-1]; const O=[]; for(const c of E){ B[c]=p; for(const g of shuffle(L.slice())) O.push([c,g,wins(B,g)>=0?0:1]); B[c]=-1; } if(!O.length) return [E[0],-1]; const S=O.filter(o=>o[2]); if(l==='e') return Math.random()<.5||!S.length?O[Math.floor(Math.random()*O.length)]:S[Math.floor(Math.random()*S.length)]; if(!S.length) return O[0]; if(l==='m'||E.length>9) { if(l==='m') return S[Math.floor(Math.random()*S.length)]; const cn={}; S.forEach(o=>cn[o[0]]=(cn[o[0]]||0)+1); return S.sort((q,z)=>cn[z[0]]-cn[q[0]])[0]; } let bs=-2, r=S[0]; const t=performance.now(); for(const o of shuffle(S)){ nd=0; B[o[0]]=p; const s=-solve(B,L.filter(v=>v!==o[1]),o[1]); B[o[0]]=-1; if(s>bs){ bs=s; r=o; if(s===1) break; } if(performance.now()-t>900) break; } return r; }
+function reset(){ gid++; b=Array(16).fill(-1); left=[...Array(16).keys()]; hand=-1; last=-1; wl=null; st='play'; hideShare(); if(Math.random()<.5){ ph='give'; msg(LG('اختار قطعة للكمبيوتر من تحت','Pick a piece for the computer below')); } else { hand=left.splice(Math.floor(Math.random()*16),1)[0]; ph='put'; msg(LG('حط القطعة دي في أي مكان','Place this piece anywhere')); } draw(); }
+function end(w){ st='over'; if(w===1) store.set(K,bestOf(K,0)+1); draw(); msg(w===1?LG('كسبت! 🏆','You win! 🏆'):w?LG('الكمبيوتر كسب','The computer wins'):LG('تعادل','Draw')); sfx(w===1?'win':w?'lose':'ok'); gameOver(w===1?'win':w?'lose':'draw',LG('لعبت الصفة المشتركة ضد الكمبيوتر!','I played Shared Trait vs the computer!')); }
+function place(c){ if(st!=='play'||ph!=='put'||b[c]>=0) return; b[c]=hand; last=c; hand=-1; wl=lineOf(b,c); if(wl) return end(1); if(!left.length) return end(0); ph='give'; sfx('ok'); msg(LG('اختار قطعة للكمبيوتر','Pick a piece for the computer')); draw(); }
+function give(p){ if(st!=='play'||ph!=='give'||!left.includes(p)) return; left.splice(left.indexOf(p),1); hand=p; ph='cpu'; sfx('click'); msg(LG('الكمبيوتر بيفكر','Computer is thinking')); draw(); const g=gid; setTimeout(()=>{ if(g!==gid) return; const [c,q]=cpu(b,left,hand,lvC); b[c]=hand; last=c; hand=-1; wl=lineOf(b,c); if(wl) return end(-1); if(!left.length) return end(0); left.splice(left.indexOf(q),1); hand=q; ph='put'; sfx('click'); msg(LG('حط القطعة دي','Place this piece')); draw(); },600); }
+function pic(p){ const col=p&1?'#f97316':'#38bdf8', s=p&4?17:10, ho=p&8, a=`fill="${ho?'none':col}" stroke="${col}" stroke-width="${ho?5:3}"`; return `<svg viewBox="0 0 44 44" aria-hidden="true">${p&2?`<rect x="${22-s}" y="${22-s}" width="${2*s}" height="${2*s}" rx="2" ${a}/>`:`<circle cx="22" cy="22" r="${s}" ${a}/>`}</svg>`; }
+function draw(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; $('c4H').innerHTML=hand>=0?`<span>${ph==='put'?LG('قطعتك','Your piece'):LG('قطعة الكمبيوتر','Computer\'s piece')}</span>${pic(hand)}`:''; $('c4G').innerHTML=b.map((v,c)=>`<button data-k="${c}" aria-label="${c}" class="${wl&&wl.includes(c)?'cm4-w':c===last?'cm4-l':''}">${v>=0?pic(v):''}</button>`).join(''); $('c4P').innerHTML=Array.from({length:16},(_,p)=>`<button data-p="${p}" aria-label="${p}" ${left.includes(p)?'':'disabled'}>${pic(p)}</button>`).join(''); }
+$('c4G').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) place(+q.dataset.k); }); $('c4P').addEventListener('click',e=>{ const q=e.target.closest('[data-p]'); if(q){ if(ph==='put') msg(LG('حط قطعتك الأول','Place your piece first')); else give(+q.dataset.p); } });
+lvUI('c4L',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'common4Lvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('ركز في الصفات يا {n} 🔷','Watch the traits, {n} 🔷'));
+
+</script>
+</body>
+</html>

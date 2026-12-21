@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة حوض السمك: املا الأحواض بالميه | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="aquarium.html">
+<link rel="alternate" hreflang="en" href="en/aquarium.html">
+<meta name="description" content="العب حوض السمك أونلاين ببلاش: املا كل حوض بالميه لحد المستوى الصح عشان الأرقام تظبط. لغز منطق ليه حل واحد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐠 حوض السمك</h1>
+  <div class="opts" style="justify-content:center" id="aqL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="aqm-g" id="aqG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل منطقة بحدود صفرا هي حوض.</li>
+      <li>دوس على خانة عشان الميه توصل لمستواها، ودوس على سطح الميه عشان تنزّله.</li>
+      <li>الميه بتملا من تحت لفوق وبتبقى مستوية في الحوض كله.</li>
+      <li>الأرقام بتقول كام خانة ميه في كل صف وعمود.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>حوض السمك: ابدأ بالأرقام الكبيرة</h2>
+    <p>لغز هادي ومختلف.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> العمود اللي رقمه صفر معناه أحواضه فاضية عنده.<br><b>2.</b> الصف اللي رقمه كامل كله ميه.<br><b>3.</b> الأحواض العريضة بتغيّر أرقام كتير مرة واحدة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي المنطق والحساب.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='aquariumBest'; let N, tk, T, sol, cur, rc, cc, t0, t1, pen, won, lvC=store.get('aquariumLvl','6');
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+function tanks(n){ const g=Array(n*n).fill(-1), k=Math.round(n*n/4.6); let id=0; for(const c of shuffle([...Array(n*n).keys()]).slice(0,k)) g[c]=id++; while(g.includes(-1)){ const e=[]; g.forEach((v,c)=>{ if(v>=0) return; const r=Math.floor(c/n), q=c%n; for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]) if(r+a>=0&&r+a<n&&q+b>=0&&q+b<n&&g[(r+a)*n+q+b]>=0) e.push([c,g[(r+a)*n+q+b]]); }); const [c,v]=e[Math.floor(Math.random()*e.length)]; g[c]=v; } return g; }
+function info(g,n){ const o=Array.from({length:Math.max(...g)+1},()=>({rows:{},min:n,max:0})); g.forEach((t,c)=>{ const r=Math.floor(c/n); (o[t].rows[r]=o[t].rows[r]||[]).push(c%n); o[t].min=Math.min(o[t].min,r); o[t].max=Math.max(o[t].max,r); }); return o; }
+/* عدد الحلول لحد 2: كل حوض ليه مستوى واحد */
+function count(A,n,R0,C0){ const R=R0.slice(), C=C0.slice(), pr=Array(n).fill(n), pc=Array(n).fill(n), O=A.slice().sort((a,b)=>Object.values(b.rows).flat().length-Object.values(a.rows).flat().length); let f=0, it=0; (function go(i){ if(f>1||it>60000) return; it++; if(i===O.length){ if(R.every(v=>!v)&&C.every(v=>!v)) f++; return; } const t=O[i]; for(const r in t.rows){ pr[r]-=t.rows[r].length; for(const q of t.rows[r]) pc[q]--; } const ok=()=>R.every((v,k)=>v>=0&&v<=pr[k])&&C.every((v,k)=>v>=0&&v<=pc[k]); let l=t.max+1; if(ok()) go(i+1); while(l>t.min){ l--; const w=t.rows[l]||[]; R[l]-=w.length; for(const q of w) C[q]--; if(ok()) go(i+1); } for(let r=t.min;r<=t.max;r++){ const w=t.rows[r]||[]; R[r]+=w.length; for(const q of w) C[q]++; } for(const r in t.rows){ pr[r]+=t.rows[r].length; for(const q of t.rows[r]) pc[q]++; } })(0); return it>60000?9:f; }
+const wet=(L,c)=>Math.floor(c/N)>=L[tk[c]];
+function sums(L){ const R=Array(N).fill(0), C=Array(N).fill(0); tk.forEach((t,c)=>{ if(wet(L,c)){ R[Math.floor(c/N)]++; C[c%N]++; } }); return [R,C]; }
+function gen(){ N=+lvC; while(true){ tk=tanks(N); T=info(tk,N); sol=T.map(t=>t.min+Math.floor(Math.random()*(t.max-t.min+2))); [rc,cc]=sums(sol); if(count(T,N,rc,cc)===1) break; } pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('دوس على خانة عشان تملاها','Tap a cell to fill to it')); }
+function clr(q){ if(won&&!q) return; cur=T.map(()=>N); won=false; draw(); }
+function check(){ const [R,C]=sums(cur); if(R.every((v,i)=>v===rc[i])&&C.every((v,i)=>v===cc[i])) record('الأحواض ظبطت في # ثانية 🏆','Tanks filled in # seconds 🏆','حليت حوض السمك في # ثانية!','I solved Aquarium in # seconds!'); }
+function tap(c){ if(won) return; if(!t0) t0=Date.now(); const t=tk[c], r=Math.floor(c/N); let l=cur[t]; if(l===r){ l++; while(l<=T[t].max&&!T[t].rows[l]) l++; if(l>T[t].max) l=N; } else l=r; cur[t]=l; sfx('click'); check(); draw(); }
+const lev=(t,l)=>l>T[t].max?N:l; function hint(){ if(won) return; const o=T.map((_,t)=>t).filter(t=>lev(t,cur[t])!==lev(t,sol[t])); if(!o.length) return; if(!t0) t0=Date.now(); const t=o[Math.floor(Math.random()*o.length)]; cur[t]=lev(t,sol[t]); pen+=15; check(); draw(); }
+function draw(){ stat(); const [R,C]=sums(cur), cl=(a,b)=>a===b?'aqm-ok':a>b?'aqm-no':''; $('aqG').style.gridTemplateColumns=`repeat(${N+1},1fr)`; let h='<i></i>'+cc.map((v,i)=>`<i class="${cl(C[i],v)}">${v}</i>`).join(''); for(let r=0;r<N;r++){ h+=`<i class="${cl(R[r],rc[r])}">${rc[r]}</i>`; for(let q=0;q<N;q++){ const c=r*N+q, t=tk[c], w=wet(cur,c); h+=`<button data-k="${c}" aria-label="${c}" class="${w?'aqm-w':''} ${!r||tk[c-N]!==t?'aqm-t':''} ${r===N-1||tk[c+N]!==t?'aqm-b':''} ${!q||tk[c-1]!==t?'aqm-l':''} ${q===N-1||tk[c+1]!==t?'aqm-r':''}">${w&&won&&(c*7)%5===0?'🐠':''}</button>`; } } $('aqG').innerHTML=h; }
+$('aqG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+lvUI('aqL',[['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7'],['8','8×8','8×8']],lvC,'aquariumLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('السمك مستني الميه يا {n} 🐠','The fish need water, {n} 🐠'));
+
+</script>
+</body>
+</html>
