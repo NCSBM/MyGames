@@ -24,6 +24,7 @@
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
   <div class="pp" id="board"></div>
+  <button class="btn alt" onclick="hint()">💡 Hint</button>
   <button class="btn" onclick="newGame()">New game</button>
   <div class="ad-slot"></div>
   <section class="howto">
@@ -85,6 +86,10 @@ function draw(f){ f=f||flow(); const b=$('board'); b.style.gridTemplateColumns=`
 function newGame(){ src=Math.floor(n/2)*n+Math.floor(n/2); M=gen(); R=M.map(m=>{ const sym=m===5||m===10; return Math.floor(Math.random()*(sym?2:4)); });
   moves=0; over=false; if(flow().ok) return newGame(); hideShare(); msg('Rotate the pipes and get water everywhere 💧'); draw(); }
 window.newGame=newGame;
+window.hint=()=>{ if(over) return;
+  const bad=[]; M.forEach((m,i)=>{ const sym=m===5||m===10; if(R[i]%(sym?2:4)!==0) bad.push(i); });
+  if(!bad.length){ msg('Every pipe is already right! 👌'); return; }
+  const i=bad[Math.floor(Math.random()*bad.length)], el=$('board').children[i]; el.classList.add('hint'); setTimeout(()=>el.classList.remove('hint'),1600); msg('Look for the glowing tile ✨'); sfx('click'); };
 window.turn=i=>{ if(over) return; R[i]=(R[i]+1)%4; moves++; sfx('click'); const f=flow();
   if(f.ok){ over=true; S.wins++; if(S.best[n]===undefined||moves<S.best[n]) S.best[n]=moves; store.set('pipesStats',S); showStats();
     draw(f); msg(`🏆 Water everywhere! In ${moves} turns`); sfx('win'); say(pick(MSG.win)); gameOver('win',`I connected the pipes ${n}×${n} in ${moves} turns 💧 Can you do it in fewer?`); return; }

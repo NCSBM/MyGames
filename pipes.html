@@ -24,6 +24,7 @@
   <div class="status" id="msg"></div>
   <div class="taunt" id="taunt"></div>
   <div class="pp" id="board"></div>
+  <button class="btn alt" onclick="hint()">💡 تلميح</button>
   <button class="btn" onclick="newGame()">لعبة جديدة</button>
   <div class="ad-slot"><!-- كود الإعلان هنا --></div>
   <section class="howto">
@@ -85,6 +86,10 @@ function draw(f){ f=f||flow(); const b=$('board'); b.style.gridTemplateColumns=`
 function newGame(){ src=Math.floor(n/2)*n+Math.floor(n/2); M=gen(); R=M.map(m=>{ const sym=m===5||m===10; return Math.floor(Math.random()*(sym?2:4)); });
   moves=0; over=false; if(flow().ok) return newGame(); hideShare(); msg('لفّ المواسير ووصّل المية لكل حتة 💧'); draw(); }
 window.newGame=newGame;
+window.hint=()=>{ if(over) return;
+  const bad=[]; M.forEach((m,i)=>{ const sym=m===5||m===10; if(R[i]%(sym?2:4)!==0) bad.push(i); });
+  if(!bad.length){ msg('كل المواسير في مكانها الصح! 👌'); return; }
+  const i=bad[Math.floor(Math.random()*bad.length)], el=$('board').children[i]; el.classList.add('hint'); setTimeout(()=>el.classList.remove('hint'),1600); msg('دوّر على الحتة اللي بتلمع ✨'); sfx('click'); };
 window.turn=i=>{ if(over) return; R[i]=(R[i]+1)%4; moves++; sfx('click'); const f=flow();
   if(f.ok){ over=true; S.wins++; if(S.best[n]===undefined||moves<S.best[n]) S.best[n]=moves; store.set('pipesStats',S); showStats();
     draw(f); msg(`🏆 المية وصلت لكل حتة! في ${moves} لفة`); sfx('win'); say(pick(MSG.win)); gameOver('win',`وصّلت المواسير ${n}×${n} في ${moves} لفة 💧 تقدر تعمل أقل؟`); return; }
