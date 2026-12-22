@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة النص التاني: كمّل الصورة زي المراية | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="symmetry.html">
+<link rel="alternate" hreflang="en" href="en/symmetry.html">
+<meta name="description" content="العب النص التاني أونلاين ببلاش: عندك نص الرسمة، كمّل النص التاني كأنه في المراية قبل ما الوقت يخلص.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🦋 النص التاني</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="sym-g" id="syG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="sub()">✅ أكّد</button> <button class="btn" onclick="start()">🔄 من الأول</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>نص الرسمة ملوّن والنص التاني فاضي.</li>
+      <li>دوس على الخانات الفاضية عشان تلوّنها، وكل دوسة بتغيّر اللون.</li>
+      <li>الناحية التانية لازم تبقى زي المراية بالظبط. ساعات المراية فوق وتحت.</li>
+      <li>دوس "أكّد". معاك 100 ثانية، والغلط بيخصم 5 ثواني، والرسومات بتكبر وألوانها بتزيد.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>النص التاني: ابدأ من خط المراية</h2>
+    <p>تمرين تخيل للكبار والصغيرين.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> اشتغل صف صف.<br><b>2.</b> الخانة اللي لازقة في الخط بتتكرر جنبه على طول.<br><b>3.</b> عدّ الخانات من خط المراية.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخيل والدقة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='symmetryBest', CO=['#33415580','#f43f5e','#38bdf8','#facc15']; let N, ax, a, sc, tl, q=0, st='idle', iv=null, nc, bad=[];
+const mir=k=>{ const r=Math.floor(k/N), c=k%N; return ax?(N-1-r)*N+c:r*N+N-1-c; }, giv=k=>ax?Math.floor(k/N)<N/2:k%N<N/2;
+function mk(){ N=q<3?4:q<9?6:8; ax=q>1&&Math.random()<.4?1:0; nc=q<2?1:q<6?2:3; const f=Math.min(.6,.34+q*.02); do{ a=Array.from({length:N*N},(_,k)=>giv(k)&&Math.random()<f?1+Math.floor(Math.random()*nc):0); }while(a.filter(Boolean).length<Math.min(9,2+q)); bad=[]; }
+function start(){ clearInterval(iv); sc=0; tl=100; q=0; st='play'; hideShare(); mk(); msg(LG('كمّل النص الفاضي زي المراية','Complete the empty half like a mirror')); draw(); iv=setInterval(()=>{ if(st!=='play'||(typeof GWP!=='undefined'&&GWP.paused)||document.hidden) return; tl--; if(tl<=0) end(); else stat(); },1000); }
+function end(){ tl=0; st='over'; clearInterval(iv); draw(); msg(LG('الوقت خلص','Time is up')); finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في النص التاني!`,`I scored ${sc} in Mirror Half!`); }
+function tap(k){ if(st==='idle'){ const s=[N,ax,a,nc]; start(); [N,ax,a,nc]=s; } if(st!=='play'||giv(k)) return; a[k]=(a[k]+1)%(nc+1); bad=[]; sfx('click'); draw(); }
+function sub(){ if(st!=='play') return; bad=[...a.keys()].filter(k=>!giv(k)&&a[k]!==a[mir(k)]); if(!bad.length){ const g=a.filter(Boolean).length/2; sc+=g; q++; sfx('ok'); mk(); msg(LG(`مظبوط! +${g}`,`Exact! +${g}`)); } else { tl=Math.max(1,tl-5); sfx('bad'); msg(LG(`فيه ${bad.length} خانات غلط`,`${bad.length} squares are wrong`)); } draw(); }
+function stat(){ $('stats').innerHTML=`${LG('النقط','Score')} <b>${sc||0}</b> · ⏱️ <b>${tl===undefined?100:tl}</b> · ${LG('أحسن','Best')} <b>${bestOf(K,0)||'-'}</b>`; }
+function draw(){ stat(); $('syG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('syG').innerHTML=a.map((v,k)=>{ const m=ax?(Math.floor(k/N)===N/2-1?'margin-bottom:5px;border-bottom:4px solid #f59e0b;border-radius:7px 7px 0 0;':''):(k%N===N/2-1?'margin-right:5px;border-right:4px solid #f59e0b;border-radius:7px 0 0 7px;':''); return `<button data-k="${k}" aria-label="${k+1}" style="background:${CO[v]};${m}" class="${giv(k)?'':'sym-o'} ${bad.includes(k)?'sym-x':''}"></button>`; }).join(''); }
+$('syG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+mk(); msg(LG('كمّل النص الفاضي. الوقت هيبدأ مع أول دوسة','Complete the empty half. Time starts with your first tap')); draw();
+welcome(0,'',LG('زي المراية يا {n} 🦋','Like a mirror, {n} 🦋'));
+
+</script>
+</body>
+</html>

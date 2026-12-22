@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>خمّن من الإيموجي: صورتين وكلمة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="emojiword.html">
+<link rel="alternate" hreflang="en" href="en/emojiword.html">
+<meta name="description" content="العب خمّن من الإيموجي أونلاين ببلاش: إيموجي جنب إيموجي بيقولوا كلمة، اختار المعنى الصح قبل الوقت.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>😺 خمّن من الإيموجي</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="emw-q" id="ewQ"></div>
+  <div class="emw-t"><i id="ewT" style="width:100%"></i></div>
+  <div class="status" id="msg"></div>
+  <div class="emw-o" id="ewO"></div>
+  <div class="controls"><button class="btn" onclick="start()">🔄 من الأول</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>هتشوف اتنين إيموجي جنب بعض.</li>
+      <li>اختار الكلمة أو الجملة اللي بيعبّروا عنها.</li>
+      <li>كل ما تجاوب أسرع تاخد نقط أكتر.</li>
+      <li>معاك 3 أرواح، والوقت بيقل مع كل سؤال.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>خمّن من الإيموجي: اربط الصورتين</h2>
+    <p>لعبة خفيفة للقعدة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> فكّر في العلاقة مش في كل صورة لوحدها.<br><b>2.</b> استبعد الغلط الواضح.<br><b>3.</b> السرعة بنقط.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الربط وسرعة البديهة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='emojiwordBest', QS=LG([["🐝🍯", "عسل نحل"], ["🌧️☂️", "يوم ممطر"], ["🎂🎈", "عيد ميلاد"], ["🏖️☀️", "مصيف"], ["🌙🕌", "رمضان"], ["📚🏫", "مدرسة"], ["⚽🥅", "هدف"], ["🚑🏥", "إسعاف"], ["🔥🚒", "مطافي"], ["🐑🎉", "عيد الأضحى"], ["💍👰", "فرح"], ["🌍✈️", "سفر"], ["🎣🐟", "صيد السمك"], ["🛏️😴", "نوم"], ["🍞🔥", "فرن العيش"], ["🐫🏜️", "صحراء"], ["👁️👓", "نضارة"], ["🌊🏄", "ركوب الأمواج"], ["🦷🪥", "غسيل السنان"], ["🍕🛵", "توصيل طلبات"], ["🎤🎶", "أغنية"], ["🎬🍿", "سينما"], ["🧊☕", "قهوة مثلجة"], ["🌳📖", "قراءة في الجنينة"], ["⏰🌅", "صحيان بدري"], ["🐔🥚", "بيض الفراخ"], ["🚦🚗", "إشارة مرور"], ["🧳🏨", "فندق"], ["🌵💧", "عطش النبات"], ["🎨🖌️", "رسم"], ["👨‍🍳🍲", "طباخ"], ["🏆🥇", "المركز الأول"], ["📞🗣️", "مكالمة"], ["🐱🐭", "قط وفار"], ["🌹❤️", "حب"], ["👶🍼", "رضيع"], ["🧩🤔", "لغز"], ["🚢🌊", "رحلة بحرية"], ["⛄❄️", "شتا"], ["🍉😎", "صيف"], ["🔑🚪", "فتح الباب"], ["📷😁", "صورة"], ["🧹🏠", "تنضيف البيت"], ["🌽🔥", "درة مشوي"], ["🛒💰", "تسوّق"], ["🎓📜", "تخرّج"], ["🕷️🕸️", "عنكبوت"], ["🐄🥛", "لبن"]],[["🐝🍯", "honey"], ["🌧️☂️", "rainy day"], ["🎂🎈", "birthday"], ["🏖️☀️", "beach holiday"], ["📚🏫", "school"], ["⚽🥅", "goal"], ["🚑🏥", "ambulance"], ["🔥🚒", "fire brigade"], ["💍👰", "wedding"], ["🌍✈️", "travel"], ["🎣🐟", "fishing"], ["🛏️😴", "sleep"], ["🍞🔥", "toast"], ["🐫🏜️", "desert"], ["👁️👓", "glasses"], ["🌊🏄", "surfing"], ["🦷🪥", "brushing teeth"], ["🍕🛵", "food delivery"], ["🎤🎶", "song"], ["🎬🍿", "cinema"], ["🧊☕", "iced coffee"], ["🌳📖", "reading outdoors"], ["⏰🌅", "early morning"], ["🐔🥚", "chicken egg"], ["🚦🚗", "traffic light"], ["🧳🏨", "hotel"], ["🎨🖌️", "painting"], ["👨‍🍳🍲", "chef"], ["🏆🥇", "first place"], ["📞🗣️", "phone call"], ["🐱🐭", "cat and mouse"], ["🌹❤️", "love"], ["👶🍼", "baby"], ["🧩🤔", "puzzle"], ["🚢🌊", "sea cruise"], ["⛄❄️", "winter"], ["🍉😎", "summer"], ["🔑🚪", "unlock"], ["📷😁", "photo"], ["🧹🏠", "house cleaning"], ["🌽🍿", "popcorn"], ["🛒💰", "shopping"], ["🎓📜", "graduation"], ["🕷️🕸️", "spider web"], ["🐄🥛", "milk"], ["⭐🐟", "starfish"], ["☀️🌻", "sunflower"], ["🏀🧺", "basketball"]]); let od, q, op, sc, lf, tl, mx, st='idle', lk=false, ch=null, iv=null;
+function start(){ clearInterval(iv); od=shuffle([...QS.keys()]); q=0; sc=0; lf=3; st='play'; hideShare(); ask(); iv=setInterval(()=>{ if(st!=='play'||lk||(typeof GWP!=='undefined'&&GWP.paused)||document.hidden) return; tl-=.1; $('ewT').style.width=Math.max(0,tl/mx*100)+'%'; if(tl<=0) ans(null); },100); }
+function ask(){ if(q>=od.length) od=od.concat(shuffle([...QS.keys()])); const c=od[q]; op=shuffle([c,...shuffle([...QS.keys()].filter(i=>i!==c)).slice(0,3)]); mx=tl=Math.max(3.5,10-q*.18); lk=false; ch=null; msg(LG('إيه المعنى؟','What does it mean?')); draw(); }
+function ans(i){ if(st!=='play'||lk) return; lk=true; ch=i; const c=od[q]; if(i===c){ const g=5+Math.ceil(tl/mx*5); sc+=g; sfx('ok'); msg(LG(`صح! +${g}`,`Correct! +${g}`)); } else { lf--; sfx('bad'); msg(LG(`كانت: ${QS[c][1]}`,`It was: ${QS[c][1]}`)); } draw(); if(lf<=0){ st='over'; clearInterval(iv); finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في خمّن من الإيموجي!`,`I scored ${sc} in Emoji Words!`); return; } setTimeout(()=>{ if(st==='play'&&lk){ q++; ask(); } },i===c?650:1500); }
+function draw(){ $('stats').innerHTML=`${LG('النقط','Score')} <b>${sc||0}</b> · ${'❤️'.repeat(Math.max(0,lf===undefined?3:lf))} · ${LG('أحسن','Best')} <b>${bestOf(K,0)||'-'}</b>`; const c=od[q]; $('ewQ').textContent=QS[c][0]; $('ewO').innerHTML=op.map(i=>`<button data-i="${i}" class="${lk&&i===c?'emw-y':lk&&i===ch?'emw-n':''}">${esc(QS[i][1])}</button>`).join(''); }
+$('ewO').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b) return; const i=+b.dataset.i; if(st==='idle'){ const s=[od,op]; start(); [od,op]=s; draw(); } ans(i); });
+od=shuffle([...QS.keys()]); q=0; op=shuffle([od[0],...od.slice(1,4)]); msg(LG('إيه المعنى؟ الوقت هيبدأ مع أول إجابة','What does it mean? Time starts with your first answer')); draw();
+welcome(0,'',LG('اقرا الإيموجي يا {n} 😺','Read the emoji, {n} 😺'));
+
+</script>
+</body>
+</html>

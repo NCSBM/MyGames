@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة ركن الملوك: خلّص ورقك | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="kingscorner.html">
+<link rel="alternate" hreflang="en" href="en/kingscorner.html">
+<meta name="description" content="العب ركن الملوك أونلاين ببلاش ضد الكمبيوتر: نزّل ورقك تنازلي بلونين مختلفين، والملوك مكانهم الأركان.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>♚ ركن الملوك</h1>
+  <div class="opts" style="justify-content:center" id="kcL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="kgc-b" id="kcB" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="kgc-h" id="kcH" dir="ltr"></div>
+  <div class="controls"><button class="btn" id="kcE" onclick="endT()">✅ خلصت دوري</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل واحد معاه 7 ورقات، و4 كومات على الترابيزة، و4 أركان للملوك (K) بس.</li>
+      <li>في دورك بتسحب ورقة لوحدها، وبعدين تنزّل قد ما تقدر.</li>
+      <li>الورقة بتتحط على ورقة أكبر منها بواحد ولونها مختلف (أحمر على أسود).</li>
+      <li>تقدر تنقل كومة كاملة على كومة تانية لو أول ورقة فيها تركب، والمكان الفاضي ياخد أي ورقة. اللي يخلّص ورقه الأول يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>ركن الملوك: انقل الكومات</h2>
+    <p>لعبة كوتشينة عائلية.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> قبل ما تخلص دورك دوّر على كومة تتنقل.<br><b>2.</b> المكان الفاضي فرصة لأصعب ورقة معاك.<br><b>3.</b> نزّل الملوك فورا.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الملاحظة والترتيب.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='kingscornerWins', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥♣♦', CRN=[0,2,6,8], SID=[1,3,5,7]; let P, hd, dk, turn, st, sel, gid=0, idl, lvC=store.get('kingscornerLvl','m');
+const rk=c=>c%13, su=c=>Math.floor(c/13), red=c=>su(c)%2, fits=(c,p)=>{ const a=P[p]; if(!a.length) return CRN.includes(p)?rk(c)===12:true; const t=a[a.length-1]; return rk(t)===rk(c)+1&&red(t)!==red(c); };
+const mvP=(f,t)=>f!==t&&SID.includes(f)&&P[f].length&&P[t].length&&fits(P[f][0],t)||(f!==t&&SID.includes(f)&&P[f].length>0&&CRN.includes(t)&&!P[t].length&&rk(P[f][0])===12);
+function reset(){ gid++; dk=shuffle([...Array(52).keys()]); hd=[dk.splice(0,7),dk.splice(0,7)]; P=Array.from({length:9},()=>[]); SID.forEach(p=>P[p].push(dk.pop())); turn=0; sel=null; idl=0; st='play'; hideShare(); drw(); msg(LG('اختار ورقة وبعدين المكان الأخضر','Choose a card, then a green place')); draw(); }
+function drw(){ if(dk.length){ hd[turn].push(dk.pop()); idl=0; } else idl++; }
+function end(w){ st='over'; sel=null; const r=w===0?'win':w===1?'lose':'draw'; if(!w) store.set(K,bestOf(K,0)+1); draw(); msg(w===0?LG('خلّصت ورقك. كسبت! 🏆','You are out of cards. You win! 🏆'):w===1?LG('الكمبيوتر كسب','The computer wins'):LG('تعادل','A draw')); sfx(r==='win'?'win':r==='lose'?'lose':'ok'); gameOver(r,LG('لعبت ركن الملوك ضد الكمبيوتر!','I played Kings’ Corner vs the computer!')); }
+function place(c,p){ hd[turn]=hd[turn].filter(q=>q!==c); P[p].push(c); idl=0; sfx('click'); if(!hd[turn].length){ end(turn); return true; } return false; }
+function movP(f,t){ P[t].push(...P[f]); P[f]=[]; idl=0; sfx('click'); }
+function endT(){ if(st!=='play'||turn) return; pass_(); }
+function pass_(){ sel=null; if(idl>=2){ const a=hd[0].length, b=hd[1].length; return end(a<b?0:b<a?1:2); } turn=1-turn; drw(); draw(); if(turn){ msg(LG('الكمبيوتر بيلعب','Computer is playing')); const g=gid; setTimeout(function f(){ if(g!==gid||st!=='play') return; const m=cpu(1,lvC); if(!m) return pass_(); if(m.c!==undefined){ if(place(m.c,m.p)) return; } else movP(m.f,m.t); draw(); setTimeout(f,650); },700); } else msg(LG('دورك','Your turn')); }
+function cpu(p,l){ if(Math.random()<(l==='e'?.3:l==='m'?.07:0)) return null; const h=hd[p]; for(const c of h) if(rk(c)===12){ const q=CRN.find(z=>!P[z].length); if(q!==undefined) return {c,p:q}; } if(l!=='e') for(const f of SID) for(const t of [...CRN,...SID]) if(mvP(f,t)) return {f,t}; for(const c of h.slice().sort((a,b)=>rk(b)-rk(a))) for(const q of [...CRN,...SID]) if(P[q].length&&fits(c,q)) return {c,p:q}; const e=SID.find(q=>!P[q].length); if(e!==undefined){ let b=null,bs=-1; for(const c of h){ const v=(l==='h'?h.filter(z=>rk(z)<rk(c)&&red(z)!==red(c)&&rk(z)===rk(c)-1).length*20:0)+rk(c); if(v>bs){ bs=v; b=c; } } return {c:b,p:e}; } return null; }
+function tapP(p){ if(st!=='play'||turn) return; if(sel&&sel.c!==undefined&&fits(sel.c,p)){ const c=sel.c; sel=null; if(place(c,p)) return; msg(''); return draw(); } if(sel&&sel.f!==undefined&&mvP(sel.f,p)){ movP(sel.f,p); sel=null; msg(''); return draw(); } sel=SID.includes(p)&&P[p].length&&!(sel&&sel.f===p)?{f:p}:null; draw(); }
+function tapH(c){ if(st!=='play'||turn) return; if(sel&&sel.c===c){ const p=[...CRN,...SID].find(q=>P[q].length&&fits(c,q)); const q=p!==undefined?p:[...CRN,...SID].find(z=>fits(c,z)); sel=null; if(q!==undefined){ if(place(c,q)) return; } return draw(); } sel={c}; draw(); }
+const cd=(c,k)=>`<span class="kgc-c ${red(c)?'kgc-r':''} ${k||''}"><span>${RK[rk(c)]}</span><span>${SU[su(c)]}</span></span>`;
+function draw(){ $('stats').innerHTML=`🤖 <b>${hd[1].length}</b> ${LG('ورقات','cards')} · ${LG('إنت','You')} <b>${hd[0].length}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('kcB').innerHTML=P.map((a,p)=>{ if(p===4) return `<button data-p="4">🂠 ${dk.length}</button>`; const t=sel&&(sel.c!==undefined?fits(sel.c,p):mvP(sel.f,p)); return `<button data-p="${p}" class="${CRN.includes(p)?'kgc-k':''} ${t?'kgc-t':''} ${sel&&sel.f===p?'kgc-s':''}">${a.length?(a.length>1?cd(a[0],'kgc-o'):'')+cd(a[a.length-1]):CRN.includes(p)?'K':''}</button>`; }).join(''); $('kcH').innerHTML=hd[0].slice().sort((a,b)=>rk(b)-rk(a)||a-b).map(c=>`<button data-c="${c}" class="${sel&&sel.c===c?'kgc-s':''}">${cd(c)}</button>`).join(''); }
+$('kcB').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if(b&&b.dataset.p!=='4') tapP(+b.dataset.p); }); $('kcH').addEventListener('click',e=>{ const b=e.target.closest('[data-c]'); if(b) tapH(+b.dataset.c); });
+lvUI('kcL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'kingscornerLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('الأركان للملوك يا {n} ♚','Corners are for kings, {n} ♚'));
+
+</script>
+</body>
+</html>
