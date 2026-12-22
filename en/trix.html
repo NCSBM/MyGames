@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trix Card Game vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../trix.html">
+<link rel="alternate" hreflang="en" href="trix.html">
+<meta name="description" content="Play Trix online for free against 3 computer players: King of Hearts, Queens, Diamonds, Tricks and Trix, a full kingdom in 5 deals.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🃏 Trix</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="trx-o" id="txO"></div>
+  <div class="status" id="msg"></div>
+  <div class="trx-m" id="txM"></div>
+  <div class="trx-h" id="txH" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>There are 5 deals, and each time one player picks a game from those left.</li>
+      <li>In the first 4 games follow the suit led, and the highest card of that suit takes the trick. The aim is to avoid losing points.</li>
+      <li>The King of Hearts costs 75, each queen 25, each diamond 10 and each trick 15.</li>
+      <li>Trix: start with jacks and build up and down in order. The first to finish gets 200, then 150, 100 and 50.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Trix: drop big cards early</h2>
+    <p>The most popular card game in the Levant and Gulf.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Throw a queen or the king when you have none of the suit led.<br><b>2.</b> In Tricks, play low.<br><b>3.</b> In Trix, do not lock yourself: play the end cards first.</p>
+    <h3>Why play</h3>
+    <p>It trains card memory and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='trixWins', RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'], SU='♠♥♣♦', NM=[LG('إنت','You'),LG('سمير','Sam'),LG('نونة','Nona'),LG('كريم','Karim')], CN=[LG('شيخ الكوبة','King of Hearts'),LG('البنات','Queens'),LG('الديناري','Diamonds'),LG('اللطوش','Tricks'),LG('تركس','Trix')]; const sv=c=>Math.floor(c/13), rk=c=>c%13, KH=24;
+let hd, pts, dl, ch, left, con, tb, ld, turn, st, gid=0, got, tx, out, nq, tkn;
+function reset(){ gid++; pts=[0,0,0,0]; dl=0; ch=Math.floor(Math.random()*4); left=[0,1,2,3,4]; hideShare(); deal(); }
+function deal(){ const a=shuffle(Array.from({length:52},(_,i)=>i)); hd=[0,1,2,3].map(i=>a.slice(i*13,i*13+13).sort((p,q)=>p-q)); tb=[-1,-1,-1,-1]; con=-1; got=[0,0,0,0]; tkn=0; tx=[null,null,null,null]; out=[]; st='choose'; turn=ch; if(ch===0){ msg(LG('دورك تختار اللعبة','You choose the game')); draw(); } else { msg(LG(`${NM[ch]} بيختار اللعبة`,`${NM[ch]} is choosing`)); draw(); const g=gid; setTimeout(()=>{ if(g===gid) choose(cpuCon(hd[ch])); },900); } }
+function cpuCon(h){ const s=q=>h.filter(c=>sv(c)===q), hi=q=>s(q).reduce((a,c)=>a+Math.max(0,rk(c)-6),0); const risk=[h.includes(KH)?60-s(1).length*7:8+hi(1)*.5,h.filter(c=>rk(c)===10).reduce((a,c)=>a+22-s(sv(c)).length*3,0)+hi(0)*.5+hi(2)*.5,hi(3)*3+s(3).length*2,[0,1,2,3].reduce((a,q)=>a+hi(q),0)*1.3,h.reduce((a,c)=>a+Math.abs(rk(c)-9),0)*.9-h.filter(c=>rk(c)===9).length*9]; return left.slice().sort((a,b)=>risk[a]-risk[b])[0]; }
+function choose(c){ if(st!=='choose'||!left.includes(c)) return; con=c; left.splice(left.indexOf(c),1); ld=-1; st='play'; turn=ch; sfx('ok'); next(LG(`اللعبة: ${CN[c]}. `,`Game: ${CN[c]}. `)); }
+const legal=(p)=>{ const h=hd[p]; if(con===4) return h.filter(c=>{ const t=tx[sv(c)]; return rk(c)===9?!t:t&&(rk(c)===t[0]-1||rk(c)===t[1]+1); }); if(ld<0) return h.slice(); const f=h.filter(c=>sv(c)===ld); return f.length?f:h.slice(); };
+function next(pre){ if(st!=='play') return; if(con===4){ let n=0; while(out.includes(turn)&&n++<4) turn=(turn+1)%4; } const g=gid; draw(); const L=legal(turn); if(con===4&&!L.length){ msg((pre||'')+LG(`${NM[turn]} باصي`,`${NM[turn]} passes`)); setTimeout(()=>{ if(g!==gid) return; turn=(turn+1)%4; next(); },turn?500:900); return; } if(turn) { msg((pre||'')+LG(`دور ${NM[turn]}`,`${NM[turn]}'s turn`)); setTimeout(()=>{ if(g===gid) act(cpu(turn)); },650); } else msg((pre||'')+LG('دورك','Your turn')); }
+const val=c=>con===0?(c===KH?75:0):con===1?(rk(c)===10?25:0):con===2?(sv(c)===3?10:0):0;
+const winner=()=>{ let b=-1; tb.forEach((c,p)=>{ if(c>=0&&sv(c)===ld&&(b<0||rk(c)>rk(tb[b]))) b=p; }); return b; };
+function cpu(p){ const L=legal(p), h=hd[p]; if(con===4) return L.slice().sort((a,b)=>{ const f=c=>h.filter(k=>sv(k)===sv(c)&&(rk(c)<9?rk(k)<rk(c):rk(k)>rk(c))).length*3+Math.abs(rk(c)-9)-(rk(c)===9?(h.filter(k=>sv(k)===sv(c)).length>2?0:6):0); return f(b)-f(a); })[0]; const dg=c=>{ let v=rk(c); if(con===0){ if(c===KH) v+=60; else if(sv(c)===1) v+=rk(c)>11?20:-2; } if(con===1){ if(rk(c)===10) v+=50; else if(rk(c)>10&&!h.includes(sv(c)*13+10)) v+=14; } if(con===2&&sv(c)===3) v+=20; return v; }; if(ld<0){ const f=c=>{ let v=rk(c)*2; if(con===0&&sv(c)===1) v+=h.includes(KH)?40:rk(c)<10?-4:25; if(con===1&&rk(c)>=10) v+=20; if(con===2&&sv(c)===3) v+=rk(c)>3?14:0; v-=h.filter(k=>sv(k)===sv(c)).length<3?3:0; return v; }; return L.slice().sort((a,b)=>f(a)-f(b))[0]; } if(sv(L[0])!==ld) return L.slice().sort((a,b)=>dg(b)-dg(a))[0]; const w=winner(), wr=rk(tb[w]), un=L.filter(c=>rk(c)<wr), lastP=tb.filter(c=>c>=0).length===3, bad=tb.some(c=>c>=0&&val(c)); if(un.length) return un.slice().sort((a,b)=>dg(b)-dg(a))[0]; const nv=L.filter(c=>!val(c)), Q=nv.length?nv:L; return lastP&&(!bad||L.length)?Q[Q.length-1]:Q[0]; }
+function act(c){ const h=hd[turn]; h.splice(h.indexOf(c),1); sfx(turn?'click':'ok'); if(con===4){ const s=sv(c); if(!tx[s]) tx[s]=[9,9]; else if(rk(c)<tx[s][0]) tx[s][0]=rk(c); else tx[s][1]=rk(c); if(!h.length){ got[turn]+=200-out.length*50; out.push(turn); if(out.length===3){ const l=[0,1,2,3].find(q=>!out.includes(q)); got[l]+=50; out.push(l); return endDeal(); } } turn=(turn+1)%4; return next(); } if(ld<0) ld=sv(c); tb[turn]=c; if(tb.every(q=>q>=0)){ st='wait'; draw(); const w=winner(), g=gid; const v=tb.reduce((a,q)=>a+val(q),0)+(con===3?15:0); got[w]-=v; msg(v?LG(`${NM[w]} خد ${v}-`,`${NM[w]} takes -${v}`):LG(`اللمة لـ${NM[w]}`,`${NM[w]} takes the trick`)); tkn+=con===0?(tb.includes(KH)?1:0):con===1?tb.filter(q=>rk(q)===10).length:con===2?tb.filter(q=>sv(q)===3).length:1; setTimeout(()=>{ if(g!==gid) return; tb=[-1,-1,-1,-1]; ld=-1; turn=w; st='play'; if(tkn>=[1,4,13,13][con]||!hd[0].length) return endDeal(); next(); },1000); return; } turn=(turn+1)%4; next(); }
+function endDeal(){ got.forEach((v,i)=>pts[i]+=v); st='end'; dl++; ch=(ch+1)%4; draw(); if(dl===5){ const mx=Math.max(...pts), w=pts[0]===mx; if(w) store.set(K,bestOf(K,0)+1); msg(w?LG(`كسبت المملكة بـ${pts[0]} نقطة! 🏆`,`You win the kingdom with ${pts[0]} points! 🏆`):LG(`كسب ${NM[pts.indexOf(mx)]} بـ${mx} نقطة`,`${NM[pts.indexOf(mx)]} wins with ${mx} points`)); sfx(w?'win':'lose'); gameOver(w?'win':'lose',LG('لعبت تركس ضد الكمبيوتر!','I played Trix vs the computer!')); return; } sfx(got[0]>=0?'ok':'bad'); msg(LG(`خلص دور ${CN[con]}: ليك \u2066${got[0]>0?'+':''}${got[0]}\u2069`,`${CN[con]} is over: you got ${got[0]>0?'+':''}${got[0]}`)); const g=gid; setTimeout(()=>{ if(g===gid) deal(); },2300); }
+const fc=(c,b)=>RK[rk(c)]+(b?'<br>':'')+SU[sv(c)], rd=c=>sv(c)%2?'trx-r':'';
+function draw(){ $('stats').innerHTML=`${LG('دور','Deal')} <b>\u2066${Math.min(5,dl+(st==='end'?0:1))}/5\u2069</b> · ${con>=0?`<b>${CN[con]}</b> · `:''}${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('txO').innerHTML=[0,1,2,3].map(p=>`<div class="${turn===p&&st!=='end'?'trx-t':''}">${NM[p]} 🂠${hd[p].length}<br><b dir="ltr">${pts[p]}</b>${got[p]&&st!=='end'?` <small dir="ltr">(${got[p]>0?'+':''}${got[p]})</small>`:''}${con===4?'':`<i class="${tb[p]>=0?'trx-c '+rd(tb[p]):''}">${tb[p]>=0?fc(tb[p],true):''}</i>`}</div>`).join(''); $('txM').innerHTML=st==='choose'&&ch===0?left.map(c=>`<button class="btn" data-g="${c}">${CN[c]}</button>`).join(''):con===4?`<div class="trx-k" dir="ltr">${[0,1,2,3].map(s=>`<div class="${s%2?'trx-r':''}">${tx[s]?`${RK[tx[s][1]]}<br>${SU[s]}<br>${RK[tx[s][0]]}`:`·<br>${SU[s]}<br>·`}</div>`).join('')}</div>`:''; const L=st==='play'&&turn===0?legal(0):[]; $('txH').innerHTML=hd[0].map(c=>`<button data-c="${c}" class="${rd(c)}" ${L.includes(c)||st==='choose'?'':'disabled'}>${fc(c,true)}</button>`).join(''); }
+$('txM').addEventListener('click',e=>{ const q=e.target.closest('[data-g]'); if(q&&ch===0) choose(+q.dataset.g); }); $('txH').addEventListener('click',e=>{ const q=e.target.closest('[data-c]'); if(q&&st==='play'&&turn===0&&legal(0).includes(+q.dataset.c)) act(+q.dataset.c); });
+reset();
+welcome(0,'',LG('المملكة مستنياك يا {n} 🃏','Your kingdom awaits, {n} 🃏'));
+
+</script>
+</body>
+</html>

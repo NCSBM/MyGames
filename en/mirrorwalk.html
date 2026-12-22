@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mirror Walk: Move Two at Once | Games World</title>
+<link rel="alternate" hreflang="ar" href="../mirrorwalk.html">
+<link rel="alternate" hreflang="en" href="mirrorwalk.html">
+<meta name="description" content="Play Mirror Walk online for free: Zico and his reflection move together but mirrored. Bring both to their goals at the same moment.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪞 Mirror Walk</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Every arrow moves both: up and down the same, left and right reversed.</li>
+      <li>If one faces a wall it stays while the other keeps moving.</li>
+      <li>Both must stand on the green circles at the same time.</li>
+      <li>Every level is solvable and the fewest steps are shown on top.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Mirror Walk: use the walls</h2>
+    <p>A coordination puzzle.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Walls are what changes the distance between them.<br><b>2.</b> Hold one in a corner and move the other.<br><b>3.</b> Think backwards from the goal.</p>
+    <h3>Why play</h3>
+    <p>It trains planning and split attention.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+/* أزرار لمس مرسومة على الكانفاس مع دعم أكتر من صباع والكيبورد */
+const held=new Map(), keys=new Set(); let PADS=[]; const on=k=>keys.has(k)||[...held.values()].includes(k);
+const padAt=p=>{ let b=null, bd=1e9; for(const q of PADS){ const d=Math.hypot(p.x-q[1],p.y-q[2]); if(d<q[3]+16&&d<bd){ bd=d; b=q; } } return b&&b[0]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e), k=padAt(p); try{ cv.setPointerCapture(e.pointerId); }catch(_){} held.set(e.pointerId,k); press(k,p); });
+cv.addEventListener('pointermove',e=>{ if(!held.has(e.pointerId)) return; const k=padAt(pt(e)); if(k!==held.get(e.pointerId)){ held.set(e.pointerId,k); if(k) press(k); } });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId)); addEventListener('blur',()=>{ keys.clear(); held.clear(); });
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'F',a:'L',d:'R',w:'U',s:'D'}; addEventListener('keydown',e=>{ const k=KM[e.key]; if(!k||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if(!keys.has(k)){ keys.add(k); press(k); } }); addEventListener('keyup',e=>keys.delete(KM[e.key]));
+function drawPads(){ x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); for(const q of PADS){ x.fillStyle=on(q[0])?'#f59e0b':'#1e293b'; x.beginPath(); x.arc(q[1],q[2],q[3],0,7); x.fill(); x.strokeStyle='#f59e0b'; x.lineWidth=2; x.stroke(); txt(q[4],q[1],q[2]+1,q[3]*.8); } }
+
+const K='mirrorwalkBest', S=42, R=8, C=4, OY=44, OXL=4, OXR=W-4-C*S; PADS=[['U',110,430,28,'▲'],['D',110,508,28,'▼'],['L',58,469,28,'◀'],['R',162,469,28,'▶'],['F',300,469,30,'↻']]; let G, a, b, s0, goal, par, mv, lv, st='play', t=0, an=0, pa, pb;
+const mvC=(g,c,k)=>{ const r=Math.floor(c/C), q=c%C, n=k==='U'?[r-1,q]:k==='D'?[r+1,q]:k==='L'?[r,q-1]:[r,q+1]; if(n[0]<0||n[1]<0||n[0]>=R||n[1]>=C||g[n[0]*C+n[1]]) return c; return n[0]*C+n[1]; }, OP={U:'U',D:'D',L:'R',R:'L'};
+function level(n){ lv=n; store.set('mirrorwalkLv',n); let z=n*6151+31; const rr=()=>{ z=(z*1103515245+12345)%2147483648; return z/2147483648; }; const want=Math.min(26,4+Math.floor(n*.8)); let best=null; for(let i=0;i<160;i++){ const M=R*C, d=.12+Math.min(.16,n*.012), g=[0,1].map(()=>Array.from({length:M},()=>rr()<d?1:0)); const s=g.map(q=>{ let c; do c=Math.floor(rr()*M); while(q[c]); return c; }); const D_=new Int16Array(M*M).fill(-1), Q=[s[0]*M+s[1]]; D_[Q[0]]=0; let gg=-1, gd=0; for(let h=0;h<Q.length;h++){ const v=Q[h], A=Math.floor(v/M), B=v%M; if(D_[v]<=want&&D_[v]>gd&&A!==s[0]&&B!==s[1]){ gd=D_[v]; gg=v; } for(const k in OP){ const w=mvC(g[0],A,k)*M+mvC(g[1],B,OP[k]); if(D_[w]<0){ D_[w]=D_[v]+1; Q.push(w); } } } if(gg>=0&&(!best||gd>best.d)) best={g,s,d:gd,t:[Math.floor(gg/M),gg%M]}; if(best&&best.d>=want) break; } G=best.g; s0=best.s; goal=best.t; par=best.d; [a,b]=s0; pa=a; pb=b; mv=0; st='play'; msg(''); }
+function press(k){ if(st!=='play') return; if(k==='F'){ [a,b]=s0; pa=a; pb=b; mv=0; sfx('click'); return; } if(!OP[k]) return; const na=mvC(G[0],a,k), nb=mvC(G[1],b,OP[k]); if(na===a&&nb===b) return; pa=a; pb=b; a=na; b=nb; an=1; mv++; sfx('click'); if(a===goal[0]&&b===goal[1]){ st='win'; t=1.1; sfx('win'); if(lv>bestOf(K,0)) store.set(K,lv); showBest(K); msg(mv<=par?LG('أقل عدد خطوات! ⭐','Fewest steps! ⭐'):LG(`وصلوا في ${mv} خطوة`,`Together in ${mv} steps`)); } }
+function step(dt){ if(an>0) an=Math.max(0,an-dt/.1); if(st==='win'){ t-=dt; if(t<=0) level(lv+1); } }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); [OXL,OXR].forEach((X0,s)=>{ x.fillStyle=s?'#4c1d95':'#1e3a8a'; x.fillRect(X0,OY,C*S,R*S); for(let c=0;c<R*C;c++){ const X=X0+c%C*S, Y=OY+Math.floor(c/C)*S; if(G[s][c]){ x.fillStyle='#94a3b8'; x.beginPath(); x.roundRect(X+2,Y+2,S-4,S-4,7); x.fill(); x.fillStyle='#cbd5e1'; x.fillRect(X+7,Y+6,S-14,5); } else { x.fillStyle=(Math.floor(c/C)+c)%2?'#ffffff14':'#ffffff08'; x.fillRect(X,Y,S,S); } } const X=X0+goal[s]%C*S+S/2, Y=OY+Math.floor(goal[s]/C)*S+S/2, on=(s?b:a)===goal[s]; x.strokeStyle='#22c55e'; x.lineWidth=4; x.beginPath(); x.arc(X,Y,15,0,7); x.stroke(); if(on){ x.fillStyle='#22c55e66'; x.fill(); } const p=s?pb:pa, q=s?b:a, e=an; const px=X0+(q%C+(p%C-q%C)*e)*S+S/2, py=OY+(Math.floor(q/C)+(Math.floor(p/C)-Math.floor(q/C))*e)*S+S/2; x.fillStyle='#000'; emo(s?'🙈':'🐵',px,py,32); }); x.fillStyle='#e0f2fe'; x.fillRect(W/2-4,OY-4,8,R*S+8); drawPads(); txt(LG('مستوى ','Level ')+lv,12,24,18,'#fff','left'); txt(LG('خطوات ','Steps ')+mv,185,24,16); txt(LG('الأقل ','Best ')+par,W-12,24,16,'#86efac','right'); }
+showBest(K); level(Math.max(1,store.get('mirrorwalkLv',1)||1)); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('خيالك بيقلّدك يا {n} 🪞','Your reflection copies you, {n} 🪞'));
+
+</script>
+</body>
+</html>

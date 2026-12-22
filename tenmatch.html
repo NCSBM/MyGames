@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة عشرة أو زيه: شيل الأرقام بالأزواج | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="tenmatch.html">
+<link rel="alternate" hreflang="en" href="en/tenmatch.html">
+<meta name="description" content="العب عشرة أو زيه أونلاين ببلاش: شيل كل رقمين زي بعض أو مجموعهم 10، لحد ما تفضّي اللوحة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔗 عشرة أو زيه</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="tmh-g" id="tmG" dir="ltr"></div>
+  <div class="controls"><button class="btn" id="tmA" onclick="add()"></button> <button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس على رقمين زي بعض أو مجموعهم 10 عشان يتشالوا.</li>
+      <li>لازم مفيش بينهم رقم باقي: في الصف أو العمود أو الميل، أو آخر صف مع أول اللي بعده.</li>
+      <li>لما صف يفضى كله بيختفي وتاخد 50 نقطة.</li>
+      <li>لو مفيش أزواج دوس "زود أرقام" (معاك 4 مرات). فضّي اللوحة عشان تعدّي للمرحلة الجاية.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>عشرة أو زيه: ابدأ من تحت</h2>
+    <p>لغز أرقام مشهور على الورق.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> دوّر على الأزواج اللي بتفتح طريق لأزواج تانية.<br><b>2.</b> متزودش أرقام إلا لما تخلص كل الأزواج.<br><b>3.</b> التلميح بيخصم 5 نقط.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الملاحظة والجمع لـ10.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='tenmatchBest'; let g, score, adds, sel, hl, stage, st;
+/* الصفر = خانة اتشالت */
+function reset(){ score=0; stage=1; hideShare(); start(); }
+function start(){ const n=27+Math.min(27,(stage-1)*9); g=Array.from({length:n},()=>1+Math.floor(Math.random()*9)); adds=4; sel=-1; hl=[]; st='play'; msg(LG(`مرحلة ${stage}`,`Stage ${stage}`)); draw(); }
+const ok2=(a,b)=>a&&b&&(a===b||a+b===10);
+function link(i,j){ if(i>j) [i,j]=[j,i]; if(i===j||!ok2(g[i],g[j])) return false; let f=true; for(let k=i+1;k<j;k++) if(g[k]){ f=false; break; } if(f) return true; const r1=Math.floor(i/9), c1=i%9, r2=Math.floor(j/9), c2=j%9, dr=r2-r1, dc=c2-c1; if(dr&&(dc===0||Math.abs(dc)===dr)){ const s=9+Math.sign(dc); for(let k=i+s;k<j;k+=s) if(g[k]) return false; return true; } return false; }
+function pairs(){ const L=[]; g.forEach((v,i)=>{ if(!v) return; for(const s of [1,8,9,10]){ let k=i+s; if(s===1){ while(k<g.length&&!g[k]) k++; } else { let c=i%9; const d=s-9; while(true){ c+=d; if(c<0||c>8||k>=g.length) { k=g.length; break; } if(g[k]) break; k+=s; } } if(k<g.length&&ok2(v,g[k])) L.push([i,k]); } }); return L; }
+function tap(i){ if(st!=='play'||!g[i]) return; hl=[]; if(sel<0||sel===i){ sel=sel===i?-1:i; sfx('click'); return draw(); } if(!link(sel,i)){ sel=i; sfx('bad'); return draw(); } g[i]=g[sel]=0; sel=-1; score+=10; sfx('ok'); for(let r=Math.floor((g.length-1)/9);r>=0;r--) if(g.slice(r*9,r*9+9).every(v=>!v)){ g.splice(r*9,9); score+=50; } if(!g.length){ score+=300; stage++; sfx('win'); start(); msg(LG(`برافو! +300 ومرحلة ${stage}`,`Great! +300 and stage ${stage}`)); return; } check(); draw(); }
+function check(){ if(pairs().length) return msg(''); if(adds>0) return msg(LG('مفيش أزواج تانية: زود أرقام','No more pairs: add numbers')); st='over'; msg(LG('خلصت كل الأزواج','No pairs left')); finish(K,score,'نقطة','points',`جبت ${score} نقطة في عشرة أو زيه!`,`I scored ${score} in Ten or Twin!`); }
+function add(){ if(st!=='play'||adds<1) return; adds--; const q=g.filter(Boolean); g=g.concat(q); sel=-1; hl=[]; sfx('click'); check(); draw(); }
+function hint(){ if(st!=='play') return; const P=pairs(); if(!P.length) return check(); score=Math.max(0,score-5); hl=P[Math.floor(Math.random()*P.length)]; sel=-1; draw(); }
+function draw(){ $('stats').innerHTML=`${LG('نقط','Score')} <b>${score}</b> · ${LG('مرحلة','Stage')} <b>${stage}</b> · ${LG('أحسن','Best')} <b>${bestOf(K,0)||'-'}</b>`; $('tmA').textContent=LG('➕ زود أرقام','➕ Add numbers')+` (${adds})`; $('tmG').innerHTML=g.map((v,i)=>`<button data-k="${i}" class="${v?'':'tmh-x'} ${i===sel?'tmh-s':''} ${hl.includes(i)?'tmh-h':''}">${v||''}</button>`).join(''); }
+$('tmG').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) tap(+q.dataset.k); });
+reset();
+welcome(0,'',LG('دوّر على الأزواج يا {n} 🔗','Find the pairs, {n} 🔗'));
+
+</script>
+</body>
+</html>

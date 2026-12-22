@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper Plane: Glide as Far as You Can | Games World</title>
+<link rel="alternate" hreflang="ar" href="../paperplane.html">
+<link rel="alternate" hreflang="en" href="paperplane.html">
+<meta name="description" content="Play Paper Plane online for free: balance diving for speed and climbing for height, and use rising air to travel as far as possible.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪁 Paper Plane</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Hold to raise the nose and release to dive.</li>
+      <li>Diving gains speed and climbing uses it. With no speed the plane drops.</li>
+      <li>Light columns of rising air lift you.</li>
+      <li>A star ⭐ is worth 20 metres and gives a push, and a dark cloud slows you.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Paper Plane: a gentle wave</h2>
+    <p>A gliding game.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Dive a little, then pull up softly.<br><b>2.</b> Do not keep holding when speed is low.<br><b>3.</b> Aim for the air columns.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and a feel for motion.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='paperplaneBest', TOP=2000; let p, ob, nx, bon, hold=false, st='ready', nt, pf, camY;
+function reset(){ p={x:0,y:260,v:300,a:.12}; ob=[]; nx=500; bon=0; nt=0; pf=[]; hold=false; camY=0; st='ready'; hideShare(); msg(LG('دوس عشان ترمي الطيارة','Tap to throw the plane')); showBest(K); }
+const score=()=>Math.floor(p.x/10)+bon;
+const dn=()=>{ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } hold=true; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); dn(); }); addEventListener('pointerup',()=>hold=false); addEventListener('pointercancel',()=>hold=false); addEventListener('keydown',e=>{ if((e.key===' '||e.key==='ArrowUp')&&!e.repeat) dn(); }); addEventListener('keyup',()=>hold=false);
+function step(dt){ if(nt>0) nt-=dt; for(const q of pf) q.t-=dt; pf=pf.filter(q=>q.t>0); if(st!=='play') return; const lift=Math.min(1,p.v/190); if(hold) p.a+=1.9*lift*dt; else p.a+=(-.55-p.a)*1.5*dt; if(p.v<130) p.a-=(130-p.v)/130*3.4*dt; p.a=Math.max(-1.15,Math.min(.95,p.a)); p.v+=(-330*Math.sin(p.a)-p.v*p.v*.00016-7-Math.min(16,p.x/1600))*dt; p.v=Math.max(50,Math.min(620,p.v)); p.x+=p.v*Math.cos(p.a)*dt; p.y+=(p.v*Math.sin(p.a)-(1-lift)*70)*dt; if(p.y>900){ p.y=900; p.a=Math.min(p.a,0); }
+  while(nx<p.x+900){ const r=Math.random(); if(r<.38) ob.push({k:'w',x:nx,w:90+Math.random()*50}); else if(r<.8) ob.push({k:'s',x:nx,y:90+Math.random()*400}); else if(p.x>800) ob.push({k:'c',x:nx,y:150+Math.random()*380}); nx+=230+Math.random()*190+Math.min(260,p.x/60); } for(const o of ob){ if(o.k==='w'){ if(p.x>o.x&&p.x<o.x+o.w&&p.y<620){ p.y+=230*dt; p.v+=40*dt; } } else if(!o.g&&Math.hypot(o.x-p.x,o.y-p.y)<(o.k==='s'?32:36)){ o.g=true; if(o.k==='s'){ bon+=20; p.v=Math.min(620,p.v+75); pf.push({x:o.x,y:o.y,t:.8,s:'+20'}); sfx('ok'); } else { p.v*=.6; pf.push({x:o.x,y:o.y,t:.8,s:'💨'}); sfx('bad'); } } } ob=ob.filter(o=>o.x>p.x-300&&!(o.g&&o.k==='s')); camY=Math.max(0,p.y-330); if(p.y<=12){ p.y=12; st='over'; nt=.8; sfx('bad'); finish(K,score(),'متر','metres',`طيّرت طيارة الورق ${score()} متر!`,`My paper plane flew ${score()} metres!`); } }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#38bdf8'); g.addColorStop(1,'#e0f2fe'); x.fillStyle=g; x.fillRect(0,0,W,H); const sx=X=>X-p.x+95, sy=Y=>470-(Y-camY); const md=(a,b)=>((a%b)+b)%b; x.fillStyle='#ffffffaa'; for(let i=0;i<6;i++){ const X=md(i*97-p.x*.25,W+120)-60, Y=70+(i*83)%260+camY*.3; x.beginPath(); x.arc(X,Y,20,0,7); x.arc(X+20,Y+5,15,0,7); x.arc(X-20,Y+6,14,0,7); x.fill(); } x.fillStyle='#86efac'; for(let i=0;i<6;i++){ const X=md(i*110-p.x*.5,W+220)-110; x.beginPath(); x.arc(X,sy(-60)+10,110,Math.PI,0); x.fill(); } x.fillStyle='#65a30d'; x.fillRect(0,sy(4),W,H); x.fillStyle='#4d7c0f'; for(let i=0;i<8;i++) x.fillRect(md(i*60-p.x,W+60)-30,sy(4)+12,24,5); const t=Date.now()/300; for(const o of ob){ const X=sx(o.x); if(X<-160||X>W+160) continue; if(o.k==='w'){ x.fillStyle='#ffffff55'; x.fillRect(X,sy(620),o.w,sy(4)-sy(620)); x.strokeStyle='#fff'; x.lineWidth=3; for(let i=0;i<9;i++){ const Y=sy(4+md(i*70+t*50,616)); x.beginPath(); x.moveTo(X+o.w*.3,Y+9); x.lineTo(X+o.w*.5,Y); x.lineTo(X+o.w*.7,Y+9); x.stroke(); } } else { x.fillStyle='#000'; if(o.k==='s') emo('⭐',X,sy(o.y),30); else emo('🌩️',X,sy(o.y),46); } } x.save(); x.translate(95,sy(p.y)); x.rotate(-p.a); x.fillStyle='#fff'; x.strokeStyle='#64748b'; x.lineWidth=1.5; x.beginPath(); x.moveTo(26,0); x.lineTo(-20,-13); x.lineTo(-10,0); x.closePath(); x.fill(); x.stroke(); x.fillStyle='#cbd5e1'; x.beginPath(); x.moveTo(26,0); x.lineTo(-10,0); x.lineTo(-18,9); x.closePath(); x.fill(); x.stroke(); x.restore(); for(const q of pf) txt(q.s,sx(q.x),sy(q.y)-(.8-q.t)*40,22,'#fde047'); x.fillStyle='#0004'; x.fillRect(12,42,90,9); x.fillStyle=p.v>200?'#22c55e':p.v>130?'#facc15':'#ef4444'; x.fillRect(12,42,Math.min(90,p.v/5),9); txt(LG('السرعة','Speed'),12,28,14,'#fff','left'); txt(score()+LG(' م',' m'),W-12,30,26,'#fff','right'); ovl(210); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الهوا معاك يا {n} 🪁','The wind is with you, {n} 🪁'));
+
+</script>
+</body>
+</html>

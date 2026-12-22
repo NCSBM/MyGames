@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة XO أربع أدوار: 4 في صف في مكعب | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="xo3d.html">
+<link rel="alternate" hreflang="en" href="en/xo3d.html">
+<meta name="description" content="العب XO أربع أدوار أونلاين ببلاش ضد الكمبيوتر: 4 لوحات فوق بعض، وكوّن 4 في صف جوه لوحة أو بين الأدوار.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧊 XO أربع أدوار</h1>
+  <div class="opts" style="justify-content:center" id="x3L"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="x3d-w" id="x3W" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ تراجع</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>تخيّل إن الـ4 لوحات فوق بعض زي عمارة 4 أدوار.</li>
+      <li>كوّن 4 في صف: جوه دور واحد، أو نفس المكان في الـ4 أدوار، أو بالميل بين الأدوار.</li>
+      <li>مثال: ركن الدور الأول والخانات اللي بعده بالترتيب في كل دور.</li>
+      <li>إنت ❌ والكمبيوتر ⭕. فيه 76 خط ممكن.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>XO أربع أدوار: النص والأركان</h2>
+    <p>نسخة ثلاثية الأبعاد من اللعبة المشهورة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الأركان والـ8 خانات اللي في قلب المكعب أقوى أماكن.<br><b>2.</b> اعمل تهديدين في نفس الوقت.<br><b>3.</b> بُص على نفس الخانة في كل الأدوار.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخيل الفراغي.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='xo3dWins', LN=[]; (()=>{ const I=(a,b,c)=>a*16+b*4+c, ok=v=>v>=0&&v<4; for(let a=0;a<4;a++) for(let b=0;b<4;b++) for(let c=0;c<4;c++) for(let da=-1;da<2;da++) for(let db=-1;db<2;db++) for(let dc=-1;dc<2;dc++){ if(da*9+db*3+dc<=0) continue; if(ok(a-da)&&ok(b-db)&&ok(c-dc)) continue; if(!ok(a+3*da)||!ok(b+3*db)||!ok(c+3*dc)) continue; LN.push([0,1,2,3].map(k=>I(a+k*da,b+k*db,c+k*dc))); } })(); const AT=Array.from({length:64},(_,c)=>LN.filter(l=>l.includes(c)));
+let b, turn, st, last, win, hist, gid=0, lvC=store.get('xo3dLvl','m');
+const cnt=(B,l,p)=>{ let n=0; for(const c of l){ if(B[c]===p) n++; else if(B[c]>=0) return -1; } return n; };
+const W4=[1,5,24,400], sc=(B,c,p)=>{ let s=0; for(const l of AT[c]){ const a=cnt(B,l,p), d=cnt(B,l,1-p); if(a>=0) s+=W4[a]*1.1; if(d>=0) s+=W4[d]; } return s; };
+const finds=(B,p,n)=>{ const o=new Set(); for(const l of LN) if(cnt(B,l,p)===n) l.forEach(c=>{ if(B[c]<0) o.add(c); }); return [...o]; };
+/* هجوم إجباري: تهديد ورا تهديد لحد ما الخصم مايلحقش */
+let nd; function force(B,p,d){ if(++nd>4000) return -1; const w=finds(B,p,3); if(w.length) return w[0]; if(!d) return -1; const od=finds(B,1-p,3); if(od.length>1) return -1; const C=od.length?od:finds(B,p,2); for(const c of C){ B[c]=p; const t=finds(B,p,3); let r=-1; if(t.length>1&&!finds(B,1-p,3).length) r=c; else if(t.length===1){ B[t[0]]=1-p; if(force(B,p,d-1)>=0) r=c; B[t[0]]=-1; } B[c]=-1; if(r>=0) return r; } return -1; }
+function cpu(B,p,l){ const E=shuffle([...B.keys()].filter(c=>B[c]<0)), w=finds(B,p,3); if(w.length&&(l!=='e'||Math.random()<.7)) return w[0]; const d=finds(B,1-p,3); if(d.length&&(l!=='e'||Math.random()<.6)) return d[0]; if(l==='e'&&Math.random()<.5) return E[0]; if(l==='h'){ nd=0; const f=force(B,p,9); if(f>=0) return f; const T=E.map(c=>[sc(B,c,p),c]).sort((x,y)=>y[0]-x[0]).slice(0,10); for(const [,c] of T){ B[c]=p; nd=0; const bad=force(B,1-p,6)>=0; B[c]=-1; if(!bad) return c; } return T[0][1]; } return E.reduce((a,c)=>sc(B,c,p)>sc(B,a,p)?c:a,E[0]); }
+function reset(){ gid++; b=Array(64).fill(-1); turn=0; last=-1; win=null; hist=[]; st='play'; hideShare(); msg(LG('دورك ❌','Your turn ❌')); draw(); }
+function go(c){ b[c]=turn; last=c; sfx(turn?'click':'ok'); win=AT[c].find(l=>cnt(b,l,turn)===4)||null; const fl=!b.includes(-1); if(win||fl){ st='over'; const w=win&&!turn; if(w) store.set(K,bestOf(K,0)+1); draw(); msg(w?LG('4 في صف. كسبت! 🏆','Four in a row. You win! 🏆'):win?LG('الكمبيوتر كمّل 4','The computer made four'):LG('تعادل','A draw')); sfx(w?'win':win?'lose':'ok'); gameOver(w?'win':win?'lose':'draw',LG('لعبت XO أربع أدوار ضد الكمبيوتر!','I played Tic Tac Toe 3D vs the computer!')); return; } turn=1-turn; draw(); if(turn){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) go(cpu(b,1,lvC)); },400); } else msg(LG('دورك ❌','Your turn ❌')); }
+function undo(){ if(!hist.length||(turn&&st==='play')) return; gid++; b=hist.pop(); turn=0; last=-1; win=null; st='play'; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+function tap(c){ if(st!=='play'||turn||b[c]>=0) return; hist.push(b.slice()); go(c); }
+function draw(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; $('x3W').innerHTML=[0,1,2,3].map(a=>`<div class="x3d-b">${LG('الدور','Floor')} ${a+1}<div class="x3d-g">${b.slice(a*16,a*16+16).map((v,i)=>{ const c=a*16+i; return `<button data-k="${c}" aria-label="${c}" class="${v<0?'':'x3d-'+v} ${win&&win.includes(c)?'x3d-n':c===last&&v===1?'x3d-l':''}">${v<0?'':v?'○':'✕'}</button>`; }).join('')}</div></div>`).join(''); }
+$('x3W').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) tap(+q.dataset.k); });
+lvUI('x3L',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'xo3dLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('فكّر في 3 أبعاد يا {n} 🧊','Think in 3D, {n} 🧊'));
+
+</script>
+</body>
+</html>
