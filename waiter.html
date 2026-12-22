@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الجرسون: افتكر مين طلب إيه | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="waiter.html">
+<link rel="alternate" hreflang="en" href="en/waiter.html">
+<meta name="description" content="العب الجرسون أونلاين ببلاش: احفظ طلب كل زبون في ثواني، وبعدها وصّل كل طبق لصاحبه من غير ما تغلط.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🤵 الجرسون</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="wtr-g" id="wtG"></div>
+  <div class="wtr-t" id="wtT"></div>
+  <div class="controls"><button class="btn" id="wtB" onclick="main()"></button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل زبون بيوريك طلبه لثواني قليلة.</li>
+      <li>بعدها الطلبات بتختفي وبيطلعلك طبق.</li>
+      <li>دوس على الزبون اللي طلب الطبق ده.</li>
+      <li>معاك 3 غلطات. كل مستوى الزباين أكتر أو الوقت أقل.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الجرسون: اعمل حكاية</h2>
+    <p>تمرين ذاكرة من الحياة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> اربط كل وش بالأكل بصورة مضحكة.<br><b>2.</b> احفظ صف صف.<br><b>3.</b> قول الطلبات بصوتك.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي ربط المعلومات في الذاكرة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='waiterBest', FC=['👨','👩','👧','👦','👴','👵','🧔','👱','👨‍🍳','👮','👷','🕵️','👸','🤴','🧙'], FD=['🍕','🍔','🍟','🌭','🥗','🍝','🍣','🍩','🍦','🍰','🥪','🍗','🍜','🥞','🧁','🍉','☕','🍓']; let lv, ms, cu, od, st='idle', gid=0, fl, cur, serv;
+const nC=()=>Math.min(9,3+Math.floor((lv-1)/2)), tS=()=>Math.max(2.2,nC()*(1.25-Math.min(.6,lv*.045)));
+function start(){ lv=1; ms=0; hideShare(); level(); }
+function level(){ const n=nC(), f=shuffle([...FC]), d=shuffle([...FD]); cu=Array.from({length:n},(_,i)=>({f:f[i],d:d[i],s:0})); od=shuffle([...Array(n).keys()]); cur=-1; fl=-1; serv=0; st='show'; const g=++gid, T=tS(); msg(LG(`مستوى ${lv}: احفظ الطلبات`,`Level ${lv}: remember the orders`)); draw(); setTimeout(()=>{ if(g===gid) serve(); },T*1000); }
+function serve(){ if(st==='show'&&lv>=6){ cu=shuffle(cu); od=shuffle([...cu.keys()]); } st='ask'; cur=od[serv]; msg(LG('مين طلب ده؟','Who ordered this?')); draw(); }
+function tap(i){ if(st!=='ask'||cu[i].s) return; if(i===cur){ cu[i].s=1; serv++; fl=-1; sfx('ok'); if(serv===cu.length){ st='done'; cur=-1; if(lv>bestOf(K,0)) store.set(K,lv); sfx('win'); msg(LG('كل الطلبات وصلت! 👏','Every order delivered! 👏')); draw(); lv++; const g=gid; setTimeout(()=>{ if(g===gid) level(); },1300); return; } cur=od[serv]; draw(); return; } ms++; fl=i; sfx('bad'); draw(); if(ms>=3){ st='over'; const c=cur; draw(); msg(LG(`الطبق ده كان لـ${cu[c].f}`,`That dish was for ${cu[c].f}`)); finish(K,lv-1,'مستوى','levels',`وصلت للمستوى ${lv} في الجرسون!`,`I reached level ${lv} in Waiter Memory!`); } }
+function main(){ if(st==='show'){ gid++; serve(); } else start(); }
+function draw(){ $('stats').innerHTML=`${LG('مستوى','Level')} <b>${lv||1}</b> · ❌ <b>\u2066${ms||0}/3\u2069</b> · ${LG('أحسن','Best')} <b>${bestOf(K,0)||'-'}</b>`; $('wtG').innerHTML=(cu||[]).map((c,i)=>`<button data-k="${i}" class="${c.s?'wtr-ok':fl===i?'wtr-no':''}">${c.f}<span>${st==='show'||c.s||st==='over'?c.d:'❔'}</span></button>`).join(''); $('wtT').textContent=cur>=0?cu[cur].d:st==='show'?'👀':'🍽️'; $('wtB').textContent=st==='show'?LG('✅ حفظت','✅ Got it'):st==='idle'?LG('▶️ ابدأ','▶️ Start'):LG('🔄 من الأول','🔄 Restart'); }
+$('wtG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+msg(LG('جاهز تاخد الطلبات؟','Ready to take orders?')); draw();
+welcome(0,'',LG('الزباين وصلوا يا {n} 🤵','Your customers are here, {n} 🤵'));
+
+</script>
+</body>
+</html>

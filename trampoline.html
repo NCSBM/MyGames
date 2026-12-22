@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الترامبولين: شقلب وانزل على رجلك | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="trampoline.html">
+<link rel="alternate" hreflang="en" href="en/trampoline.html">
+<meta name="description" content="العب الترامبولين أونلاين ببلاش: دوس مطوّل عشان زيكو يتشقلب في الهوا، وسيب في الوقت الصح عشان ينزل على رجله.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🤸 الترامبولين</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس مطوّل وهو في الهوا عشان يتشقلب (أو مسافة).</li>
+      <li>سيب قبل ما ينزل عشان يبقى واقف على رجله.</li>
+      <li>كل شقلبة بنقط، وكل ما تعمل شقلبات أكتر في النطة النقط بتتضاعف.</li>
+      <li>النزلة المظبوطة بتعلّيك أكتر. لو نزل على راسه بتخسر روح من 3.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الترامبولين: سيب بدري شوية</h2>
+    <p>لعبة توقيت بهلوانية.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> زيكو بيفضل يلف شوية بعد ما تسيب.<br><b>2.</b> كمّل الشقلبة لفوق مش وهو نازل.<br><b>3.</b> متطمعش في شقلبة زيادة.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقيت.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='trampolineBest', GY=440, TA=Math.PI*2; let y, vy, a, va, tot, v0, score, lf, hold=false, st='ready', nt, sq, pf, cb, cr;
+function reset(){ y=0; vy=0; a=0; va=0; tot=0; v0=640; score=0; lf=3; nt=0; sq=0; pf=[]; cb=0; cr=0; hold=false; st='ready'; hideShare(); msg(LG('دوس عشان تنط','Tap to jump')); showBest(K); }
+const dn=()=>{ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; vy=v0; msg(''); return; } hold=true; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); dn(); }); addEventListener('pointerup',()=>hold=false); addEventListener('pointercancel',()=>hold=false); addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat) dn(); }); addEventListener('keyup',()=>hold=false);
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(sq>0) sq-=dt; if(st!=='play') return; if(cr>0){ cr-=dt; if(cr<=0){ a=0; va=0; tot=0; vy=v0=640; y=0; } return; } vy-=900*dt; y+=vy*dt; va+=((hold?9.2:.5)-va)*Math.min(1,dt*(hold?9:7)); a+=va*dt; tot+=va*dt; if(y<=0&&vy<0){ y=0; sq=.22; const e=Math.abs(Math.atan2(Math.sin(a),Math.cos(a))), n=Math.round(tot/TA); if(e>1.0){ lf--; cb=0; sfx('bad'); pf.push({t:1,s:LG('آه! 🤕','Ouch! 🤕'),c:'#fecaca'}); cr=.9; if(lf<=0){ st='over'; nt=.8; cr=0; finish(K,score,'نقطة','points',`جبت ${score} نقطة في الترامبولين!`,`I scored ${score} on the trampoline!`); return; } return; } const g=e<.3; cb=g&&n?cb+1:0; const v=n?n*n*10+(g?5*Math.min(6,cb):0):0; score+=v; if(v) pf.push({t:1,s:(g?LG('مظبوط! ','Perfect! '):'')+'+'+v,c:g?'#fde047':'#fff'}); sfx(g&&n?'win':'ok'); v0=Math.max(600,Math.min(1080,v0+(g?45:e<.6?0:-70))); vy=v0; a=Math.atan2(Math.sin(a),Math.cos(a))*.25; tot=a; va=0; } }
+function render(){ const cam=Math.max(0,y-300), g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0ea5e9'); g.addColorStop(1,'#bae6fd'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#ffffffb0'; for(let i=0;i<9;i++){ const X=(i*97)%W, Y=360-i*110+cam*.8; x.beginPath(); x.arc(X,Y,22,0,7); x.arc(X+22,Y+5,16,0,7); x.arc(X-22,Y+6,15,0,7); x.fill(); } const gy=GY+cam; x.fillStyle='#4ade80'; x.fillRect(0,gy+50,W,H); const d=sq>0?Math.sin(sq/.22*Math.PI)*24:y<2&&st==='play'?0:0; x.strokeStyle='#334155'; x.lineWidth=7; x.beginPath(); x.moveTo(82,gy+8); x.lineTo(70,gy+58); x.moveTo(278,gy+8); x.lineTo(290,gy+58); x.stroke(); x.strokeStyle='#1d4ed8'; x.lineWidth=9; x.beginPath(); x.moveTo(78,gy+6); x.quadraticCurveTo(180,gy+6+d*2,282,gy+6); x.stroke(); const X=180, Y=gy-36-y+d; x.save(); x.translate(X,Y); x.rotate(cr>0?Math.PI*.9:a); x.strokeStyle='#92400e'; x.lineWidth=8; x.lineCap='round'; const up=vy>0&&y>30; x.beginPath(); x.moveTo(-6,16); x.lineTo(-9,34); x.moveTo(6,16); x.lineTo(9,34); x.moveTo(-9,-2); x.lineTo(-24,hold?6:up?-18:4); x.moveTo(9,-2); x.lineTo(24,hold?6:up?-18:4); x.stroke(); x.lineCap='butt'; x.fillStyle='#ef4444'; x.beginPath(); x.roundRect(-12,-8,24,28,9); x.fill(); x.fillStyle='#000'; emo('🐵',0,-22,32); x.restore(); if(y>40&&st==='play'){ const n=Math.floor((tot+.6)/TA); if(n>0) txt('×'+n,X+66,Y,30,'#fde047'); } for(const p of pf) txt(p.s,180,gy-130-(1-p.t)*50<70?90:gy-130-(1-p.t)*50,28,p.c); txt(score,12,30,28,'#fff','left'); txt('❤️'.repeat(Math.max(0,lf)),W-12,28,18,'#fff','right'); if(cb>1) txt('🔥 ×'+cb,180,30,20,'#fde047'); ovl(220); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('نط عالي يا {n} 🤸','Jump high, {n} 🤸'));
+
+</script>
+</body>
+</html>

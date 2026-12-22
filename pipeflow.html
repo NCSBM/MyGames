@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة المية جاية: ركّب المواسير بسرعة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="pipeflow.html">
+<link rel="alternate" hreflang="en" href="en/pipeflow.html">
+<meta name="description" content="العب المية جاية أونلاين ببلاش: ركّب المواسير اللي بتيجيلك بالترتيب واعمل خط طويل قبل ما المية توصل لآخره.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚰 المية جاية</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>المواسير الجاية ظاهرة فوق بالترتيب، والأولى هي اللي في إيدك.</li>
+      <li>دوس على أي مربع عشان تحطها. تقدر تبدّل ماسورة لسه فاضية.</li>
+      <li>المية بتبدأ من 🚰 بعد كام ثانية.</li>
+      <li>وصّل المية لعدد المواسير المطلوب عشان تعدّي. الماسورة المتقاطعة بتتحسب مرتين. لو معاك وقت دوس ⏩.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>المية جاية: استعمل كل ماسورة</h2>
+    <p>لعبة كلاسيكية فيها ضغط وقت.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> حط الماسورة اللي مش محتاجها دلوقتي في مكان هتوصله بعدين.<br><b>2.</b> ابني من البداية ومن قدام.<br><b>3.</b> بُص على الـ3 مواسير الجايين.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط تحت الضغط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='pipeflowBest', C=7, R=8, S=48, OX=12, OY=112, DV=[[-1,0],[0,1],[1,0],[0,-1]], PT_=[[0,2],[1,3],[0,1],[1,2],[2,3],[3,0],[0,1,2,3]]; let g, q, fl, src, sd, wt, sp, need, got, score, lv, st='ready', nt, cur, fast, pf;
+/* الاتجاهات: 0 فوق 1 يمين 2 تحت 3 شمال */
+const rp=()=>{ const r=Math.random(); return r<.17?0:r<.34?1:r<.86?2+Math.floor(Math.random()*4):6; };
+function mk(){ g=Array(C*R).fill(-1); fl=Array(C*R).fill(0); src=(1+Math.floor(Math.random()*(R-2)))*C+1+Math.floor(Math.random()*(C-2)); const O=[0,1,2,3]; sd=O[Math.floor(Math.random()*4)]; q=Array.from({length:5},rp); wt=Math.max(9,17-lv); sp=1/Math.max(1.05,3-lv*.2); need=Math.min(26,7+lv*2); got=0; cur=null; fast=false; pf=[]; }
+function reset(){ lv=1; score=0; nt=0; mk(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='next'){ if(nt<=0){ lv++; mk(); st='play'; msg(''); } return; } if(st==='ready'){ st='play'; msg(''); return; } const p=pt(e); if(p.y<106&&p.x>296){ fast=true; wt=Math.min(wt,.1); sfx('click'); return; } const c=Math.floor((p.x-OX)/S), r=Math.floor((p.y-OY)/S); if(c<0||r<0||c>=C||r>=R) return; const k=r*C+c; if(k===src||fl[k]||(cur&&cur.k===k)) { sfx('bad'); return; } if(g[k]>=0) score=Math.max(0,score-5); g[k]=q.shift(); q.push(rp()); sfx('click'); });
+function enter(k,d){ const r=Math.floor(k/C)+DV[d][0], c=k%C+DV[d][1], f=(d+2)%4; if(r<0||c<0||r>=R||c>=C) return null; const n=r*C+c; if(n===src||g[n]<0||!PT_[g[n]].includes(f)) return null; if(g[n]!==6&&fl[n]) return null; const o=g[n]===6?(f+2)%4:PT_[g[n]].find(z=>z!==f); const bit=g[n]===6?(f%2?2:1):1; if(fl[n]&bit) return null; return {k:n,f,o,t:0,bit}; }
+function endL(){ cur=null; if(got>=need){ st='next'; nt=.7; const b=got*5; score+=b; if(score>bestOf(K,0)) store.set(K,score); showBest(K); sfx('win'); msg(LG(`المستوى خلص: ${got} ماسورة. دوس تكمّل`,`Level done: ${got} pipes. Tap to go on`)); } else { st='over'; nt=.8; sfx('bad'); finish(K,score,'نقطة','points',`جبت ${score} نقطة في المية جاية!`,`I scored ${score} in Pipe Rush!`); } }
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; if(wt>0){ wt-=dt; if(wt>0) return; cur=enter(src,sd); if(!cur) return endL(); } cur.t+=dt*(fast?7:sp); if(cur.t>=1){ fl[cur.k]|=cur.bit; got++; score+=10; if(got===need) sfx('ok'); const n=enter(cur.k,cur.o); if(!n) return endL(); cur=n; } }
+function pp(t,X,Y,z,co,w){ x.strokeStyle=co; x.lineWidth=w; x.lineCap='butt'; const h=z/2, E=[[X,Y-h],[X+h,Y],[X,Y+h],[X-h,Y]]; x.beginPath(); if(t===6){ x.moveTo(...E[0]); x.lineTo(...E[2]); x.moveTo(...E[1]); x.lineTo(...E[3]); } else { const [a,b]=PT_[t]; x.moveTo(...E[a]); if(t<2) x.lineTo(...E[b]); else x.quadraticCurveTo(X,Y,...E[b]); } x.stroke(); }
+function part(f,o,t,X,Y,z){ const h=z/2, E=[[X,Y-h],[X+h,Y],[X,Y+h],[X-h,Y]], a=E[f], b=E[o]; x.strokeStyle='#38bdf8'; x.lineWidth=12; x.beginPath(); x.moveTo(...a); for(let i=1;i<=10;i++){ const u=t*i/10; x.lineTo((1-u)*(1-u)*a[0]+2*u*(1-u)*X+u*u*b[0],(1-u)*(1-u)*a[1]+2*u*(1-u)*Y+u*u*b[1]); } x.stroke(); }
+function render(){ x.fillStyle='#1e293b'; x.fillRect(0,0,W,H); for(let k=0;k<C*R;k++){ const X=OX+k%C*S+S/2, Y=OY+Math.floor(k/C)*S+S/2; x.fillStyle=(Math.floor(k/C)+k)%2?'#334155':'#3b4a60'; x.fillRect(X-S/2+1,Y-S/2+1,S-2,S-2); if(k===src){ const [a,b]=DV[sd]; x.strokeStyle='#94a3b8'; x.lineWidth=20; x.beginPath(); x.moveTo(X,Y); x.lineTo(X+b*S/2,Y+a*S/2); x.stroke(); if(wt<=0){ x.strokeStyle='#38bdf8'; x.lineWidth=12; x.stroke(); } x.fillStyle='#0f172a'; x.beginPath(); x.arc(X,Y,17,0,7); x.fill(); x.fillStyle='#000'; emo('🚰',X,Y,26); continue; } if(g[k]<0) continue; pp(g[k],X,Y,S,'#94a3b8',20); if(g[k]===6){ if(fl[k]&1) part(0,2,1,X,Y,S); if(fl[k]&2) part(1,3,1,X,Y,S); } else if(fl[k]) part(PT_[g[k]][0],PT_[g[k]][1],1,X,Y,S); if(cur&&cur.k===k) part(cur.f,cur.o,Math.min(1,cur.t),X,Y,S); } q.forEach((t,i)=>{ const z=i?36:50, X=i?92+(i-1)*50:40, Y=74; x.fillStyle=i?'#334155':'#f59e0b'; x.beginPath(); x.roundRect(X-z/2-3,Y-z/2-3,z+6,z+6,8); x.fill(); x.fillStyle='#1e293b'; x.fillRect(X-z/2,Y-z/2,z,z); pp(t,X,Y,z,'#cbd5e1',i?13:19); }); x.fillStyle=fast?'#0ea5e9':'#475569'; x.beginPath(); x.roundRect(302,50,46,46,12); x.fill(); x.fillStyle='#000'; emo('⏩',325,74,26); txt(LG('مستوى ','Level ')+lv,12,22,17,'#fff','left'); txt('🔧 \u2066'+got+'/'+need+'\u2069',150,22,17,got>=need?'#86efac':'#fff'); txt(score,W-12,22,20,'#fff','right'); if(wt>0&&st==='play') txt('💧 '+Math.ceil(wt),240,22,17,wt<5?'#fecaca':'#7dd3fc'); if(st==='next') txt(LG('برافو! دوس تكمّل','Great! Tap to go on'),180,300,26); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('المية جاية يا {n} 🚰','Water is coming, {n} 🚰'));
+
+</script>
+</body>
+</html>
