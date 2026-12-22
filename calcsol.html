@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سوليتير الحساب: عدّ بـ1 و2 و3 و4 | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="calcsol.html">
+<link rel="alternate" hreflang="en" href="en/calcsol.html">
+<meta name="description" content="العب سوليتير الحساب أونلاين ببلاش: أربع كومات، كل واحدة بتعدّ بطريقة: بواحد، باتنين، بتلاتة، بأربعة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧮 سوليتير الحساب</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="csl-f" id="csF" dir="ltr"></div>
+  <div class="csl-d" id="csD"></div>
+  <div class="status" id="msg"></div>
+  <div class="csl-p" id="csP" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ تراجع</button> <button class="btn" onclick="again()">🔁 نفس الورق</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الكومة الأولى بتزيد 1، والتانية 2، والتالتة 3، والرابعة 4. بعد الـK (13) بنكمّل من الأول.</li>
+      <li>الرقم اللي محتاجاه كل كومة مكتوب تحتها، وأي نقش ينفع.</li>
+      <li>الورقة اللي في إيدك: دوس على كومة فوق لو تنفع، أو على عمود تحت عشان تشيلها فيه.</li>
+      <li>آخر ورقة في أي عمود تحت تقدر تطلع لفوق: دوس على الكومة المنوّرة. كل توزيعة اتجرّبت وليها حل.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سوليتير الحساب: رتّب أعمدتك</h2>
+    <p>سوليتير فيه تفكير مش حظ بس.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> خلّي عمود للـK لوحدها.<br><b>2.</b> حط الورقة الصغيرة على اللي هتحتاجه بعدها.<br><b>3.</b> متقفلش على ورقة محتاجها قريب.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الحساب والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='calcsolWins', RK=['K','A','2','3','4','5','6','7','8','9','10','J','Q'], SU='♠♥♣♦'; let F, P, dk, hs, st, D0;
+const rk=c=>(c%13+1)%13, su=c=>Math.floor(c/13), need=(f,F_)=>F_[f].length>=13?-1:(F_[f].length+1)*(f+1)%13;
+function solve(deck,tr){ for(let t=0;t<tr;t++){ const n=[1,1,1,1], Q=[[],[],[],[]], nd=f=>n[f]>12?-1:(n[f]+1)*(f+1)%13; let ok=true; const dist=r=>{ let b=99; for(let f=0;f<4;f++) for(let k=n[f];k<13;k++) if((k+1)*(f+1)%13===r){ b=Math.min(b,k-n[f]); break; } return r===0?14:b; }; const pull=()=>{ let g=true; while(g){ g=false; for(const q of Q){ if(!q.length) continue; const r=q[q.length-1]; for(let f=3;f>=0;f--) if(nd(f)===r){ n[f]++; q.pop(); g=true; break; } } } }; for(let i=deck.length-1;i>=0;i--){ const r=rk(deck[i]); let pl=false; for(let f=3;f>=0;f--) if(nd(f)===r){ n[f]++; pl=true; break; } if(!pl){ const d=dist(r); let b=0,bs=-1e9; for(let q=0;q<4;q++){ const L=Q[q], T=L.length?dist(L[L.length-1]):13; let s=T>=d?20-(T-d):(T-d)*2-L.length*.3; if(!L.length) s=r===0?30:8; s+=Math.random()*6; if(s>bs){ bs=s; b=q; } } Q[b].push(r); } pull(); } if(n.every(v=>v===13)) return true; } return false; }
+function deal(){ F=[0,1,2,3].map(i=>[i]); P=[[],[],[],[]]; dk=D0.slice(); hs=[]; st='play'; hideShare(); msg(LG('حط الورقة فوق لو تنفع، أو اشيلها تحت','Play the card above if it fits, or store it below')); draw(); }
+function reset(){ let t=0; do D0=shuffle([...Array(52).keys()].filter(c=>c>3)); while(!solve(D0,60)&&++t<60); deal(); }
+function again(){ deal(); }
+const snap=()=>hs.push(JSON.stringify([F,P,dk]));
+function undo(){ if(st!=='play'||!hs.length) return; [F,P,dk]=JSON.parse(hs.pop()); draw(); }
+function src(f){ const r=need(f,F); if(r<0) return null; if(dk.length&&rk(dk[dk.length-1])===r) return -1; const q=P.findIndex(p=>p.length&&rk(p[p.length-1])===r); return q<0?null:q; }
+function up(f){ if(st!=='play') return; const s=src(f); if(s===null){ msg(LG(`محتاجة ${RK[Math.max(0,need(f,F))]}`,`This one needs ${RK[Math.max(0,need(f,F))]}`)); return; } snap(); F[f].push(s<0?dk.pop():P[s].pop()); sfx('ok'); fin(); }
+function dn(q){ if(st!=='play') return; if(dk.length){ snap(); P[q].push(dk.pop()); sfx('click'); return fin(); } if(P[q].length){ const r=rk(P[q][P[q].length-1]), f=[3,2,1,0].find(z=>need(z,F)===r); if(f!==undefined){ snap(); F[f].push(P[q].pop()); sfx('ok'); fin(); } } }
+function fin(){ const n=F.flat().length; msg(''); if(n===52){ st='over'; store.set(K,bestOf(K,0)+1); draw(); sfx('win'); msg(LG('كل الكومات كملت! 🏆','All piles complete! 🏆')); gameOver('win',LG('كملت سوليتير الحساب!','I finished Calculation Solitaire!')); return; } if(!dk.length&&![0,1,2,3].some(f=>src(f)!==null)) msg(LG(`مفيش حركات. وصلت لـ${n} من 52. تراجع أو جرّب نفس الورق`,`No moves left. You placed ${n} of 52. Undo or try the same deal`)); draw(); }
+const cd=(c,b)=>`<span class="csl-c ${su(c)%2?'csl-r':''} ${b?'csl-b':''}"><span>${RK[rk(c)]}</span><span>${SU[su(c)]}</span></span>`;
+function draw(){ $('stats').innerHTML=`🂠 <b>${dk.length}</b> · ${LG('فوق','Placed')} <b>\u2066${F.flat().length}/52\u2069</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('csF').innerHTML=F.map((p,f)=>`<button data-f="${f}" class="${src(f)!==null&&st==='play'?'csl-h':''}">${cd(p[p.length-1],1)}<span class="csl-n">+${f+1} → <b>${need(f,F)<0?'✓':RK[need(f,F)]}</b></span></button>`).join(''); $('csD').innerHTML=dk.length?`<span>${LG('في إيدك','In hand')}</span>${cd(dk[dk.length-1],1)}`:`<span>${LG('الورق خلص. طلّع اللي تحت','Deck finished. Play the columns')}</span>`; $('csP').innerHTML=P.map((p,q)=>`<button data-q="${q}">${p.map((c,i)=>cd(c,i===p.length-1)).join('')}</button>`).join(''); }
+$('csF').addEventListener('click',e=>{ const b=e.target.closest('[data-f]'); if(b) up(+b.dataset.f); }); $('csP').addEventListener('click',e=>{ const b=e.target.closest('[data-q]'); if(b) dn(+b.dataset.q); });
+reset();
+welcome(0,'',LG('عدّ صح يا {n} 🧮','Count well, {n} 🧮'));
+
+</script>
+</body>
+</html>

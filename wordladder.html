@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سلم الكلمات: غيّر حرف واحد كل مرة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="wordladder.html">
+<link rel="alternate" hreflang="en" href="en/wordladder.html">
+<meta name="description" content="العب سلم الكلمات أونلاين ببلاش: امشي من كلمة لكلمة بتغيير حرف واحد بس كل خطوة لحد ما توصل للهدف.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔡 سلم الكلمات</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="wld-r"><span class="wld-w" id="wlA"></span><span>🎯</span><span class="wld-w wld-g" id="wlB"></span></div>
+  <div class="wld-h" id="wlH"></div>
+  <div class="status" id="msg"></div>
+  <div class="wld-o" id="wlO"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="undo()">↩️ تراجع</button> <button class="btn" id="wlN" onclick="nxt()"></button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>عندك كلمة بداية (برتقالي) وكلمة هدف (أخضر).</li>
+      <li>تحت هتلاقي كل الكلمات اللي بتفرق عن كلمتك في حرف واحد.</li>
+      <li>دوس على كلمة عشان تنقل ليها، وكمّل لحد الهدف.</li>
+      <li>حاول توصل في أقل خطوات عشان تاخد 3 نجوم. كل مرحلة ليها طريق.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سلم الكلمات: بص على حروف الهدف</h2>
+    <p>لعبة كلمات هادية.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> خلّي عينك على الحروف المشتركة مع الهدف.<br><b>2.</b> ساعات لازم تبعد خطوة عشان تقرّب.<br><b>3.</b> فكّر من الهدف لورا.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي اللغة والتخطيط.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='wordladderBest', WL=LG(["أرض", "أكل", "أمل", "اسم", "بئر", "باب", "باز", "بان", "بحر", "برد", "بصر", "بعد", "بغل", "بلح", "بلد", "بيت", "بيض", "بين", "تاج", "تبر", "تعب", "تمر", "توب", "توت", "تيس", "تين", "ثأر", "ثمر", "ثمن", "ثوب", "جار", "جبر", "جبس", "جبل", "جبن", "جذع", "جرف", "جزء", "جزر", "جزع", "جسر", "جسم", "جلد", "جمر", "جمل", "جوز", "جيب", "جيد", "جيش", "حبر", "حبس", "حبل", "حجر", "حرف", "حفل", "حقل", "حلل", "حلم", "حمد", "حمض", "حمل", "حوت", "حوض", "حول", "خال", "خام", "خبر", "خلد", "خير", "خيل", "دار", "درع", "ديب", "ديك", "دين", "ذئب", "ذهب", "ذوب", "ذيل", "رأس", "رأي", "رحم", "رسم", "رعد", "رعي", "رقم", "رمل", "روض", "ريش", "زاد", "زرع", "زمن", "زهر", "زيت", "زين", "سحر", "سطر", "سعد", "سعر", "سعي", "سلك", "سلم", "سمر", "سمك", "سمن", "سيد", "سير", "سيف", "سين", "شاب", "شجر", "شحم", "شعب", "شعر", "شغل", "شكل", "شهد", "شهر", "صام", "صبر", "صدف", "صرف", "صوت", "صيد", "صيف", "ضرع", "ضيف", "طبل", "طرد", "طرف", "طفل", "طول", "طيب", "طير", "طين", "ظرف", "ظلم", "ظهر", "عاج", "عاد", "عام", "عرض", "عسر", "عسل", "عصر", "عقد", "عقل", "علك", "علم", "عمر", "عمل", "عنب", "عهد", "عون", "عيب", "عيد", "عيش", "عين", "غاب", "غار", "غاز", "غرف", "غسل", "غول", "فأر", "فأس", "فار", "فاز", "فجر", "فحم", "فرد", "فرض", "فرع", "فشل", "فصل", "فطر", "فلق", "فلك", "فلم", "فهد", "فوز", "فول", "قبر", "قرد", "قرض", "قسم", "قصر", "قطر", "قفل", "قلب", "قلة", "قلق", "قلم", "قمر", "قوس", "قول", "قيد", "قيس", "كأس", "كاز", "كتب", "كتف", "كسر", "كعب", "كلب", "كوب", "كوز", "كون", "كيس", "كيف", "لبس", "لبن", "لحم", "لعب", "لهب", "لوز", "لوم", "لون", "ليت", "ليل", "مال", "مرض", "مصر", "مطر", "ملح", "ملك", "ملل", "مهد", "مهر", "موز", "ميل", "ناب", "نار", "نام", "نسر", "نصر", "نصل", "نعل", "نقد", "نقل", "نمر", "نمل", "نهر", "نوم", "هدف", "واد", "ورد", "وصل", "وعد", "وعر", "وعي", "ولد", "يسر", "يمن", "يوم"],["and", "ant", "are", "arm", "art", "bad", "bag", "ban", "bar", "bat", "bay", "bed", "big", "bog", "bow", "box", "boy", "bud", "bug", "bun", "bus", "but", "cap", "car", "cat", "cop", "cot", "cow", "cry", "cub", "cup", "cut", "dam", "day", "den", "dew", "dig", "dim", "dog", "dot", "dry", "end", "fan", "far", "few", "fig", "fin", "fit", "fix", "fly", "fog", "fox", "fun", "gap", "gas", "get", "got", "gum", "had", "ham", "has", "hat", "hay", "hen", "her", "hid", "him", "hip", "his", "hit", "hop", "hot", "how", "hug", "hut", "ink", "jam", "jar", "jaw", "jet", "job", "jog", "joy", "jug", "key", "lab", "lad", "lap", "law", "leg", "let", "lip", "lit", "log", "lot", "low", "mad", "man", "map", "mat", "may", "men", "met", "mix", "mop", "mud", "mug", "mum", "nap", "net", "new", "now", "nut", "one", "ore", "pad", "pan", "pat", "paw", "pea", "peg", "pen", "pet", "pie", "pig", "pin", "pop", "pot", "pry", "pup", "ram", "rat", "raw", "ray", "red", "rib", "rid", "rim", "rip", "rob", "rod", "row", "rub", "rug", "run", "sad", "sat", "saw", "say", "sea", "set", "she", "shy", "sin", "sip", "sit", "six", "sky", "sly", "son", "sum", "sun", "tan", "tap", "tax", "tea", "ten", "the", "tie", "tip", "toe", "top", "toy", "try", "tub", "tug", "van", "wax", "way", "web", "wed", "wet", "wig", "win", "yam", "zip"]); let lv=Math.max(1,store.get('wordladderLv',1)), a, b, cur, hs, mn, won, hd;
+const NB=WL.map((w,i)=>WL.map((v,j)=>j).filter(j=>{ let d=0; for(let k=0;k<3;k++) if(w[k]!==WL[j][k]) d++; return d===1; }));
+function dst(s){ const d=Array(WL.length).fill(-1), Q=[s]; d[s]=0; for(let i=0;i<Q.length;i++) for(const q of NB[Q[i]]) if(d[q]<0){ d[q]=d[Q[i]]+1; Q.push(q); } return d; }
+function gen(){ const T=Math.min(8,2+Math.floor((lv+1)/3)); for(let t=0,g=T;;t++){ if(t>60){ t=0; g--; } b=Math.floor(Math.random()*WL.length); const d=dst(b), o=[...d.keys()].filter(i=>d[i]===g); if(o.length){ a=shuffle(o)[0]; mn=g; break; } } cur=a; hs=[]; won=false; hd=-1; hideShare(); msg(LG(`أقل عدد خطوات: ${mn}`,`Fewest steps: ${mn}`)); draw(); }
+function go(i){ if(won||!NB[cur].includes(i)) return; hs.push(cur); cur=i; hd=-1; sfx('click'); if(cur===b){ won=true; const n=hs.length, s=n<=mn?'⭐⭐⭐':n<=mn+2?'⭐⭐':'⭐'; if(lv>bestOf(K,0)) store.set(K,lv); store.set('wordladderLv',lv+1); sfx('win'); draw(); msg(LG(`وصلت في ${n} خطوات ${s}`,`Reached in ${n} steps ${s}`)); gameOver('win',LG(`عديت مرحلة ${lv} في سلم الكلمات!`,`I passed stage ${lv} of Word Ladder!`)); return; } msg(LG(`الخطوات ${hs.length} · الأقل ${mn}`,`Steps ${hs.length} · fewest ${mn}`)); draw(); }
+function undo(){ if(won||!hs.length) return; cur=hs.pop(); hd=-1; msg(''); draw(); }
+function hint(){ if(won) return; const d=dst(b); hd=NB[cur].find(i=>d[i]===d[cur]-1); draw(); }
+function nxt(){ if(won) lv++; gen(); }
+function draw(){ $('stats').innerHTML=`${LG('مرحلة','Stage')} <b>${lv}</b> · ${LG('أعلى مرحلة','Best')} <b>${bestOf(K,0)||'-'}</b>`; $('wlN').textContent=won?LG('▶️ اللي بعدها','▶️ Next'):LG('🔄 غيّرها','🔄 Change'); $('wlA').textContent=WL[cur]; $('wlB').textContent=WL[b]; $('wlH').textContent=[...hs,cur].slice(-9).map(i=>WL[i]).join(' ← ').replace(/←/g,LG('←','→')); $('wlO').innerHTML=won?'':NB[cur].map(i=>`<button data-i="${i}" class="${i===b?'wld-t':hs.includes(i)?'wld-s':''} ${i===hd?'wld-p':''}">${esc(WL[i])}</button>`).join(''); }
+$('wlO').addEventListener('click',e=>{ const q=e.target.closest('[data-i]'); if(q) go(+q.dataset.i); });
+gen();
+welcome(0,'',LG('اطلع السلم يا {n} 🔡','Climb the ladder, {n} 🔡'));
+
+</script>
+</body>
+</html>

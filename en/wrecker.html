@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wrecking Ball: Smash Bricks, Spare Trees | Games World</title>
+<link rel="alternate" hreflang="ar" href="../wrecker.html">
+<link rel="alternate" hreflang="en" href="wrecker.html">
+<meta name="description" content="Play Wrecking Ball online for free: the crane’s ball swings, so lower it at the right moment to smash bricks without touching the trees.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏗️ Wrecking Ball</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The ball swings by itself. Hold to lower the cable and let go to raise it.</li>
+      <li>Smash every red brick. Grey steel needs two hits.</li>
+      <li>Do not touch the trees 🌳, each touch costs a life.</li>
+      <li>Clear all bricks before time runs out to pass.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Wrecking Ball: time the drop</h2>
+    <p>A timing game to let off steam.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Raise the ball before it passes over trees.<br><b>2.</b> What is above drops when what is below breaks.<br><b>3.</b> Start with the sides while they are tall.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and control.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='wreckerBest', PX=180, PY=44, BW=45, BH=32; let g, L, ph, dr, hold=false, lv, sc, lf, tl, st='ready', nt, cd, pf, dst;
+function mk(){ const h=Math.min(5,2+Math.floor((lv+1)/3)), p=Math.min(.3,(lv-1)*.045), nt_=Math.min(3,Math.floor(lv/2)), T=[]; for(const c of shuffle([0,2,3,4,5,7])) if(T.length<nt_&&T.every(d=>Math.abs(d-c)!==2)) T.push(c); g=[...Array(8).keys()].map(c=>T.includes(c)?[{t:3,o:0}]:Array.from({length:Math.max(1,h-(Math.random()<.35?1:0))},()=>({t:Math.random()<p?2:1,o:0}))); L=130; ph=0; dr=1; tl=Math.max(34,50-lv); cd=0; pf=[]; dst=[]; }
+function reset(){ lv=1; sc=0; lf=3; nt=0; mk(); st='ready'; hold=false; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const ball=()=>{ const a=.8*Math.sin(ph); return {x:PX+Math.sin(a)*L,y:PY+Math.cos(a)*L}; };
+function dn(){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='next'){ if(nt<=0){ lv++; mk(); st='play'; msg(''); } return; } if(st==='ready'){ st='play'; msg(LG('دوس باستمرار عشان الكورة تنزل','Hold to lower the ball')); return; } hold=true; }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); dn(); }); for(const v of ['pointerup','pointercancel']) addEventListener(v,()=>hold=false); addEventListener('keydown',e=>{ if(e.key===' '||e.key==='ArrowDown'){ e.preventDefault(); if(!e.repeat) dn(); } }); addEventListener('keyup',e=>{ if(e.key===' '||e.key==='ArrowDown') hold=false; });
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); for(const d of dst){ d.vy+=700*dt; d.x+=d.vx*dt; d.y+=d.vy*dt; } dst=dst.filter(d=>d.y<580); if(st==='over') return; ph+=dr*dt*(1.75+Math.min(.6,lv*.05)); if(ph>Math.PI*2) ph-=Math.PI*2; if(ph<0) ph+=Math.PI*2; if(st!=='play') return; tl-=dt; if(cd>0) cd-=dt; L=Math.max(120,Math.min(478,L+(hold?330:-380)*dt)); for(const c of g) for(const b of c) if(b.o>0) b.o=Math.max(0,b.o-240*dt); const p=ball(); for(let c=0;c<8;c++) for(let r=g[c].length-1;r>=0;r--){ const b=g[c][r], X=c*BW, Y=H-8-(r+1)*BH-b.o, dx=p.x-Math.max(X,Math.min(X+BW,p.x)), dy=p.y-Math.max(Y,Math.min(Y+BH,p.y)); if(dx*dx+dy*dy>19*19) continue; if(b.t===3){ if(cd>0) continue; lf--; cd=1.1; dr=-dr; sfx('bad'); pf.push({x:X+22,y:Y-20,t:.9,s:'💔'}); if(lf<=0) return over(); continue; } if(b.t===2){ if(cd>.8) continue; b.t=1; cd=.85; dr=-dr; sfx('click'); pf.push({x:X+22,y:Y-14,t:.5,s:'⚡'}); continue; } g[c].splice(r,1); for(let i=r;i<g[c].length;i++) g[c][i].o+=BH; sc+=5; sfx('ok'); for(let i=0;i<4;i++) dst.push({x:X+22,y:Y+16,vx:(Math.random()-.5)*260,vy:-120-Math.random()*160}); } if(!g.some(c=>c.some(b=>b.t<3))){ const b=20+Math.ceil(tl); sc+=b; st='next'; nt=.8; hold=false; if(sc>bestOf(K,0)) store.set(K,sc); showBest(K); sfx('win'); msg(LG(`المبنى ${lv} اتهد! +${b}. دوس تكمّل`,`Building ${lv} is down! +${b}. Tap to go on`)); } else if(tl<=0) over(); }
+function over(){ st='over'; nt=1; hold=false; finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في كورة الهدم!`,`I scored ${sc} in Wrecking Ball!`); }
+function render(){ const gr=x.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#0ea5e9'); gr.addColorStop(1,'#fde68a'); x.fillStyle=gr; x.fillRect(0,0,W,H); x.fillStyle='#ffffff50'; for(const [X,Y] of [[70,120],[270,90],[210,190]]){ x.beginPath(); x.arc(X,Y,18,0,7); x.arc(X+22,Y-6,22,0,7); x.arc(X+46,Y,17,0,7); x.fill(); } x.fillStyle='#78716c'; x.fillRect(0,H-8,W,8); g.forEach((c,i)=>c.forEach((b,r)=>{ const X=i*BW, Y=H-8-(r+1)*BH-b.o; if(b.t===3){ x.fillStyle='#000'; emo('🌳',X+22,Y+13,40); return; } x.fillStyle=b.t===2?'#64748b':'#dc2626'; x.fillRect(X+1,Y+1,BW-2,BH-2); x.fillStyle=b.t===2?'#cbd5e1':'#fca5a5'; if(b.t===2) for(const [a,d] of [[7,7],[38,7],[7,25],[38,25]]){ x.beginPath(); x.arc(X+a,Y+d,2.5,0,7); x.fill(); } else { x.fillRect(X+1,Y+15,BW-2,2); x.fillRect(X+22,Y+1,2,14); x.fillRect(X+11,Y+17,2,14); x.fillRect(X+33,Y+17,2,14); } })); x.fillStyle='#dc2626'; for(const d of dst) x.fillRect(d.x-4,d.y-4,8,8); const p=ball(); x.fillStyle='#f59e0b'; x.fillRect(0,38,220,10); x.strokeStyle='#b45309'; x.lineWidth=2; x.beginPath(); for(let i=0;i<11;i++){ x.moveTo(i*20,48); x.lineTo(i*20+10,38); x.lineTo(i*20+20,48); } x.stroke(); x.strokeStyle='#1e293b'; x.lineWidth=4; x.beginPath(); x.moveTo(PX,PY); x.lineTo(p.x,p.y); x.stroke(); x.fillStyle='#1e293b'; x.beginPath(); x.arc(p.x,p.y,20,0,7); x.fill(); x.fillStyle='#64748b'; x.beginPath(); x.arc(p.x-6,p.y-7,6,0,7); x.fill(); for(const q of pf) txt(q.s,q.x,q.y-(1-q.t)*24,24,'#fde047'); x.fillStyle='#0f172ad0'; x.fillRect(0,0,W,36); txt('⏱️ '+Math.max(0,Math.ceil(tl)),12,19,18,tl<8?'#fde047':'#fff','left'); txt('❤️'.repeat(Math.max(0,lf)),180,19,16); txt(sc,W-12,19,20,'#fde047','right'); ovl(210); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('هدّها صح يا {n} 🏗️','Smash it right, {n} 🏗️'));
+
+</script>
+</body>
+</html>
