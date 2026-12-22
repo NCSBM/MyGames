@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة سباق التجديف: يمين شمال على الإيقاع | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="rowing.html">
+<link rel="alternate" hreflang="en" href="en/rowing.html">
+<meta name="description" content="العب سباق التجديف أونلاين ببلاش: جدّف يمين وشمال بالتبادل على الإيقاع واسبق المراكب التانية.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚣 سباق التجديف</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس على نص الشاشة اليمين وبعدين الشمال بالتبادل (أو الأسهم).</li>
+      <li>الدايرة اللي تحت بتصغر، دوس لما توصل للحلقة عشان الضربة تبقى مظبوطة.</li>
+      <li>لو دوست نفس الناحية مرتين المركب بيبطأ.</li>
+      <li>لازم توصل الأول عشان تعدّي للسباق اللي بعده. الإيقاع والمنافسين بيسرعوا.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سباق التجديف: الإيقاع قبل السرعة</h2>
+    <p>سباق بصوابعك الاتنين.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> العب بإبهامين.<br><b>2.</b> الضربة المظبوطة أقوى من ضربتين سريعين.<br><b>3.</b> لو ضيّعت الإيقاع استنى نبضة وكمّل.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الإيقاع والتناسق.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='rowingBest', LEN=1500; let lv, d, v, ls, lt, t, rv, st='ready', nt, q, qt, oar, cnt, tm;
+const TT=()=>Math.max(.32,.56-lv*.018), POT=()=>27/TT()/.9;
+function mk(){ d=0; v=0; ls=0; lt=-9; t=0; tm=0; q=''; qt=0; oar=[0,0]; cnt=3; const P=POT(), f=Math.min(.9,.5+lv*.032); rv=[{d:0,k:f},{d:0,k:f-.07}].map(r=>({...r,v:0,m:P*r.k,p:Math.random()*6})); }
+function reset(){ lv=1; nt=0; mk(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+function dn(s){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='next'){ if(nt<=0){ lv++; mk(); st='count'; msg(''); } return; } if(st==='ready'){ st='count'; msg(''); return; } if(st!=='play') return; oar[s>0?1:0]=.22; if(s===ls){ v*=.82; q=LG('الناحية التانية!','Other side!'); qt=.5; sfx('bad'); lt=t; return; } ls=s; const T=TT(), iv=t-lt, e=Math.abs(iv-T)/T; let p=lt<0?.6:Math.max(.12,1-e*1.7); if(e<.14) p=1; v+=27*p; lt=t; q=lt<0?'':p>=1?LG('ممتاز!','Perfect!'):p>.65?LG('حلو','Good'):iv<T?LG('بدري','Early'):LG('متأخر','Late'); qt=.45; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); dn(pt(e).x>180?1:-1); }); addEventListener('keydown',e=>{ if(e.repeat) return; if(e.key==='ArrowRight') dn(1); else if(e.key==='ArrowLeft') dn(-1); });
+function step(dt){ if(nt>0) nt-=dt; if(qt>0) qt-=dt; for(const i of [0,1]) if(oar[i]>0) oar[i]-=dt; if(st==='count'){ cnt-=dt*1.4; if(cnt<=0){ st='play'; lt=-9; } return; } if(st!=='play') return; t+=dt; tm+=dt; v*=Math.exp(-.9*dt); d+=v*dt; for(const r of rv){ r.v+=(r.m*(1+.09*Math.sin(tm*.8+r.p))-r.v)*dt*.9; r.d+=r.v*dt; } if(d>=LEN||rv.some(r=>r.d>=LEN)){ const ok=rv.every(r=>r.d<d); nt=.9; if(ok){ st='next'; if(lv>bestOf(K,0)) store.set(K,lv); showBest(K); sfx('win'); msg(LG(`كسبت السباق ${lv}! دوس للي بعده`,`You won race ${lv}! Tap for the next`)); } else { st='over'; finish(K,lv-1,'سباق','races',`كسبت ${lv-1} سباقات تجديف!`,`I won ${lv-1} rowing races!`); } } }
+function boat(X,Y,c,o,e){ x.strokeStyle='#92400e'; x.lineWidth=5; x.beginPath(); for(const [i,s] of [[0,-1],[1,1]]){ const a=(o[i]>0?Math.sin(o[i]/.22*Math.PI):0)*.7; x.moveTo(X+s*10,Y); x.lineTo(X+s*(10+34*Math.cos(a)),Y-14+34*Math.sin(a)); } x.stroke(); x.fillStyle=c; x.beginPath(); x.moveTo(X,Y-44); x.quadraticCurveTo(X+20,Y-8,X+12,Y+36); x.lineTo(X-12,Y+36); x.quadraticCurveTo(X-20,Y-8,X,Y-44); x.fill(); x.fillStyle='#000'; emo(e,X,Y,27); }
+function render(){ x.fillStyle='#0284c7'; x.fillRect(0,0,W,H); const o=d%60; x.strokeStyle='#38bdf8'; x.lineWidth=3; for(let i=-1;i<10;i++) for(let j=0;j<4;j++){ const X=40+j*92+(i%2)*30, Y=i*60+o; x.beginPath(); x.moveTo(X,Y); x.quadraticCurveTo(X+12,Y-7,X+24,Y); x.stroke(); } x.fillStyle='#16a34a'; x.fillRect(0,0,16,H); x.fillRect(W-16,0,16,H); for(let i=-1;i<6;i++){ const Y=i*110+d%110; x.fillStyle='#000'; emo('🌲',12,Y,30); emo('🌲',W-12,Y+50,30); x.fillStyle='#f97316'; for(const X of [120,240]){ x.beginPath(); x.arc(X,Y,5,0,7); x.fill(); } } const Y0=330, fy=Y0-(LEN-d); if(fy>-30) for(let i=0;i<22;i++) for(let j=0;j<2;j++){ x.fillStyle=(i+j)%2?'#fff':'#0f172a'; x.fillRect(16+i*15,fy-50+j*13,15,13); } const wob=i=>{ const a=(tm*2.3+i)%1; return [a<.4?(.4-a)*.5:0,a>.5&&a<.9?(.9-a)*.5:0]; }; boat(66,Y0+d-rv[0].d,'#dc2626',wob(.2),'🐻'); boat(294,Y0+d-rv[1].d,'#7c3aed',wob(.6),'🐸'); boat(180,Y0,'#facc15',oar,'🐵'); if(st==='play'){ const T=TT(), u=lt<0?0:(t-lt)/T, R=26+Math.max(-.6,1-u)*44; x.strokeStyle='#ffffff'; x.lineWidth=5; x.beginPath(); x.arc(180,460,26,0,7); x.stroke(); x.strokeStyle=Math.abs(u-1)<.14?'#4ade80':'#fde047'; x.lineWidth=4; x.beginPath(); x.arc(180,460,Math.max(4,R),0,7); x.stroke(); for(const s of [-1,1]){ const on=ls!==s; x.fillStyle=on?'#22c55e':'#ffffff40'; x.beginPath(); x.moveTo(180+s*150,460); x.lineTo(180+s*108,434); x.lineTo(180+s*108,486); x.fill(); } } if(qt>0) txt(q,180,400,24,'#fde047'); x.fillStyle='#0f172ad0'; x.fillRect(0,0,W,46); txt(LG('سباق ','Race ')+lv,12,16,16,'#fff','left'); const ps=1+rv.filter(r=>r.d>d).length; txt(LG('المركز ','Place ')+ps,W-12,16,16,ps===1?'#4ade80':'#fecaca','right'); x.fillStyle='#ffffff30'; x.fillRect(20,33,320,5); for(const [z,c] of [[rv[0].d,'#dc2626'],[rv[1].d,'#a78bfa'],[d,'#facc15']]){ x.fillStyle=c; x.beginPath(); x.arc(20+320*Math.min(1,z/LEN),35,6,0,7); x.fill(); } if(st==='count') txt(Math.ceil(cnt),180,210,80,'#fde047'); if(!nt||st!=='next') ovl(170); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('جدّف على الإيقاع يا {n} 🚣','Row on the beat, {n} 🚣'));
+
+</script>
+</body>
+</html>

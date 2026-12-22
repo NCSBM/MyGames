@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة النظام والفوضى: واحد يرتّب وواحد يخرّب | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="orderchaos.html">
+<link rel="alternate" hreflang="en" href="en/orderchaos.html">
+<meta name="description" content="العب النظام والفوضى أونلاين ببلاش ضد الكمبيوتر: النظام عايز 5 زي بعض في خط، والفوضى عايزة تمنعه.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🌪️ النظام والفوضى</h1>
+  <div class="opts" style="justify-content:center" id="ocL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="odc-r" id="ocR"></div>
+  <div class="status" id="msg"></div>
+  <div class="odc-g" id="ocG" dir="ltr"></div>
+  <div class="odc-r" id="ocS"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اختار دورك: النظام بيبدأ وعايز يعمل خط من 5 شكلهم واحد، والفوضى عايزة تملا اللوحة من غير أي خط.</li>
+      <li>أي لاعب يقدر يحط أي شكل من الاتنين: دايرة أو نجمة.</li>
+      <li>اختار الشكل من تحت، وبعدين دوس على خانة فاضية.</li>
+      <li>الخط بيتحسب بالعرض أو الطول أو الميل، والصخرتين اللي على اللوحة بيقطعوا الخطوط.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>النظام والفوضى: خطين في وقت واحد</h2>
+    <p>لعبة غريبة وممتعة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> وإنت النظام: اعمل تهديدين مع بعض.<br><b>2.</b> وإنت الفوضى: حط الشكل العكسي في نص الخط.<br><b>3.</b> الخانات اللي في النص أهم من الأطراف.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التفكير من وجهتين نظر.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='orderchaosWins', A5=[], NBL=2; for(let r=0;r<6;r++) for(let c=0;c<6;c++) for(const [a,b] of [[0,1],[1,0],[1,1],[1,-1]]){ const R=r+a*4, C=c+b*4; if(R<6&&C<6&&C>=0) A5.push([0,1,2,3,4].map(i=>(r+a*i)*6+c+b*i)); }
+let L5=A5, AT, B, turn, st, gid=0, ch=1, me=store.get('orderchaosMe',0), last=-1, wl=null, lvC=store.get('orderchaosLvl','m');
+const full5=k=>AT[k].find(l=>l.every(q=>B[q]===B[k])), WT=[1,3,12,60,900];
+function sc_(b){ let s=0; for(const l of L5){ let p=0,q=0; for(const k of l){ if(b[k]===1) p++; else if(b[k]===2) q++; } if(p&&q) continue; const n=p+q; if(n===5) return 1e6; s+=WT[n]; } return s; }
+function win4(){ for(const l of L5){ let p=0,q=0,e=-1; for(const k of l){ if(B[k]===1) p++; else if(B[k]===2) q++; else e=k; } if((p===4&&!q)||(q===4&&!p)) return [e,p?1:2]; } return null; }
+function cpu(role,l){ const E=shuffle([...B.keys()].filter(k=>!B[k])); if(l==='e'&&Math.random()<.4) return [E[0],1+Math.floor(Math.random()*2)]; if(!role){ const w=win4(); if(w) return w; } const M=[]; for(const k of E) for(const v of shuffle([1,2])){ B[k]=v; M.push([role?-sc_(B):sc_(B),k,v]); B[k]=0; } M.sort((p,q)=>q[0]-p[0]); if(l!=='h') return M[0].slice(1); let b=null, bs=-1e18; for(const [,k,v] of M.slice(0,14)){ B[k]=v; let w; const F=[...B.keys()].filter(z=>!B[z]); if(!F.length) w=role?0:sc_(B); else if(role){ const t=win4(); if(t) w=-1e7; else { w=1e18; for(const z of F) for(const y of [1,2]){ B[z]=y; let th=new Set(); for(const l_ of L5){ let p=0,q=0,e=-1; for(const c of l_){ if(B[c]===1) p++; else if(B[c]===2) q++; else e=c; } if((p===4&&!q)||(q===4&&!p)) th.add(e+'/'+(p?1:2)); } const s=-(sc_(B)+(th.size>1?1e5:0)); if(s<w) w=s; B[z]=0; } } } else { w=1e18; for(const z of F) for(const y of [1,2]){ B[z]=y; const s=win4()?5e5+sc_(B):sc_(B); if(s<w) w=s; B[z]=0; } } B[k]=0; if(w>bs){ bs=w; b=[k,v]; } } return b; }
+function board(n){ B=Array(36).fill(0); shuffle([...B.keys()]).slice(0,n).forEach(k=>B[k]=3); L5=A5.filter(l=>l.every(k=>!B[k])); AT=[...B.keys()].map(k=>L5.filter(l=>l.includes(k))); }
+function reset(){ gid++; board(NBL); turn=0; st='play'; last=-1; wl=null; hideShare(); draw(); if(turn!==me) think(); else msg(LG('دورك: اختار شكل وخانة','Your turn: choose a shape and a square')); }
+function think(){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid&&st==='play') go(...cpu(turn,lvC)); },500); }
+function go(k,v){ B[k]=v; last=k; sfx('click'); wl=full5(k)||null; if(wl||B.every(Boolean)){ st='over'; const w=wl?0:1, my=w===me; if(my) store.set(K,bestOf(K,0)+1); draw(); msg((w?LG('اللوحة اتملت من غير خط: الفوضى كسبت','Board full with no line: Chaos wins'):LG('خط من 5: النظام كسب','A line of 5: Order wins'))+(my?LG('. مبروك! 🏆','. Well done! 🏆'):'')); sfx(my?'win':'lose'); gameOver(my?'win':'lose',LG('لعبت النظام والفوضى ضد الكمبيوتر!','I played Order and Chaos vs the computer!')); return; } turn=1-turn; draw(); if(turn!==me) think(); else msg(LG('دورك','Your turn')); }
+const SV=v=>v===1?'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#38bdf8" stroke="#0c4a6e" stroke-width="3"/></svg>':v===2?'<svg viewBox="0 0 40 40"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fbbf24" stroke="#78350f" stroke-width="2"/></svg>':v===3?'<svg viewBox="0 0 40 40"><path d="M4 30l8-18 14-5 11 14-3 13H8z" fill="#64748b" stroke="#334155" stroke-width="3"/></svg>':'';
+function draw(){ $('stats').innerHTML=`${LG('فاضي','Empty')} <b>${B.filter(v=>!v).length}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('ocR').innerHTML=[LG('إنت النظام 📐','You are Order 📐'),LG('إنت الفوضى 🌪️','You are Chaos 🌪️')].map((t,i)=>`<button data-r="${i}" class="${me===i?'odc-s':''}">${t}</button>`).join(''); $('ocG').innerHTML=B.map((v,k)=>`<button data-k="${k}" class="${wl&&wl.includes(k)?'odc-w':k===last?'odc-l':''}" aria-label="${k+1}">${SV(v)}</button>`).join(''); $('ocS').innerHTML=[1,2].map(v=>`<button data-v="${v}" class="${ch===v?'odc-s':''}">${SV(v)} ${v===1?LG('دايرة','Circle'):LG('نجمة','Star')}</button>`).join(''); }
+$('ocG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b&&st==='play'&&turn===me&&!B[+b.dataset.k]) go(+b.dataset.k,ch); }); $('ocS').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b){ ch=+b.dataset.v; draw(); } }); $('ocR').addEventListener('click',e=>{ const b=e.target.closest('[data-r]'); if(b){ me=+b.dataset.r; store.set('orderchaosMe',me); reset(); } });
+lvUI('ocL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'orderchaosLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('ترتّب ولا تخرّب يا {n}؟ 🌪️','Build or spoil, {n}? 🌪️'));
+
+</script>
+</body>
+</html>

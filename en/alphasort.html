@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alphabet Sort: Just Like a Dictionary | Games World</title>
+<link rel="alternate" hreflang="ar" href="../alphasort.html">
+<link rel="alternate" hreflang="en" href="alphasort.html">
+<meta name="description" content="Play Alphabet Sort online for free: tap the words in alphabetical order before time runs out.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔤 Alphabet Sort</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="als-a" id="asA"></div>
+  <div class="status" id="msg"></div>
+  <div class="als-g" id="asG"></div>
+  <div class="controls"><button class="btn" onclick="start()">🔄 Restart</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap the word that comes first in the dictionary, then the next one.</li>
+      <li>If the first letters match, look at the second letter, then the third.</li>
+      <li>You have 75 seconds, a mistake costs 3, and each finished set adds 2.</li>
+      <li>There are more words, closer together, as you go on.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Alphabet Sort: first letter first</h2>
+    <p>Handy for school kids.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> The letter strip above helps you.<br><b>2.</b> Find the first two words, then go on.<br><b>3.</b> If letters match, compare the next.</p>
+    <h3>Why play</h3>
+    <p>It trains the alphabet and speed.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='alphasortBest', WL=LG(["اسم", "باب", "باز", "بان", "بحر", "برد", "بصر", "بعد", "بغل", "بلح", "بلد", "بيت", "بيض", "بين", "تاج", "تبر", "تعب", "تمر", "توب", "توت", "تيس", "تين", "ثمر", "ثمن", "ثوب", "جار", "جبر", "جبس", "جبل", "جبن", "جذع", "جرف", "جزر", "جزع", "جسر", "جسم", "جلد", "جمر", "جمل", "جوز", "جيب", "جيد", "جيش", "حبر", "حبس", "حبل", "حجر", "حرف", "حفل", "حقل", "حلل", "حلم", "حمد", "حمض", "حمل", "حوت", "حوض", "حول", "خال", "خام", "خبر", "خلد", "خير", "خيل", "دار", "درع", "ديب", "ديك", "دين", "ذهب", "ذوب", "ذيل", "رحم", "رسم", "رعد", "رعي", "رقم", "رمل", "روض", "ريش", "زاد", "زرع", "زمن", "زهر", "زيت", "زين", "سحر", "سطر", "سعد", "سعر", "سعي", "سلك", "سلم", "سمر", "سمك", "سمن", "سيد", "سير", "سيف", "سين", "شاب", "شجر", "شحم", "شعب", "شعر", "شغل", "شكل", "شهد", "شهر", "صام", "صبر", "صدف", "صرف", "صوت", "صيد", "صيف", "ضرع", "ضيف", "طبل", "طرد", "طرف", "طفل", "طول", "طيب", "طير", "طين", "ظرف", "ظلم", "ظهر", "عاج", "عاد", "عام", "عرض", "عسر", "عسل", "عصر", "عقد", "عقل", "علك", "علم", "عمر", "عمل", "عنب", "عهد", "عون", "عيب", "عيد", "عيش", "عين", "غاب", "غار", "غاز", "غرف", "غسل", "غول", "فار", "فاز", "فجر", "فحم", "فرد", "فرض", "فرع", "فشل", "فصل", "فطر", "فلق", "فلك", "فلم", "فهد", "فوز", "فول", "قبر", "قرد", "قرض", "قسم", "قصر", "قطر", "قفل", "قلب", "قلق", "قلم", "قمر", "قوس", "قول", "قيد", "قيس", "كاز", "كتب", "كتف", "كسر", "كعب", "كلب", "كوب", "كوز", "كون", "كيس", "كيف", "لبس", "لبن", "لحم", "لعب", "لهب", "لوز", "لوم", "لون", "ليت", "ليل", "مال", "مرض", "مصر", "مطر", "ملح", "ملك", "ملل", "مهد", "مهر", "موز", "ميل", "ناب", "نار", "نام", "نسر", "نصر", "نصل", "نعل", "نقد", "نقل", "نمر", "نمل", "نهر", "نوم", "هدف", "واد", "ورد", "وصل", "وعد", "وعر", "وعي", "ولد", "يسر", "يمن", "يوم"],["and", "ant", "are", "arm", "art", "bad", "bag", "ban", "bar", "bat", "bay", "bed", "big", "bog", "bow", "box", "boy", "bud", "bug", "bun", "bus", "but", "cap", "car", "cat", "cop", "cot", "cow", "cry", "cub", "cup", "cut", "dam", "day", "den", "dew", "dig", "dim", "dog", "dot", "dry", "end", "fan", "far", "few", "fig", "fin", "fit", "fix", "fly", "fog", "fox", "fun", "gap", "gas", "get", "got", "gum", "had", "ham", "has", "hat", "hay", "hen", "her", "hid", "him", "hip", "his", "hit", "hop", "hot", "how", "hug", "hut", "ink", "jam", "jar", "jaw", "jet", "job", "jog", "joy", "jug", "key", "lab", "lad", "lap", "law", "leg", "let", "lip", "lit", "log", "lot", "low", "mad", "man", "map", "mat", "may", "men", "met", "mix", "mop", "mud", "mug", "mum", "nap", "net", "new", "now", "nut", "one", "ore", "pad", "pan", "pat", "paw", "pea", "peg", "pen", "pet", "pie", "pig", "pin", "pop", "pot", "pry", "pup", "ram", "rat", "raw", "ray", "red", "rib", "rid", "rim", "rip", "rob", "rod", "row", "rub", "rug", "run", "sad", "sat", "saw", "say", "sea", "set", "she", "shy", "sin", "sip", "sit", "six", "sky", "sly", "son", "sum", "sun", "tan", "tap", "tax", "tea", "ten", "the", "tie", "tip", "toe", "top", "toy", "try", "tub", "tug", "van", "wax", "way", "web", "wed", "wet", "wig", "win", "yam", "zip"]), AL=LG('ابتثجحخدذرزسشصضطظعغفقكلمنهوي','ABCDEFGHIJKLMNOPQRSTUVWXYZ'); let w, od, k, sc, tl, q=0, st='idle', iv=null, bad=-1;
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+function mk(){ const n=q<3?4:q<8?5:6, m=q<3?0:q<7?1:q<12?2:3; let s=[]; const bf={}; WL.forEach(v=>(bf[v[0]]=bf[v[0]]||[]).push(v)); if(m===0){ s=shuffle(Object.keys(bf)).slice(0,n).map(c=>shuffle(bf[c])[0]); } else { const L=shuffle(Object.keys(bf).filter(c=>bf[c].length>=m+1)); s=shuffle(bf[L[0]]).slice(0,m+1); if(m>1) s.push(...shuffle(bf[L[1]]).slice(0,2)); const r=shuffle(WL.filter(v=>!s.includes(v))); while(s.length<n) s.push(r.pop()); s=s.slice(0,n); } w=shuffle(s); od=[...w].sort(cmp); k=0; bad=-1; }
+function start(){ clearInterval(iv); sc=0; tl=75; q=0; st='play'; hideShare(); mk(); msg(LG('مين الأول في القاموس؟','Which comes first in the dictionary?')); draw(); iv=setInterval(()=>{ if(st!=='play'||(typeof GWP!=='undefined'&&GWP.paused)||document.hidden) return; tl--; if(tl<=0) end(); else stat(); },1000); }
+function end(){ tl=0; st='over'; clearInterval(iv); draw(); msg(LG('الوقت خلص. الترتيب: ','Time is up. The order: ')+od.join(LG('، ',', '))); finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في رتّب أبجدي!`,`I scored ${sc} in Alphabet Sort!`); }
+function tap(i){ if(st==='idle'){ const s=[w,od]; start(); [w,od]=s; } if(st!=='play'||od.indexOf(w[i])<k) return; if(w[i]===od[k]){ k++; bad=-1; sfx('click'); if(k===od.length){ sc+=od.length*2+Math.min(10,q); q++; tl=Math.min(99,tl+2); sfx('ok'); mk(); msg(LG('مظبوط! كمّل','Right! Keep going')); } } else { bad=i; tl=Math.max(1,tl-3); sfx('bad'); msg(LG('فيه كلمة قبلها','Another word comes first')); } draw(); }
+function stat(){ $('stats').innerHTML=`${LG('النقط','Score')} <b>${sc||0}</b> · ⏱️ <b>${tl===undefined?75:tl}</b> · ${LG('أحسن','Best')} <b>${bestOf(K,0)||'-'}</b>`; }
+function draw(){ stat(); $('asA').innerHTML=[...AL].map(c=>`<span>${c}</span>`).join(''); $('asG').innerHTML=w.map((v,i)=>{ const p=od.indexOf(v); return `<button data-i="${i}" class="${p<k?'als-y':i===bad?'als-n':''}">${p<k?p+1+'. ':''}${esc(v)}</button>`; }).join(''); }
+$('asG').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b) tap(+b.dataset.i); });
+mk(); msg(LG('مين الأول في القاموس؟ الوقت هيبدأ مع أول دوسة','Which comes first in the dictionary? Time starts with your first tap')); draw();
+welcome(0,'',LG('رتّبهم يا {n} 🔤','Sort them, {n} 🔤'));
+
+</script>
+</body>
+</html>

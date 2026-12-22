@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز النجمة السحرية: كل خط نفس المجموع | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="magicstar.html">
+<link rel="alternate" hreflang="en" href="en/magicstar.html">
+<meta name="description" content="العب النجمة السحرية أونلاين ببلاش: وزّع الأرقام على دواير الشكل عشان كل خط يدّي نفس المجموع.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🌟 النجمة السحرية</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="mgs-b" id="mgB" dir="ltr"></div>
+  <div class="mgs-t" id="mgT" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" id="mgN" onclick="nxt()"></button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اختار رقم من تحت وبعدين دوس على دايرة فاضية.</li>
+      <li>كل رقم بيتحط مرة واحدة بس.</li>
+      <li>كل خط مستقيم مجموعه لازم يساوي الرقم المكتوب فوق، والخط بيبقى أخضر لما يظبط.</li>
+      <li>دوس على رقم حطيته عشان ترجّعه. الأشكال: مثلث، مثلث كبير، نجمة خماسية، ونجمة سداسية.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>النجمة السحرية: ابدأ بالأركان</h2>
+    <p>لغز حساب بشكل جميل.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الأركان بتتحسب في خطين، فابدأ بيها.<br><b>2.</b> الخط اللي ناقصه رقم واحد احسبه على طول.<br><b>3.</b> مفيش حل واحد بس، أي توزيع صح بيكسب.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الجمع والصبر.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='magicstarBest', PL=(n,R,o)=>[...Array(n).keys()].map(i=>[50+R*Math.sin(o+i*2*Math.PI/n),50-R*Math.cos(o+i*2*Math.PI/n)]), mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const T3=[[50,12],[90,84],[10,84]], P5=PL(5,42,0), I5=PL(5,16.04,Math.PI/5), P6=PL(6,42,0), I6=PL(6,24.25,Math.PI/6);
+const SH=[{p:[...T3,mix(T3[0],T3[1],.5),mix(T3[1],T3[2],.5),mix(T3[2],T3[0],.5)],l:[[0,3,1],[1,4,2],[2,5,0]],n:[1,2,3,4,5,6],s:[9,10,11,12]},
+{p:[...T3,mix(T3[0],T3[1],.33),mix(T3[0],T3[1],.67),mix(T3[1],T3[2],.33),mix(T3[1],T3[2],.67),mix(T3[2],T3[0],.33),mix(T3[2],T3[0],.67)],l:[[0,3,4,1],[1,5,6,2],[2,7,8,0]],n:[1,2,3,4,5,6,7,8,9],s:[17,19,20,21,23]},
+{p:[...P5,...I5],l:[[0,5,6,2],[1,6,7,3],[2,7,8,4],[3,8,9,0],[4,9,5,1]],n:[1,2,3,4,5,6,8,9,10,12],s:[24]},
+{p:[...P6,...I6],l:[[0,6,7,2],[2,8,9,4],[4,10,11,0],[1,7,8,3],[3,9,10,5],[5,11,6,1]],n:[1,2,3,4,5,6,7,8,9,10,11,12],s:[26]}];
+let S, a, sol, gv, sel, won, sum, lv=Math.max(1,store.get('magicstarLv',1));
+function fill(s,t){ const od=[...new Set(s.l.flat())], v=Array(s.p.length).fill(0); let nd=0; const L=od.map((_,i)=>s.l.filter(l=>l.includes(od[i])&&l.every(q=>od.indexOf(q)<=i))); const go=(i,fr)=>{ if(++nd>60000) return false; if(i===od.length) return true; const l=L[i][0]; let C=fr; if(l){ const w=t-l.reduce((z,q)=>z+(q===od[i]?0:v[q]),0); C=fr.includes(w)?[w]:[]; } for(const c of C){ v[od[i]]=c; if(L[i].every(z=>z.reduce((y,q)=>y+v[q],0)===t)&&go(i+1,fr.filter(q=>q!==c))) return true; v[od[i]]=0; } return false; }; for(let k=0;k<80;k++){ nd=0; v.fill(0); if(go(0,shuffle(s.n.slice()))) return v; } return null; }
+function gen(){ const k=lv<4?0:lv<8?1:lv<14?2:3; S=SH[k]; do{ sum=S.s[Math.floor(Math.random()*S.s.length)]; sol=fill(S,sum); }while(!sol); const g=[Math.max(0,3-lv),Math.max(1,7-lv),Math.max(2,13-lv),Math.max(2,20-lv)][k]; gv=new Set(shuffle([...sol.keys()]).slice(0,Math.min(g,S.p.length-4+(k?0:1)))); a=sol.map((v,i)=>gv.has(i)?v:0); sel=null; won=false; hideShare(); msg(LG(`كل خط مجموعه ${sum}`,`Every line adds up to ${sum}`)); draw(); }
+const ls=l=>l.reduce((z,q)=>z+a[q],0), tray=()=>S.n.filter(n=>!a.includes(n));
+function tap(i){ if(won||gv.has(i)) return; if(sel!==null){ a[i]=sel; sel=null; } else if(a[i]){ sel=a[i]; a[i]=0; } else { msg(LG('اختار رقم من تحت الأول','Choose a number below first')); return; } sfx('click'); chk(); }
+function chk(){ const t=tray(); if(sel===null&&t.length===1) sel=t[0]; if(a.every(Boolean)&&S.l.every(l=>ls(l)===sum)){ won=true; if(lv>bestOf(K,0)) store.set(K,lv); store.set('magicstarLv',lv+1); draw(); sfx('win'); msg(LG('كل الخطوط مظبوطة! 🌟','Every line is right! 🌟')); gameOver('win',LG(`حليت مرحلة ${lv} في النجمة السحرية!`,`I solved stage ${lv} of Magic Star!`)); return; } msg(LG(`كل خط مجموعه ${sum}`,`Every line adds up to ${sum}`)); draw(); }
+function hint(){ if(won) return; const i=shuffle([...a.keys()]).find(q=>a[q]!==sol[q]); if(i===undefined) return; const o=a.indexOf(sol[i]); if(o>=0) a[o]=0; a[i]=sol[i]; gv.add(i); sel=null; chk(); }
+function clr(){ if(won) return; a=a.map((v,i)=>gv.has(i)?v:0); sel=null; draw(); }
+function nxt(){ if(won) lv++; gen(); }
+function draw(){ $('stats').innerHTML=`${LG('مرحلة','Stage')} <b>${lv}</b> · ${LG('المجموع','Sum')} <b>${sum}</b> · ${LG('أعلى مرحلة','Best')} <b>${bestOf(K,0)||'-'}</b>`; $('mgN').textContent=won?LG('▶️ اللي بعدها','▶️ Next'):LG('🔄 غيّرها','🔄 Change'); $('mgB').innerHTML='<svg viewBox="0 0 100 100">'+S.l.map(l=>{ const f=l.every(q=>a[q]), s=ls(l), p=S.p[l[0]], q=S.p[l[l.length-1]]; return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${f?(s===sum?'#22c55e':'#ef4444'):'#64748b'}" stroke-width="1.6"/>`; }).join('')+'</svg>'+S.p.map((p,i)=>`<button data-i="${i}" style="left:${p[0]}%;top:${p[1]}%" class="${gv.has(i)?'mgs-g':a[i]?'mgs-f':''}" aria-label="${i+1}">${a[i]||''}</button>`).join(''); $('mgT').innerHTML=tray().map(n=>`<button data-n="${n}" class="${sel===n?'mgs-s':''}">${n}</button>`).join(''); }
+$('mgB').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b) tap(+b.dataset.i); }); $('mgT').addEventListener('click',e=>{ const b=e.target.closest('[data-n]'); if(b&&!won){ sel=sel===+b.dataset.n?null:+b.dataset.n; draw(); } });
+gen();
+welcome(0,'',LG('ظبّط النجمة يا {n} 🌟','Balance the star, {n} 🌟'));
+
+</script>
+</body>
+</html>

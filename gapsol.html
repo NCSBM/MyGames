@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سوليتير الفراغات: رتّب الصفوف من 2 لـ10 | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="gapsol.html">
+<link rel="alternate" hreflang="en" href="en/gapsol.html">
+<meta name="description" content="العب سوليتير الفراغات أونلاين ببلاش: كل الورق مكشوف، حرّك الورق للفراغات ورتّب كل صف بنفس النقش.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🃏 سوليتير الفراغات</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="gps-g" id="gpG" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" id="gpS" onclick="resh()"></button> <button class="btn" onclick="undo()">↩️ تراجع</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل الورق مكشوف وفيه 4 فراغات.</li>
+      <li>الفراغ بياخد ورقة واحدة بس: نفس نقش الورقة اللي على شماله وأكبر منها بواحد.</li>
+      <li>أول خانة في الصف بتاخد أي 2، والفراغ اللي بعد 10 مبياخدش حاجة.</li>
+      <li>لو وقفت، دوس "لخبط الباقي": الورق المترتب بيفضل مكانه. معاك 3 مرات.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>سوليتير الفراغات: فكّر قبل ما تنقل</h2>
+    <p>كل حاجة قدامك، فالحظ قليل.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الورق المتاح نقله حواليه برواز برتقالي.<br><b>2.</b> متفتحش فراغ بعد 10 لو تقدر.<br><b>3.</b> هات الـ2 للعمود الأول بدري.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط والتركيز.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='gapsolWins', SU='♠♥♣♦'; let B, rs, hs, st;
+const rk=c=>c%9+2, su=c=>Math.floor(c/9);
+const wants=(b,g)=>{ if(g%10===0) return [0,9,18,27].filter(c=>b.indexOf(c)%10!==0); const l=b[g-1]; return l<0||rk(l)===10?[]:[l+1]; };
+const goal=(b,c)=>{ for(let g=0;g<40;g++) if(b[g]<0&&wants(b,g).includes(c)) return g; return -1; };
+const pre=b=>[0,1,2,3].map(r=>{ let n=0; const f=b[r*10]; if(f<0||rk(f)!==2) return 0; while(n<9&&b[r*10+n]===f+n) n++; return n; }), placed=b=>pre(b).reduce((s,v)=>s+v,0);
+const movable=b=>b.filter(c=>c>=0&&goal(b,c)>=0);
+function reset(){ do B=shuffle([...Array(36).keys(),-1,-2,-3,-4]); while(!movable(B).length); rs=3; hs=[]; st='play'; hideShare(); msg(LG('دوس على ورقة برتقالي عشان تتنقل لفراغها','Tap an orange card to move it to its gap')); draw(); }
+function shuf(b){ const p=pre(b), keep=new Set(); p.forEach((n,r)=>{ for(let i=0;i<n;i++) keep.add(b[r*10+i]); }); const rest=shuffle([...Array(36).keys()].filter(c=>!keep.has(c))), o=Array(40).fill(-1); p.forEach((n,r)=>{ for(let i=0;i<n;i++) o[r*10+i]=b[r*10+i]; }); for(let r=0;r<4;r++) for(let i=0;i<10;i++) if(i>p[r]) o[r*10+i]=rest.pop()??-1; for(let g=0,k=1;g<40;g++) if(o[g]<0) o[g]=-(k++); return o; }
+function resh(){ if(st!=='play'||rs<=0) return; hs.push([B.slice(),rs]); rs--; B=shuf(B); sfx('click'); msg(''); chk(); }
+function undo(){ if(st!=='play'||!hs.length) return; [B,rs]=hs.pop(); msg(''); draw(); }
+function mv(c,g){ hs.push([B.slice(),rs]); const i=B.indexOf(c), t=B[g]; B[g]=c; B[i]=t; sfx('click'); msg(''); chk(); }
+function tap(k){ if(st!=='play') return; const c=B[k]; if(c>=0){ const g=goal(B,c); if(g>=0) mv(c,g); else msg(LG('الورقة دي ملهاش فراغ دلوقتي','This card has no gap right now')); return; } const w=wants(B,k); if(w.length===1) mv(w[0],k); else msg(w.length?LG('دوس على أي 2 عشان تيجي هنا','Tap any 2 to bring it here'):LG('الفراغ ده مبياخدش حاجة دلوقتي','This gap takes nothing now')); }
+function chk(){ const n=placed(B); if(n===36){ st='over'; store.set(K,bestOf(K,0)+1); draw(); sfx('win'); msg(LG('كل الصفوف مترتبة! 🏆','Every row is in order! 🏆')); gameOver('win',LG('كملت سوليتير الفراغات!','I finished Gaps Solitaire!')); return; } if(!movable(B).length) msg(rs?LG('مفيش حركات. دوس "لخبط الباقي"','No moves. Press "Shuffle the rest"'):LG(`مفيش حركات. رتّبت ${n} من 36. تراجع أو ابدأ جديد`,`No moves. You ordered ${n} of 36. Undo or start again`)); draw(); }
+function draw(){ $('stats').innerHTML=`${LG('مترتب','In order')} <b>\u2066${placed(B)}/36\u2069</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('gpS').textContent=LG('🔀 لخبط الباقي','🔀 Shuffle the rest')+' ('+rs+')'; const p=pre(B); $('gpG').innerHTML=B.map((c,k)=>{ if(c<0){ const w=wants(B,k); return `<button data-k="${k}" class="gps-e">${w.length?(k%10?rk(w[0])+'<br>'+SU[su(w[0])]:'2'):'✕'}</button>`; } return `<button data-k="${k}" class="${su(c)%2?'gps-r':''} ${k%10<p[Math.floor(k/10)]?'gps-k':''} ${st==='play'&&goal(B,c)>=0?'gps-m':''}">${rk(c)}<br>${SU[su(c)]}</button>`; }).join(''); }
+$('gpG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+reset();
+welcome(0,'',LG('سد الفراغات يا {n} 🃏','Fill the gaps, {n} 🃏'));
+
+</script>
+</body>
+</html>
