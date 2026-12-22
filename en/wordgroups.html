@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Groups: 16 Words, 4 Groups | Games World</title>
+<link rel="alternate" hreflang="ar" href="../wordgroups.html">
+<link rel="alternate" hreflang="en" href="wordgroups.html">
+<meta name="description" content="Play Word Groups online for free: 16 mixed words, and you find each set of 4 that have something in common.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧩 Word Groups</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div id="wgD"></div>
+  <div class="wgr-g" id="wgG"></div>
+  <div class="controls"><button class="btn" onclick="sub()">✅ Submit</button> <button class="btn" onclick="mix()">🔀 Shuffle</button> <button class="btn" onclick="gen()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You see 16 words. Every 4 belong to one group.</li>
+      <li>Choose 4 words and press "Submit".</li>
+      <li>If you are right the group appears with its name.</li>
+      <li>You have only 4 mistakes. We tell you when you are one word away.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Word Groups: think before you submit</h2>
+    <p>A word game for the whole family.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Start with the group you are sure about.<br><b>2.</b> Watch for a word that fits two groups.<br><b>3.</b> "Shuffle" sometimes shows you the answer.</p>
+    <h3>Why play</h3>
+    <p>It trains vocabulary and linking ideas.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='wordgroupsWins', GS=LG([["فواكه", "تفاح موز عنب مانجو خوخ فراولة كمثرى"], ["خضار", "خيار جزر بطاطس كوسة سبانخ باذنجان طماطم"], ["حيوانات الغابة", "أسد فيل نمر زرافة قرد فهد غوريلا"], ["طيور", "صقر حمامة ببغاء نسر عصفور بومة طاووس"], ["ألوان", "أحمر أزرق أخضر أصفر أبيض أسود بنفسجي"], ["دول عربية", "مصر تونس المغرب العراق الكويت الأردن عمان"], ["عواصم", "القاهرة باريس لندن روما طوكيو مدريد برلين"], ["أدوات المدرسة", "قلم كراسة مسطرة ممحاة شنطة مقلمة براية"], ["رياضات", "سباحة ملاكمة جودو تنس مصارعة فروسية تجديف"], ["وسائل مواصلات", "قطار طيارة عربية مركب مترو أتوبيس دراجة"], ["جسم الإنسان", "ركبة كتف أنف أذن كوع رقبة ظهر"], ["مهن", "دكتور مهندس نجار خباز محامي طيار سباك"], ["كواكب", "زحل المريخ المشتري نبتون أورانوس عطارد الأرض"], ["آلات موسيقية", "عود ناي بيانو كمان طبلة جيتار قانون"], ["في المطبخ", "حلة معلقة طبق فرن سكينة مصفاة كبشة"], ["هدوم", "قميص بنطلون جاكت فستان شراب كوفية طاقية"], ["مشروبات", "شاي قهوة عصير لبن سحلب كركديه ينسون"], ["حلويات مصرية", "كنافة بسبوسة قطايف كحك زلابية مشبك هريسة"], ["حشرات", "نملة نحلة فراشة ذبابة خنفسة جرادة صرصار"], ["كائنات البحر", "دولفين قرش حوت أخطبوط جمبري سلحفاة كابوريا"], ["شهور", "يناير مارس أبريل يونيو أغسطس أكتوبر ديسمبر"], ["أشكال هندسية", "مربع مثلث دايرة مستطيل معين مكعب هرم"], ["عيلة", "خال عمة جدة أخ ابن حفيد أم"], ["الطقس", "مطر رعد برق ضباب ثلج رياح عاصفة"], ["عفش البيت", "كنبة سرير دولاب كرسي ترابيزة مكتب سجادة"], ["معادن", "ذهب فضة نحاس حديد ألومنيوم رصاص زنك"]],[["Fruits", "apple banana grape mango peach cherry pear"], ["Vegetables", "carrot potato onion spinach cabbage pumpkin celery"], ["Jungle animals", "lion elephant tiger giraffe monkey leopard gorilla"], ["Birds", "eagle pigeon parrot owl sparrow peacock swan"], ["Colours", "red blue green yellow purple white brown"], ["Countries", "Egypt France Japan Brazil Canada India Spain"], ["Capitals", "Cairo Paris London Rome Tokyo Berlin Athens"], ["School things", "pencil eraser ruler notebook backpack crayon glue"], ["Sports", "swimming boxing judo tennis rowing hockey rugby"], ["Ways to travel", "train plane bus boat metro bicycle tram"], ["Body parts", "knee shoulder nose elbow neck ankle wrist"], ["Jobs", "doctor baker lawyer pilot plumber farmer nurse"], ["Planets", "Saturn Mars Jupiter Neptune Uranus Mercury Venus"], ["Instruments", "violin flute piano drum guitar trumpet harp"], ["In the kitchen", "spoon plate oven kettle whisk pan sieve"], ["Clothes", "shirt trousers jacket dress scarf socks gloves"], ["Drinks", "tea coffee juice milk lemonade cocoa water"], ["Desserts", "cake pudding brownie donut cookie waffle pie"], ["Insects", "ant bee butterfly beetle moth cricket wasp"], ["Sea animals", "dolphin shark whale octopus shrimp lobster crab"], ["Months", "January March April June August October December"], ["Shapes", "square triangle circle hexagon oval cube cone"], ["Family", "uncle aunt cousin brother nephew grandma sister"], ["Weather", "rain thunder fog snow wind storm hail"], ["Furniture", "sofa bed wardrobe chair table desk shelf"], ["Metals", "gold silver copper iron zinc tin lead"]]).map(([a,b])=>[a,b.split(' ')]), CO=['#fde047','#86efac','#93c5fd','#d8b4fe']; let gr, wd, sel, dn, ms, st, tr, str_=0;
+function gen(){ gr=shuffle(GS.slice()).slice(0,4).map(([a,b])=>({n:a,w:shuffle(b.slice()).slice(0,4)})); wd=shuffle(gr.flatMap((g,i)=>g.w.map(w=>({w,i})))); sel=[]; dn=[]; ms=0; tr=new Set(); st='play'; hideShare(); msg(LG('اختار 4 كلمات من نفس المجموعة','Choose 4 words from one group')); draw(); }
+function mix(){ if(st==='play'){ wd=shuffle(wd); draw(); } }
+function tap(w){ if(st!=='play') return; if(sel.includes(w)) sel=sel.filter(q=>q!==w); else if(sel.length<4) sel.push(w); sfx('click'); draw(); }
+function sub(){ if(st!=='play') return; if(sel.length<4){ msg(LG('اختار 4 كلمات الأول','Choose 4 words first')); return; } const k=sel.slice().sort().join('|'); if(tr.has(k)){ msg(LG('جربت دي قبل كده','You already tried that')); return; } tr.add(k); const c=[0,0,0,0]; sel.forEach(w=>c[wd.find(q=>q.w===w).i]++); const m=Math.max(...c), i=c.indexOf(m); if(m===4){ dn.push(i); wd=wd.filter(q=>q.i!==i); sel=[]; if(dn.length===4){ st='over'; str_++; store.set(K,bestOf(K,0)+1); sfx('win'); draw(); msg(ms?LG('كملت الأربع مجموعات! 🎉','All four groups found! 🎉'):LG('من غير ولا غلطة! 🏆','Not a single mistake! 🏆')); gameOver('win',LG(`كوّنت الـ4 مجموعات بـ${ms} غلطات!`,`I found all 4 word groups with ${ms} mistakes!`)); return; } sfx('ok'); msg(LG('صح! 👏','Correct! 👏')); } else { ms++; sfx('bad'); if(ms>=4){ st='over'; str_=0; [0,1,2,3].forEach(q=>{ if(!dn.includes(q)) dn.push(q); }); wd=[]; sel=[]; draw(); msg(LG('خلصت الغلطات. دي كانت المجموعات','Out of mistakes. These were the groups')); gameOver('lose',LG('لعبت كوّن المجموعات!','I played Word Groups!')); return; } msg(m===3?LG('قربت! فاضل كلمة واحدة','So close! One word away'):LG('لأ، جرّب تاني','No, try again')); } draw(); }
+function draw(){ $('stats').innerHTML=`${LG('غلطات','Mistakes')} <b>\u2066${ms}/4\u2069</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('wgD').innerHTML=dn.map((i,q)=>`<div class="wgr-d" style="background:${CO[q]}"><b>${esc(gr[i].n)}</b>${gr[i].w.map(esc).join(LG('، ',', '))}</div>`).join(''); $('wgG').innerHTML=wd.map(q=>`<button data-w="${esc(q.w)}" class="${sel.includes(q.w)?'wgr-s':''}" style="${q.w.length>8?'font-size:12.5px':''}">${esc(q.w)}</button>`).join(''); }
+$('wgG').addEventListener('click',e=>{ const b=e.target.closest('[data-w]'); if(b) tap(b.dataset.w); });
+gen();
+welcome(0,'',LG('إيه اللي يجمعهم يا {n}؟ 🧩','What do they share, {n}? 🧩'));
+
+</script>
+</body>
+</html>

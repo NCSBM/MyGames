@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة بطريق التلال: انزل بسرعة وطير | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="penguinhill.html">
+<link rel="alternate" hreflang="en" href="en/penguinhill.html">
+<meta name="description" content="العب بطريق التلال أونلاين ببلاش: دوس وإنت نازل التل عشان تسرّع، وسيب وإنت طالع عشان البطريق يطير.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐧 بطريق التلال</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>دوس مطوّل والبطريق نازل التل عشان يسرّع (أو مسافة).</li>
+      <li>سيب وهو طالع عشان يطير.</li>
+      <li>دوس في الهوا عشان ينزل على ميلة نازلة وتاخد "نزلة مظبوطة".</li>
+      <li>الشمس بتغيب! كل علم 🚩 بيزوّد الوقت. امشي أبعد مسافة قبل الليل.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>بطريق التلال: الإيقاع هو السر</h2>
+    <p>لعبة زحليقة على التلال.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> متدوسش وإنت طالع خالص.<br><b>2.</b> النزلة على الميلة بتحافظ على السرعة.<br><b>3.</b> اجمع السمك وإنت طاير.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي الإيقاع والتوقيت.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='penguinhillBest', FL=2600; let px, py, vx, vy, gr, hold=false, tl, fl, st='ready', nt, pf, fi, nf, cb, zm, ph1, ph2;
+const hy=X=>340-Math.sin(X*.0157+ph1)*62-Math.sin(X*.0061+ph2)*34, sl=X=>-Math.cos(X*.0157+ph1)*62*.0157-Math.cos(X*.0061+ph2)*34*.0061;
+function reset(){ ph1=Math.random()*6; ph2=Math.random()*6; px=0; py=hy(0); vx=150; vy=0; gr=true; hold=false; tl=40; fl=1; nt=0; pf=[]; fi=[]; nf=500; cb=0; zm=1; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const dn=()=>{ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } hold=true; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); dn(); }); addEventListener('pointerup',()=>hold=false); addEventListener('pointercancel',()=>hold=false); addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat) dn(); }); addEventListener('keyup',()=>hold=false);
+const met=()=>Math.floor(px/20);
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; tl-=dt; const g=hold?1650:560; for(let k=0;k<2;k++){ const d=dt/2; if(gr){ const s=sl(px), L=Math.hypot(1,s); let v=(vx+vy*s)/L; v+=g*s/L*d; v*=1-.09*d; v=Math.max(v,105); v=Math.min(v,900); vx=v/L; vy=v*s/L; const s0=s; px+=vx*d; const y1=hy(px), py2=py+vy*d; const s2=sl(px), need=(s2-s0)/d*vx; if(!hold&&py2<y1-.02&&need>560*1.0){ gr=false; py=py2; } else py=y1; } else { vy+=g*d; px+=vx*d; py+=vy*d; const y1=hy(px); if(py>=y1){ py=y1; gr=true; const s=sl(px), L=Math.hypot(1,s), sp=Math.hypot(vx,vy), v=(vx+vy*s)/L; if(v>sp*.965&&sp>260){ cb++; pf.push({t:.9,s:cb>1?LG(`نزلة مظبوطة ×${cb}`,`Smooth landing ×${cb}`):LG('نزلة مظبوطة!','Smooth landing!')}); sfx('ok'); const z=Math.min(900,v+18+Math.min(5,cb)*8); vx=z/L; vy=z*s/L; } else { if(v<sp*.9) cb=0; vx=Math.max(60,v/L); vy=vx*s; } } } } while(nf<px+900){ const h=60+Math.random()*130; for(let i=0;i<4;i++) fi.push({x:nf+i*38,y:hy(nf+i*38)-h}); nf+=420+Math.random()*420; } fi=fi.filter(f=>{ if(Math.hypot(f.x-px,f.y-(py-16))<34){ tl=Math.min(60,tl+.2); sfx('click'); return false; } return f.x>px-200; }); if(px>fl*FL){ fl++; const b=Math.max(2,Math.round(12-fl*.6)); tl=Math.min(60,tl+b); pf.push({t:1.2,s:'🚩 +'+b+LG(' ث',' s')}); sfx('win'); } if(tl<=0){ tl=0; st='over'; nt=.8; hold=false; finish(K,met(),'متر','m',`مشيت ${met()} متر في بطريق التلال!`,`I slid ${met()} m in Penguin Hills!`); } }
+function render(){ const n=Math.max(0,Math.min(1,tl/45)), g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,`hsl(${215+20*(1-n)},${70}%,${16+n*48}%)`); g.addColorStop(1,`hsl(${n>.5?200:25},80%,${30+n*50}%)`); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#fde047'; x.beginPath(); x.arc(300,330-n*250,26,0,7); x.fill(); const hgt=Math.max(0,hy(px)-py); zm+=((1/(1+Math.max(0,hgt-90)/420+vx/3000))-zm)*.08; x.save(); x.translate(95,330); x.scale(zm,zm); const cy=Math.min(py+40,330)-0; x.translate(-px,-(py*.35+330*.65)); const X0=px-95/zm-20, X1=px+275/zm+30; x.fillStyle='#f0f9ff'; x.beginPath(); x.moveTo(X0,2000); for(let X=X0;X<=X1;X+=8) x.lineTo(X,hy(X)); x.lineTo(X1,2000); x.fill(); x.strokeStyle='#7dd3fc'; x.lineWidth=6; x.beginPath(); for(let X=X0;X<=X1;X+=8) x.lineTo(X,hy(X)+3); x.stroke(); x.strokeStyle='#bae6fd'; x.lineWidth=10; for(const o of [46,92]){ x.beginPath(); for(let X=X0;X<=X1;X+=12) x.lineTo(X,hy(X)+o); x.stroke(); } x.fillStyle='#000'; for(const f of fi) if(f.x>X0&&f.x<X1) emo('🐟',f.x,f.y,22); const FX=fl*FL; if(FX<X1) emo('🚩',FX,hy(FX)-26,48); x.save(); x.translate(px,py-14); x.rotate(Math.atan2(vy,Math.max(60,vx))); x.scale(-1,1); x.fillStyle='#000'; emo('🐧',0,0,hold?32:36); x.restore(); x.restore(); txt(met()+LG(' متر',' m'),12,26,22,'#fff','left'); txt('⏱️ '+Math.ceil(tl),W-12,26,20,tl<10?'#fecaca':'#fff','right'); for(const p of pf) txt(p.s,180,110-(1-p.t)*20,23,'#fde047'); x.fillStyle='#ffffff50'; x.fillRect(12,46,336,6); x.fillStyle='#fde047'; x.fillRect(12,46,336*Math.min(1,(px-(fl-1)*FL)/FL),6); ovl(190); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('زحلق يا {n} 🐧','Slide away, {n} 🐧'));
+
+</script>
+</body>
+</html>

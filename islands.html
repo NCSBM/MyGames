@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز الجزر والبحر: ارسم الخريطة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="islands.html">
+<link rel="alternate" hreflang="en" href="en/islands.html">
+<meta name="description" content="العب لغز الجزر والبحر أونلاين ببلاش: كل رقم جزيرة بعدد خاناتها، لوّن الباقي بحر واحد متصل.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏝️ الجزر والبحر</h1>
+  <div class="opts" style="justify-content:center" id="isL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="isl-g" id="isG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>كل رقم هو جزيرة مساحتها بعدد الخانات دي (والرقم جواها).</li>
+      <li>الجزر متلمسش بعض من فوق أو تحت أو الجنب، بس ممكن بالميل.</li>
+      <li>كل خانات البحر لازم تبقى متصلة ببعض.</li>
+      <li>ممنوع مربع 2×2 كله بحر (بيظهر أحمر). دوسة بحر، والتانية نقطة (أرض)، والتالتة تمسح.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الجزر والبحر: ابدأ بالواحد</h2>
+    <p>لغز ياباني كلاسيكي.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الرقم 1 كل اللي حواليه بحر.<br><b>2.</b> الخانة اللي بين رقمين بحر أكيد.<br><b>3.</b> متحبسش حتة بحر لوحدها.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي المنطق والرؤية الشاملة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='islandsBest'; let N, sol, nu, B, t0, t1, pen, won, lvC=store.get('islandsLvl','6');
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+let NB=[]; const nb=k=>NB[k];
+function sea1(s){ const f=s.indexOf(1); if(f<0) return false; const sn=new Uint8Array(N*N), Q=[f]; sn[f]=1; let n=1; while(Q.length) for(const q of NB[Q.pop()]) if(s[q]===1&&!sn[q]){ sn[q]=1; n++; Q.push(q); } return n===s.reduce((a,v)=>a+(v===1?1:0),0); }
+const pool=(s,k)=>{ const r=Math.floor(k/N), c=k%N; return r<N-1&&c<N-1&&s[k]===1&&s[k+1]===1&&s[k+N]===1&&s[k+N+1]===1; };
+function comp(s,k){ const o=[k], sn=new Set(o); for(let i=0;i<o.length;i++) for(const q of NB[o[i]]) if(!s[q]&&!sn.has(q)){ sn.add(q); o.push(q); } return o; }
+function draft(){ const s=Array(N*N).fill(1); for(let t=0;t<400;t++){ const P=[...s.keys()].filter(k=>pool(s,k)); if(!P.length) break; const k=P[Math.floor(Math.random()*P.length)], c=k+[0,1,N,N+1][Math.floor(Math.random()*4)]; if(!s[c]) continue; s[c]=0; if(comp(s,c).length>(N<6?4:5)||!sea1(s)) s[c]=1; } if([...s.keys()].some(k=>pool(s,k))) return null; return s; }
+/* عدد الحلول لحد 2، و9 لو طوّل */
+function count(lim){ const S=[...nu.keys()].filter(k=>nu[k]).sort((a,b)=>nu[b]-nu[a]), own=Array(N*N).fill(-1); S.forEach((k,i)=>own[k]=i); let f=0, it=0; const free=(k,i)=>own[k]<0&&NB[k].every(q=>own[q]<0||own[q]===i);
+ function isl(i){ if(f>1||it>lim) return; if(i===S.length){ const s=own.map(v=>v<0?1:0); if(![...s.keys()].some(k=>pool(s,k))&&sea1(s)) f++; return; } if(NB[S[i]].some(q=>own[q]>=0&&own[q]!==i)) return; ext(i,[S[i]],1,new Set()); }
+ function ext(i,C,p,ban){ if(f>1||++it>lim) return; if(C.length===nu[S[i]]){ isl(i+1); return; } const O=[]; for(const c of C) for(const q of NB[c]) if(!ban.has(q)&&!O.includes(q)&&free(q,i)) O.push(q); const b2=new Set(ban); for(const q of O){ own[q]=i; ext(i,[...C,q],p,b2); own[q]=-1; b2.add(q); } }
+ isl(0); return it>lim?9:f; }
+function gen(){ N=+lvC; NB=Array.from({length:N*N},(_,k)=>[k%N?k-1:-1,k%N<N-1?k+1:-1,k>=N?k-N:-1,k<N*N-N?k+N:-1].filter(q=>q>=0)); const T=performance.now(); while(true){ const s=draft(); if(!s) continue; let ok=false; for(let z=0;z<4&&!ok;z++){ nu=Array(N*N).fill(0); const sn=new Set(); for(let k=0;k<N*N;k++) if(!s[k]&&!sn.has(k)){ const c=comp(s,k); c.forEach(q=>sn.add(q)); nu[c[Math.floor(Math.random()*c.length)]]=c.length; } ok=count(N<7?30000:60000)===1; } if(ok){ sol=s; break; } if(performance.now()-T>4000&&N>5){ N--; NB=Array.from({length:N*N},(_,k)=>[k%N?k-1:-1,k%N<N-1?k+1:-1,k>=N?k-N:-1,k<N*N-N?k+N:-1].filter(q=>q>=0)); } } pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('لوّن البحر حوالين الجزر','Shade the sea around the islands')); }
+function clr(q){ if(won&&!q) return; B=Array(N*N).fill(0); won=false; draw(); }
+function check(){ if(sol.every((v,c)=>v===(B[c]===1?1:0))) record('الخريطة كملت في # ثانية 🏆','Map finished in # seconds 🏆','حليت الجزر والبحر في # ثانية!','I solved Islands and Sea in # seconds!'); }
+function tap(c){ if(won||nu[c]) return; if(!t0) t0=Date.now(); B[c]=(B[c]+1)%3; sfx('click'); check(); draw(); }
+function hint(){ if(won) return; let o=[...B.keys()].filter(c=>B[c]===1&&!sol[c]); if(!o.length) o=[...B.keys()].filter(c=>sol[c]&&B[c]!==1); if(!o.length) return; if(!t0) t0=Date.now(); const k=o[Math.floor(Math.random()*o.length)]; B[k]=sol[k]?1:2; pen+=15; check(); draw(); }
+function draw(){ stat(); const s=B.map(v=>v===1?1:0), bad=new Set(); s.forEach((_,k)=>{ if(pool(s,k)) [k,k+1,k+N,k+N+1].forEach(q=>bad.add(q)); }); $('isG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('isG').innerHTML=B.map((v,k)=>`<button data-k="${k}" class="${bad.has(k)?'isl-e':v===1?'isl-s':v===2?'isl-d':''}">${nu[k]||(v===2?'•':'')}</button>`).join(''); }
+$('isG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+lvUI('isL',[['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7']],lvC,'islandsLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('ارسم الخريطة يا {n} 🏝️','Draw the map, {n} 🏝️'));
+
+</script>
+</body>
+</html>

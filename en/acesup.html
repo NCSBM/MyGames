@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aces Up Solitaire: Leave Only the Four Aces | Games World</title>
+<link rel="alternate" hreflang="ar" href="../acesup.html">
+<link rel="alternate" hreflang="en" href="acesup.html">
+<meta name="description" content="Play Aces Up Solitaire online for free: remove any card that has a higher one of the same suit until only the four aces are left.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🅰️ Aces Up</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="acu-t" id="acT" dir="ltr"></div>
+  <div class="controls"><button class="btn" id="acD" onclick="dealR()"></button> <button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="setup()">🔁 Same deal</button> <button class="btn" onclick="deal()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>There are 4 columns, and only the last card of each is in play.</li>
+      <li>If two last cards share a suit, tap the lower one to remove it (ace is highest).</li>
+      <li>With an empty column, tap the last card of any column to move it there.</li>
+      <li>"Deal" adds one card to each column. You win when only 4 aces remain. Every deal is checked to be winnable.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Aces Up: an empty column is a treasure</h2>
+    <p>A two-minute solitaire.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Move an ace to an empty column.<br><b>2.</b> Remove all you can before dealing.<br><b>3.</b> Uncover a card that removes its neighbour.</p>
+    <h3>Why play</h3>
+    <p>It trains quick planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='acesupWins', RK=['2','3','4','5','6','7','8','9','10','J','Q','K','A'], SU='♠♥♣♦'; let col, dk, s0, hist, won; const rk=v=>v%13, su=v=>Math.floor(v/13), en_=a=>a[a.length-1];
+const rem=(C,i)=>C[i].length>0&&C.some((a,j)=>j!==i&&a.length&&su(en_(a))===su(en_(C[i]))&&rk(en_(a))>rk(en_(C[i]))), done=(C,d)=>!d.length&&C.every(a=>a.length===1&&rk(a[0])===12);
+function play(d0){ const d=d0.slice(), C=[[],[],[],[]]; while(true){ if(d.length) for(let i=0;i<4;i++) C[i].push(d.pop()); let g=0; while(g++<60){ const R=[0,1,2,3].filter(i=>rem(C,i)); if(R.length){ C[R[Math.floor(Math.random()*R.length)]].pop(); continue; } const e=C.findIndex(a=>!a.length), M=[0,1,2,3].filter(i=>C[i].length>1); if(e<0||!M.length) break; let m=M.find(i=>rk(en_(C[i]))===12&&Math.random()<.8); if(m===undefined) m=M[Math.floor(Math.random()*M.length)]; C[e].push(C[m].pop()); } if(!d.length) return done(C,d); } }
+function deal(){ const T=performance.now(); let d; do{ d=shuffle(Array.from({length:52},(_,i)=>i)); let ok=false; for(let i=0;i<120&&!ok;i++) ok=play(d); if(ok) break; }while(performance.now()-T<2500); s0=d; setup(); }
+function setup(){ dk=s0.slice(); col=[[],[],[],[]]; hist=[]; won=false; hideShare(); for(let i=0;i<4;i++) col[i].push(dk.pop()); msg(LG('دوس على الورقة الأصغر من نفس النوع','Tap the lower card of the same suit')); draw(); }
+const sv=()=>hist.push(JSON.stringify([col,dk]));
+function dealR(){ if(!dk.length||won) return; sv(); for(let i=0;i<4;i++) col[i].push(dk.pop()); sfx('click'); msg(''); draw(); chk(); }
+function undo(){ if(!hist.length||won) return; [col,dk]=JSON.parse(hist.pop()); msg(''); draw(); }
+function tap(i){ if(won||!col[i].length) return; if(rem(col,i)){ sv(); col[i].pop(); sfx('ok'); msg(''); } else { const e=col.findIndex(a=>!a.length); if(e<0||col[i].length<2){ sfx('bad'); msg(LG('مفيش ورقة أكبر من نفس النوع','No higher card of that suit')); return; } sv(); col[e].push(col[i].pop()); sfx('click'); msg(''); } draw(); chk(); }
+function chk(){ if(done(col,dk)){ won=true; store.set(K,bestOf(K,0)+1); sfx('win'); draw(); msg(LG('فضل الـ4 آسات بس! 🏆','Only the four aces are left! 🏆')); gameOver('win',LG('كسبت سوليتير الآسات!','I won Aces Up!')); } else if(!dk.length&&![0,1,2,3].some(i=>rem(col,i))&&(col.every(a=>a.length)||col.every(a=>a.length<2))) msg(LG(`خلصت وفاضل ${col.flat().length} ورقة. جرّب تراجع أو نفس التوزيع`,`Stuck with ${col.flat().length} cards. Try undo or the same deal`)); }
+function draw(){ $('stats').innerHTML=`${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b> · ${LG('الورق على الترابيزة','Cards on table')} <b>${col.flat().length}</b>`; $('acD').textContent=LG('🂠 وزّع ','🂠 Deal ')+dk.length; $('acD').disabled=!dk.length; const e=col.some(a=>!a.length); $('acT').innerHTML=col.map((a,i)=>`<div class="acu-c" data-c="${i}">`+a.map((v,q)=>{ const l=q===a.length-1; return `<button style="${q?`margin-top:${a.length>9?-62:-54}px`:''}" class="${su(v)%2?'acu-r':''} ${l&&rem(col,i)?'acu-k':l&&e&&a.length>1?'acu-m':''}">${RK[rk(v)]}${SU[su(v)]}<span class="acu-b">${SU[su(v)]}</span></button>`; }).join('')+'</div>').join(''); }
+$('acT').addEventListener('click',e=>{ const w=e.target.closest('[data-c]'); if(w) tap(+w.dataset.c); });
+deal();
+welcome(0,'',LG('الآسات بس يا {n} 🅰️','Only the aces, {n} 🅰️'));
+
+</script>
+</body>
+</html>

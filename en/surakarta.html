@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capture Loops: Go Round the Corner to Capture | Games World</title>
+<link rel="alternate" hreflang="ar" href="../surakarta.html">
+<link rel="alternate" hreflang="en" href="surakarta.html">
+<meta name="description" content="Play Capture Loops online for free against the computer: an old Indonesian board game where you capture by travelling round a corner loop.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>➰ Capture Loops</h1>
+  <div class="opts" style="justify-content:center" id="suL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <svg class="srk-g" id="suG" viewBox="0 0 400 400"></svg>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are blue. A piece moves one step in any direction to an empty point.</li>
+      <li>To capture, a piece must run along a coloured line, go round at least one corner loop, and have a clear path to the rival piece.</li>
+      <li>Choose a piece: green is a normal move and red is a capture.</li>
+      <li>Leave the rival with 3 pieces or fewer to win. After 40 moves with no capture, whoever has more pieces wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Capture Loops: follow the lines</h2>
+    <p>Unlike any other board game.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> The four corner points have no loops, so nobody can capture you there.<br><b>2.</b> Clear the line your piece will run on.<br><b>3.</b> Before capturing, check whether the rival can hit back.</p>
+    <h3>Why play</h3>
+    <p>It trains imagination and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='surakartaWins'; let b, turn, st, sel, last, hist, qt, gid=0, lvC=store.get('surakartaLvl','m');
+const SQ=[1,2].map(i=>{ const a=[],r=[0,1,2,3,4,5]; r.forEach(c=>a.push(i*6+c)); r.forEach(q=>a.push(q*6+5-i)); r.slice().reverse().forEach(c=>a.push((5-i)*6+c)); r.slice().reverse().forEach(q=>a.push(q*6+i)); return a; }), PO=Array.from({length:36},(_,c)=>{ const o=[]; SQ.forEach((s,l)=>s.forEach((v,i)=>{ if(v===c) o.push([l,i]); })); return o; });
+const N8=Array.from({length:36},(_,c)=>{ const o=[]; for(let a=-1;a<2;a++) for(let d=-1;d<2;d++){ const r=Math.floor(c/6)+a, q=c%6+d; if((a||d)&&r>=0&&q>=0&&r<6&&q<6) o.push(r*6+q); } return o; });
+function caps(B,c){ const p=B[c], o=[]; for(const [l,i] of PO[c]) for(const s of [-1,1]){ let k=i, lp=0; for(let n=0;n<24;n++){ const m=(k+s+24)%24; if((s>0&&m%6===0)||(s<0&&k%6===0)) lp++; k=m; const v=SQ[l][k]; if(v===c) continue; if(B[v]>=0){ if(B[v]!==p&&lp&&!o.includes(v)) o.push(v); break; } } } return o; }
+const stp=(B,c)=>N8[c].filter(q=>B[q]<0);
+function all(B,p,co){ const M=[]; for(let c=0;c<36;c++) if(B[c]===p) for(const t of caps(B,c)) M.push([c,t]); if(!co) for(let c=0;c<36;c++) if(B[c]===p) for(const t of stp(B,c)) M.push([c,t]); return M; }
+const cnt=(B,p)=>B.reduce((a,v)=>a+(v===p?1:0),0);
+function ev(B,p){ let s=0; for(let c=0;c<36;c++) if(B[c]>=0){ const e=PO[c].length; s+=(B[c]===p?1:-1)*(10+e*.35); } return s; }
+let nd; function ab(B,p,d,a,z){ if(cnt(B,p)<=3) return -900-d; if(d<=0){ const s=ev(B,p); if(s>=z||d<-3) return s; let bs=s; if(s>a) a=s; for(const [f,t] of all(B,p,1)){ B[t]=p; B[f]=-1; const v=-ab(B,1-p,d-1,-z,-a); B[f]=p; B[t]=1-p; if(v>bs) bs=v; if(v>a) a=v; if(a>=z) break; } return bs; } if(++nd>60000) return ev(B,p); let bs=-1e9; for(const [f,t] of all(B,p)){ const c=B[t]; B[t]=p; B[f]=-1; const v=-ab(B,1-p,d-1,-z,-a); B[f]=p; B[t]=c; if(v>bs) bs=v; if(v>a) a=v; if(a>=z) break; } return bs===-1e9?ev(B,p):bs; }
+function cpu(B,p,l){ const M=shuffle(all(B,p)); if(!M.length) return null; if(l==='e'&&Math.random()<.4) return M[0]; M.sort((x,y)=>(B[y[1]]>=0)-(B[x[1]]>=0)); const d=l==='h'?2:l==='m'?1:-9; nd=0; let bs=-1e9, r=M[0]; for(const [f,t] of M){ const c=B[t]; B[t]=p; B[f]=-1; const v=-ab(B,1-p,d,-1e9,-bs); B[f]=p; B[t]=c; if(v>bs){ bs=v; r=[f,t]; } } return r; }
+function reset(){ gid++; b=Array(36).fill(-1); for(let i=0;i<12;i++){ b[i]=1; b[24+i]=0; } turn=0; sel=-1; last=null; hist=[]; qt=0; st='play'; hideShare(); msg(LG('دورك: اختار قطعة زرقا','Your turn: choose a blue piece')); draw(); }
+function end(r){ st='over'; sel=-1; if(r==='win') store.set(K,bestOf(K,0)+1); draw(); msg(r==='win'?LG('كسبت! 🏆','You win! 🏆'):r==='lose'?LG('الكمبيوتر كسب','The computer wins'):LG('تعادل','A draw')); sfx(r==='win'?'win':r==='lose'?'lose':'ok'); gameOver(r,LG('لعبت حلقات الأسر ضد الكمبيوتر!','I played Capture Loops vs the computer!')); }
+function go(m){ if(!m) return end('draw'); const c=b[m[1]]>=0; b[m[1]]=b[m[0]]; b[m[0]]=-1; last=m; sel=-1; qt=c?0:qt+1; sfx(c?'ok':'click'); if(cnt(b,1-turn)<=3) return end(turn?'lose':'win'); if(qt>=40){ const a=cnt(b,0), d=cnt(b,1); return end(a>d?'win':a<d?'lose':'draw'); } turn=1-turn; draw(); if(turn){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) go(cpu(b,1,lvC)); },400); } else msg(c?LG('أكل قطعة ليك! دورك','It captured one! Your turn'):LG('دورك','Your turn')); }
+function undo(){ if(!hist.length||(turn&&st==='play')) return; gid++; [b,qt]=JSON.parse(hist.pop()); turn=0; sel=-1; last=null; st='play'; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+function tap(c){ if(st!=='play'||turn) return; if(b[c]===0){ sel=sel===c?-1:c; return draw(); } if(sel>=0&&(caps(b,sel).includes(c)||(b[c]<0&&stp(b,sel).includes(c)))){ hist.push(JSON.stringify([b,qt])); go([sel,c]); } }
+const P=i=>100+i*40;
+function draw(){ $('stats').innerHTML=`🔵 <b>${cnt(b,0)}</b> · 🔴 <b>${cnt(b,1)}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; let h='<rect width="400" height="400" rx="16" fill="#fde9c4"/>'; for(const i of [0,5]) h+=`<path d="M${P(0)} ${P(i)}H${P(5)}M${P(i)} ${P(0)}V${P(5)}" stroke="#a8a29e" stroke-width="3"/>`; [[1,'#16a34a'],[2,'#9333ea']].forEach(([i,c])=>{ const q=5-i, r=i*40; h+=`<path d="M${P(0)} ${P(i)}H${P(5)}M${P(0)} ${P(q)}H${P(5)}M${P(i)} ${P(0)}V${P(5)}M${P(q)} ${P(0)}V${P(5)}" stroke="${c}" stroke-width="4"/>`; h+=`<path d="M${P(0)} ${P(i)}A${r} ${r} 0 1 1 ${P(i)} ${P(0)}M${P(q)} ${P(0)}A${r} ${r} 0 1 1 ${P(5)} ${P(i)}M${P(5)} ${P(q)}A${r} ${r} 0 1 1 ${P(q)} ${P(5)}M${P(i)} ${P(5)}A${r} ${r} 0 1 1 ${P(0)} ${P(q)}" fill="none" stroke="${c}" stroke-width="4"/>`; }); const cp=sel>=0?caps(b,sel):[], sp=sel>=0?stp(b,sel):[]; for(let c=0;c<36;c++){ const X=P(c%6), Y=P(Math.floor(c/6)); if(last&&last.includes(c)) h+=`<circle cx="${X}" cy="${Y}" r="19" fill="#fbbf2499"/>`; if(b[c]>=0) h+=`<circle cx="${X}" cy="${Y}" r="15" fill="${b[c]?'#ef4444':'#2563eb'}" stroke="${c===sel?'#facc15':cp.includes(c)?'#0f172a':'#fff'}" stroke-width="${c===sel||cp.includes(c)?5:2}"/>`; if(cp.includes(c)) h+=`<path d="M${X-7} ${Y-7}l14 14m0 -14l-14 14" stroke="#fff" stroke-width="4"/>`; else if(sp.includes(c)) h+=`<circle cx="${X}" cy="${Y}" r="8" fill="#22c55e" stroke="#14532d" stroke-width="2"/>`; } $('suG').innerHTML=h; }
+$('suG').addEventListener('click',e=>{ const r=$('suG').getBoundingClientRect(), z=400/r.width, X=Math.round(((e.clientX-r.left)*z-100)/40), Y=Math.round(((e.clientY-r.top)*z-100)/40); if(X>=0&&Y>=0&&X<6&&Y<6) tap(Y*6+X); });
+lvUI('suL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'surakartaLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('لفّ وكل يا {n} ➰','Loop and capture, {n} ➰'));
+
+</script>
+</body>
+</html>

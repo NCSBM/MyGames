@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة شموع التورتة: ركّب الشمع من غير ما يخبط | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="candles.html">
+<link rel="alternate" hreflang="en" href="en/candles.html">
+<meta name="description" content="العب شموع التورتة أونلاين ببلاش: التورتة بتلف، دوس عشان تركّب الشمعة في مكان فاضي من غير ما تخبط شمعة تانية.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎂 شموع التورتة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>التورتة بتلف قدامك.</li>
+      <li>دوس عشان ترمي الشمعة (أو مسافة).</li>
+      <li>لو خبطت شمعة تانية بتخسر روح من 3.</li>
+      <li>ركّب كل الشمع عشان تعدّي. مع المستويات التورتة بتغيّر سرعتها واتجاهها.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>شموع التورتة: دوّر على الفراغ</h2>
+    <p>لعبة دوسة واحدة وتركيز.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> حط الشمع قريب من بعض ووفّر مكان.<br><b>2.</b> استنى الفراغ الكبير يوصل تحت.<br><b>3.</b> خد بالك لما التورتة تعكس.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقيت والصبر.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='candlesBest', CX=180, CY=205, R=82, MN=.165, CO=['#f43f5e','#3b82f6','#22c55e','#f59e0b','#a855f7','#06b6d4']; let ca, left, fly, rot, t, lv, lf, st='ready', nt, pf, bad, ck;
+function mk(){ const pre=Math.min(5,Math.floor(lv/2)); ca=[]; let g=0; while(ca.length<pre&&g++<500){ const a=Math.random()*Math.PI*2; if(ca.every(c=>dist(c.a,a)>.42)) ca.push({a,c:'#94a3b8'}); } left=Math.min(11,5+Math.floor(lv*.75)); fly=null; rot=0; t=0; bad=null; ck=Math.floor(Math.random()*4); }
+const dist=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+function reset(){ lv=1; lf=3; nt=0; pf=[]; mk(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const spd=()=>{ const b=1.35+Math.min(1.5,lv*.09); if(lv<4) return b; if(lv%3===1) return b*(.45+Math.abs(Math.sin(t*.9))*1.1); if(lv%3===2) return b*Math.sin(t*.75)*1.5; return b*(Math.floor(t/2.6)%2?-1:1); };
+function tap(){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='next'){ if(nt<=0){ lv++; mk(); st='play'; msg(''); } return; } if(st==='ready'){ st='play'; msg(''); return; } if(fly||bad||left<=0) return; fly={y:470,c:CO[left%6]}; left--; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); tap(); }); addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat) tap(); });
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; if(bad){ bad.t-=dt; bad.y+=260*dt; if(bad.t<=0){ bad=null; if(lf<=0){ st='over'; nt=.8; finish(K,lv-1,'مستوى','levels',`خلصت ${lv-1} تورتات في شموع التورتة!`,`I finished ${lv-1} cakes in Birthday Candles!`); } } return; } t+=dt; rot+=spd()*dt; if(fly){ fly.y-=1500*dt; if(fly.y<=CY+R+22){ const a=Math.PI/2-rot; if(ca.some(c=>dist(c.a,a)<MN)){ lf--; left++; bad={y:fly.y,c:fly.c,t:.7}; sfx('bad'); fly=null; return; } ca.push({a,c:fly.c}); fly=null; sfx('ok'); if(left<=0){ st='next'; nt=.8; if(lv>bestOf(K,0)) store.set(K,lv); showBest(K); sfx('win'); pf=Array.from({length:26},()=>({x:CX+(Math.random()-.5)*300,y:60+Math.random()*300,t:1+Math.random(),c:CO[Math.floor(Math.random()*6)]})); msg(LG(`تورتة ${lv} جاهزة! دوس للي بعدها`,`Cake ${lv} is ready! Tap for the next`)); } } } }
+function cnd(X,Y,a,c,l){ x.save(); x.translate(X,Y); x.rotate(a); x.fillStyle=c; x.fillRect(-5,0,10,38); x.fillStyle='#ffffff90'; for(let i=4;i<36;i+=10) x.fillRect(-5,i,10,4); if(l){ x.fillStyle='#fb923c'; x.beginPath(); x.ellipse(0,47,5,9+Math.sin(Date.now()/70+a*9)*1.5,0,0,7); x.fill(); x.fillStyle='#fef08a'; x.beginPath(); x.ellipse(0,45,2.5,5,0,0,7); x.fill(); } x.restore(); }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#581c87'); g.addColorStop(1,'#be185d'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#ffffff14'; for(let i=0;i<20;i++){ x.beginPath(); x.arc((i*83)%360,(i*137)%540,5+(i%4)*3,0,7); x.fill(); } for(const c of ca){ const a=c.a+rot; cnd(CX+Math.cos(a)*(R-6),CY+Math.sin(a)*(R-6),a-Math.PI/2,c.c,true); } x.save(); x.translate(CX,CY); x.rotate(rot); const F=[['#fbcfe8','#f472b6'],['#fef3c7','#92400e'],['#dcfce7','#22c55e'],['#e0f2fe','#0ea5e9']][ck]; x.fillStyle=F[1]; for(let i=0;i<16;i++){ const a=i*Math.PI/8; x.beginPath(); x.arc(Math.cos(a)*(R-7),Math.sin(a)*(R-7),16,0,7); x.fill(); } x.fillStyle=F[0]; x.beginPath(); x.arc(0,0,R-8,0,7); x.fill(); x.strokeStyle=F[1]; x.lineWidth=4; x.beginPath(); x.arc(0,0,R-26,0,7); x.stroke(); x.fillStyle='#000'; for(let i=0;i<6;i++) emo('🍓',Math.cos(i*Math.PI/3)*(R-26),Math.sin(i*Math.PI/3)*(R-26),18); x.restore(); txt(lv,CX,CY,40,'#fff'); if(fly) cnd(CX,fly.y,0,fly.c,true); if(bad){ x.save(); x.translate(CX+(.7-bad.t)*60,bad.y); x.rotate((.7-bad.t)*7); cnd(0,-18,0,bad.c,false); x.restore(); } if(!fly&&!bad&&left>0) cnd(CX,470,0,CO[left%6],true); for(let i=0;i<left;i++){ x.fillStyle=CO[(left-i)%6]; x.fillRect(16,500-i*17,24,11); } txt(LG('تورتة ','Cake ')+lv,12,26,20,'#fff','left'); txt('❤️'.repeat(Math.max(0,lf)),W-12,26,18,'#fff','right'); for(const p of pf){ x.fillStyle=p.c; x.fillRect(p.x,p.y+(2-p.t)*90,8,12); } if(st==='next') txt(LG('كل سنة وإنت طيب! 🎉','Happy birthday! 🎉'),180,390,26); ovl(390); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('كل سنة وإنت طيب يا {n} 🎂','Make a wish, {n} 🎂'));
+
+</script>
+</body>
+</html>

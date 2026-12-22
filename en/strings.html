@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tangled Strings: Who Holds the Gift? | Games World</title>
+<link rel="alternate" hreflang="ar" href="../strings.html">
+<link rel="alternate" hreflang="en" href="strings.html">
+<meta name="description" content="Play Tangled Strings online for free: follow the string with your eyes from the gift up to the right number through a tangle.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧵 Tangled Strings</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <svg class="stg-s" id="sgS" viewBox="0 0 360 420"></svg>
+  <div class="controls"><button class="btn" onclick="start()">🔄 Restart</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>At the bottom a gift 🎁 is tied to a string.</li>
+      <li>Follow the string up with your eyes through the tangle.</li>
+      <li>Tap the number it reaches.</li>
+      <li>You have 60 seconds. Correct answers score, a mistake costs 5 seconds, and there are more strings in closer colours as you go.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tangled Strings: eyes only</h2>
+    <p>A visual focus drill.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Start from the gift, not from the numbers.<br><b>2.</b> At a crossing keep going in the same direction.<br><b>3.</b> Slow down where it is crowded.</p>
+    <h3>Why play</h3>
+    <p>It trains visual tracking.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='stringsBest'; let n, pm, gi, sc, stk, tl, st='idle', q=0, iv=null, lk=false, ch=null, pa=[];
+function mk(){ n=Math.min(7,3+Math.floor(q/3)); const rows=Math.min(5,2+Math.floor(q/4)), X=i=>360*(i+.5)/n; let P; do{ P=Array.from({length:n},(_,i)=>[i]); for(let r=0;r<=rows;r++){ const s=shuffle([...Array(n).keys()]); P.forEach((a,i)=>a.push(s[i])); } gi=Math.floor(Math.random()*n); }while(P[gi][rows+1]===gi&&Math.random()<.7); pm=P.map(a=>a[a.length-1]); const hu=q<4?null:Math.floor(Math.random()*360); pa=P.map((a,i)=>{ const dy=320/(rows+1); let d='', px=X(a[0]), py=48; d=`M${px} ${py}`; for(let r=1;r<a.length;r++){ const nx=X(a[r])+(r<a.length-1?(Math.random()-.5)*12:0), ny=48+dy*r; d+=`C${px} ${py+dy*.55} ${nx} ${ny-dy*.55} ${nx} ${ny}`; px=nx; py=ny; } return {d,c:hu===null?`hsl(${i*360/n},85%,62%)`:`hsl(${hu+i*Math.max(0,46-q*2.2)},75%,64%)`}; }); lk=false; ch=null; }
+function start(){ clearInterval(iv); sc=0; stk=0; tl=60; q=0; st='play'; hideShare(); mk(); msg(LG('الهدية مربوطة بأنهي رقم؟','Which number holds the gift?')); draw(); iv=setInterval(()=>{ if(st!=='play'||(typeof GWP!=='undefined'&&GWP.paused)||document.hidden) return; tl--; if(tl<=0) end(); else stat(); },1000); }
+function end(){ tl=0; st='over'; lk=true; clearInterval(iv); draw(); msg(LG('الوقت خلص','Time is up')); finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في الخيوط المتشابكة!`,`I scored ${sc} in Tangled Strings!`); }
+function tap(i){ if(st==='idle'){ const s=[n,pm,gi,pa]; start(); [n,pm,gi,pa]=s; } if(st!=='play'||lk) return; lk=true; ch=i; const ok=i===gi; if(ok){ stk++; const g=1+Math.floor(q/4)+(stk>=5?1:0); sc+=g; sfx('ok'); msg(LG(`صح! +${g}`,`Correct! +${g}`)); } else { stk=0; tl=Math.max(1,tl-5); sfx('bad'); msg(LG(`لأ، كان رقم ${gi+1}`,`No, it was number ${gi+1}`)); } draw(); setTimeout(()=>{ if(st!=='play'||!lk) return; q++; mk(); msg(LG('الهدية مربوطة بأنهي رقم؟','Which number holds the gift?')); draw(); },ok?600:1500); }
+function stat(){ $('stats').innerHTML=`${LG('النقط','Score')} <b>${sc||0}</b> · ⏱️ <b>${tl===undefined?60:tl}</b> · ${LG('أحسن','Best')} <b>${bestOf(K,0)||'-'}</b>`; }
+function draw(){ stat(); const X=i=>360*(i+.5)/n; let h=''; const O=[...pa.keys()]; if(lk) O.sort((a,b)=>(a===gi)-(b===gi)); O.forEach(i=>{ const f=lk&&i!==gi; h+=`<path d="${pa[i].d}" fill="none" stroke="#0b1220" stroke-width="11"/><path d="${pa[i].d}" fill="none" stroke="${pa[i].c}" stroke-width="${lk&&i===gi?8:5}" opacity="${f?.25:1}" stroke-linecap="round"/>`; }); for(let i=0;i<n;i++) h+=`<g data-i="${i}"><rect x="${X(i)-360/n/2+2}" y="4" width="${360/n-4}" height="46" rx="12" fill="${lk&&i===gi?'#15803d':lk&&i===ch?'#b91c1c':'#334155'}"/><text x="${X(i)}" y="36" text-anchor="middle" font-size="25" font-weight="bold" fill="#fff">${i+1}</text></g>`; for(let i=0;i<n;i++) h+=`<text x="${X(pm[i])}" y="400" text-anchor="middle" font-size="${i===gi?34:22}">${i===gi?'🎁':'🧦'}</text>`; $('sgS').innerHTML=h; }
+$('sgS').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(b) tap(+b.dataset.i); }); addEventListener('keydown',e=>{ const i=+e.key-1; if(i>=0&&i<n&&e.key.length===1) tap(i); });
+mk(); msg(LG('الهدية مربوطة بأنهي رقم؟ الوقت هيبدأ مع أول إجابة','Which number holds the gift? Time starts with your first answer')); draw();
+welcome(0,'',LG('امشي ورا الخيط يا {n} 🧵','Follow the string, {n} 🧵'));
+
+</script>
+</body>
+</html>
