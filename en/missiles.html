@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plane Escape: Make the Missiles Collide | Games World</title>
+<link rel="alternate" hreflang="ar" href="../missiles.html">
+<link rel="alternate" hreflang="en" href="missiles.html">
+<meta name="description" content="Play Plane Escape online for free: turn your plane so the missiles behind you hit each other, and collect stars and shields.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🛩️ Plane Escape</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Drag in the direction you want to fly (or use left and right arrows).</li>
+      <li>Missiles are faster than you but turn more slowly.</li>
+      <li>Two missiles colliding: 10 points. A star ⭐: 5 points. Each second: 1 point.</li>
+      <li>🛡️ protects you from one hit.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Plane Escape: turn at the last moment</h2>
+    <p>A fast dodging game.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Let the missile get close, then turn hard.<br><b>2.</b> Get two missiles chasing from different sides.<br><b>3.</b> Do not chase a star with missiles nearby.</p>
+    <h3>Why play</h3>
+    <p>It trains reactions and prediction.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='missilesBest', PV=150; let P, ms, it, ex, bon, tm, nx, ni, st='ready', nt, sh, dg, ks=new Set(), cl;
+function reset(){ P={x:0,y:0,a:-Math.PI/2}; ms=[]; it=[]; ex=[]; bon=0; tm=0; nx=2.2; ni=2; nt=0; sh=0; dg=null; cl=Array.from({length:12},()=>[Math.random()*W,Math.random()*H,14+Math.random()*22]); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const score=()=>Math.floor(tm)+bon, turnTo=(a,g,m)=>{ const d=Math.atan2(Math.sin(g-a),Math.cos(g-a)); return a+Math.max(-m,Math.min(m,d)); };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } const q=pt(e); dg={x:q.x,y:q.y,a:null}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(!dg) return; const q=pt(e), dx=q.x-dg.x, dy=q.y-dg.y, d=Math.hypot(dx,dy); if(d>12) dg.a=Math.atan2(dy,dx); if(d>50){ dg.x+=dx*(1-50/d); dg.y+=dy*(1-50/d); } }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>{ if(dg&&dg.a!==null) keep=dg.a; dg=null; }); let keep=null;
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ if(st==='ready'){ st='play'; msg(''); } ks.add(e.key); } }); addEventListener('keyup',e=>ks.delete(e.key));
+function boom(X,Y){ ex.push({x:X,y:Y,t:.5}); }
+function step(dt){ if(nt>0) nt-=dt; for(const e of ex) e.t-=dt; ex=ex.filter(e=>e.t>0); if(st!=='play') return; tm+=dt; if(sh>1) sh=Math.max(1,sh-dt); if(ks.size) { P.a+=((ks.has('ArrowRight')?1:0)-(ks.has('ArrowLeft')?1:0))*3.3*dt; keep=null; } else if(dg&&dg.a!==null) P.a=turnTo(P.a,dg.a,3.3*dt); P.x+=Math.cos(P.a)*PV*dt; P.y+=Math.sin(P.a)*PV*dt;
+  nx-=dt; if(nx<=0&&ms.length<Math.min(8,2+tm/14)){ const a=Math.random()*7; ms.push({x:P.x+Math.cos(a)*330,y:P.y+Math.sin(a)*330,a:a+Math.PI,l:11,v:192+Math.min(60,tm*.6)+Math.random()*20,w:1.55+Math.random()*.35,s:[]}); nx=Math.max(.9,2.6-tm*.015); } ni-=dt; if(ni<=0){ const a=Math.random()*7; it.push({x:P.x+Math.cos(a)*230,y:P.y+Math.sin(a)*230,k:Math.random()<.17?'🛡️':'⭐'}); ni=2.6+Math.random()*2; } it=it.filter(i=>Math.hypot(i.x-P.x,i.y-P.y)<620); for(const i of it) if(!i.g&&Math.hypot(i.x-P.x,i.y-P.y)<27){ i.g=true; if(i.k==='⭐') bon+=5; else sh=1; sfx('ok'); } it=it.filter(i=>!i.g);
+  for(const m of ms){ m.l-=dt; m.a=turnTo(m.a,Math.atan2(P.y-m.y,P.x-m.x),m.w*dt); m.x+=Math.cos(m.a)*m.v*dt; m.y+=Math.sin(m.a)*m.v*dt; m.s.push([m.x,m.y]); if(m.s.length>16) m.s.shift(); if(m.l<=0){ m.d=true; boom(m.x,m.y); } } for(let i=0;i<ms.length;i++) for(let j=i+1;j<ms.length;j++) if(!ms[i].d&&!ms[j].d&&Math.hypot(ms[i].x-ms[j].x,ms[i].y-ms[j].y)<17){ ms[i].d=ms[j].d=true; bon+=10; boom((ms[i].x+ms[j].x)/2,(ms[i].y+ms[j].y)/2); sfx('win'); } for(const m of ms) if(!m.d&&Math.hypot(m.x-P.x,m.y-P.y)<16){ m.d=true; boom(m.x,m.y); if(sh>0){ if(sh===1) sh=0; sfx('bad'); } else { st='over'; nt=.7; sfx('bad'); boom(P.x,P.y); finish(K,score(),'نقطة','points',`جبت ${score()} نقطة في هروب الطيارة!`,`I scored ${score()} in Plane Escape!`); } } ms=ms.filter(m=>!m.d); }
+function render(){ x.fillStyle='#38bdf8'; x.fillRect(0,0,W,H); const cx=180-P.x, cy=270-P.y, md=(a,b)=>((a%b)+b)%b; x.fillStyle='#e0f2fe99'; for(const [a,b,r] of cl){ const X=md(a+cx*.6,W+100)-50, Y=md(b+cy*.6,H+100)-50; x.beginPath(); x.arc(X,Y,r,0,7); x.arc(X+r*.9,Y+4,r*.7,0,7); x.arc(X-r*.9,Y+5,r*.6,0,7); x.fill(); } x.fillStyle='#000'; for(const i of it){ const X=i.x+cx, Y=i.y+cy; if(X>12&&X<W-12&&Y>12&&Y<H-12) emo(i.k,X,Y,26); else { x.globalAlpha=.55; emo(i.k,Math.max(14,Math.min(W-14,X)),Math.max(50,Math.min(H-14,Y)),14); x.globalAlpha=1; } }
+  for(const m of ms){ m.s.forEach((q,i)=>{ x.fillStyle=`rgba(255,255,255,${i/22})`; x.beginPath(); x.arc(q[0]+cx,q[1]+cy,2+i*.2,0,7); x.fill(); }); const X=m.x+cx, Y=m.y+cy; if(X<0||X>W||Y<0||Y>H){ x.fillStyle='#dc2626'; x.beginPath(); x.arc(Math.max(8,Math.min(W-8,X)),Math.max(8,Math.min(H-8,Y)),6,0,7); x.fill(); continue; } x.save(); x.translate(X,Y); x.rotate(m.a); x.fillStyle=m.l<2?'#fca5a5':'#dc2626'; x.beginPath(); x.moveTo(12,0); x.lineTo(5,-4); x.lineTo(-9,-4); x.lineTo(-12,-8); x.lineTo(-12,8); x.lineTo(-9,4); x.lineTo(5,4); x.fill(); x.restore(); }
+  if(st!=='over'){ x.save(); x.translate(180,270); x.rotate(P.a); x.fillStyle='#1e3a8a'; x.strokeStyle='#fff'; x.lineWidth=1.5; x.beginPath(); x.moveTo(18,0); x.lineTo(10,-4); x.lineTo(4,-4); x.lineTo(-4,-17); x.lineTo(-9,-17); x.lineTo(-4,-4); x.lineTo(-11,-3); x.lineTo(-15,-8); x.lineTo(-18,-8); x.lineTo(-16,0); x.lineTo(-18,8); x.lineTo(-15,8); x.lineTo(-11,3); x.lineTo(-4,4); x.lineTo(-9,17); x.lineTo(-4,17); x.lineTo(4,4); x.lineTo(10,4); x.closePath(); x.fill(); x.stroke(); x.restore(); if(sh){ x.strokeStyle='#22c55e'; x.lineWidth=3; x.beginPath(); x.arc(180,270,25,0,7); x.stroke(); } } x.fillStyle='#000'; for(const e of ex) emo('💥',e.x+cx,e.y+cy,20+(.5-e.t)*50); if(dg&&dg.a!==null){ x.strokeStyle='#ffffff88'; x.lineWidth=3; x.beginPath(); x.arc(dg.x,dg.y,34,0,7); x.stroke(); x.fillStyle='#fff'; x.beginPath(); x.arc(dg.x+Math.cos(dg.a)*34,dg.y+Math.sin(dg.a)*34,9,0,7); x.fill(); } txt(score(),180,28,28); ovl(190); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الصواريخ وراك يا {n} 🛩️','Missiles behind you, {n} 🛩️'));
+
+</script>
+</body>
+</html>

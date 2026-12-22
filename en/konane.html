@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stone Jump vs Computer | Games World</title>
+<link rel="alternate" hreflang="ar" href="../konane.html">
+<link rel="alternate" hreflang="en" href="konane.html">
+<meta name="description" content="Play Stone Jump online for free: an old board game from the Pacific islands. Jump over a rival stone to remove it, and whoever cannot move loses.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪨 Stone Jump</h1>
+  <div class="opts" style="justify-content:center" id="knL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="knn-g" id="knG" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are white and the computer is dark. The board starts full.</li>
+      <li>Jump your stone over a neighbouring rival stone into the empty spot behind it, and that stone is removed.</li>
+      <li>You may keep jumping in the same direction over more stones.</li>
+      <li>There are no moves without a jump. If you cannot jump on your turn, you lose.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Stone Jump: save moves for yourself</h2>
+    <p>A game hundreds of years old, known as Konane.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Keep moves that only you can play.<br><b>2.</b> Do not open gaps that help your rival.<br><b>3.</b> The longest jump is not always best.</p>
+    <h3>Why play</h3>
+    <p>It trains counting and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='konaneWins', N=6; let b, turn, sel, last, st, hist, gid=0, lvC=store.get('konaneLvl','m');
+const DI=[[0,1],[0,-1],[1,0],[-1,0]];
+function moves(B,p){ const o=[]; for(let c=0;c<36;c++) if(B[c]===p) for(const [a,d] of DI){ let r=Math.floor(c/6), q=c%6; const x=[]; while(true){ const r2=r+2*a, q2=q+2*d; if(r2<0||r2>5||q2<0||q2>5||B[(r+a)*6+q+d]!==1-p||B[r2*6+q2]!==-1) break; x.push((r+a)*6+q+d); r=r2; q=q2; o.push([c,r*6+q,x.slice()]); } } return o; }
+const play=(B,m,p)=>{ const o=B.slice(); o[m[0]]=-1; for(const k of m[2]) o[k]=-1; o[m[1]]=p; return o; };
+let nd; function ab(B,p,d,a,z){ const M=moves(B,p); if(!M.length) return -500-d; if(!d||++nd>30000) return M.length-moves(B,1-p).length*1.2; for(const m of M){ const s=-ab(play(B,m,p),1-p,d-1,-z,-a); if(s>a) a=s; if(a>=z) break; } return a; }
+function cpu(B,p,l){ const M=shuffle(moves(B,p)); if(l==='e') return Math.random()<.6?M[0]:M.reduce((a,m)=>m[2].length>a[2].length?m:a,M[0]); const d=l==='m'?1:B.filter(v=>v>=0).length<22?7:5; let bs=-1e9, r=M[0]; nd=0; for(const m of M){ const s=-ab(play(B,m,p),1-p,d,-1e9,-bs); if(s>bs){ bs=s; r=m; } } return r; }
+function reset(){ gid++; b=Array.from({length:36},(_,c)=>(Math.floor(c/6)+c)%2); const o=Math.random()<.5?[14,15]:[20,21]; o.forEach(c=>b[c]=-1); turn=0; sel=-1; last=null; hist=[]; st='play'; hideShare(); msg(LG('دورك: دوس على حجر أبيض منوّر','Your turn: tap a lit white stone')); draw(); }
+function end(w){ st='over'; if(w) store.set(K,bestOf(K,0)+1); draw(); msg(w?LG('الكمبيوتر مش لاقي نقلة. كسبت! 🏆','The computer cannot move. You win! 🏆'):LG('مفيش ليك نقلات. الكمبيوتر كسب','You have no moves. The computer wins')); sfx(w?'win':'lose'); gameOver(w?'win':'lose',LG('لعبت نطة الحجارة ضد الكمبيوتر!','I played Stone Jump vs the computer!')); }
+function go(m){ b=play(b,m,turn); last=m[1]; sel=-1; sfx(turn?'click':'ok'); turn=1-turn; if(!moves(b,turn).length) return end(turn===1); draw(); if(turn){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) go(cpu(b,1,lvC)); },450); } else msg(LG('دورك','Your turn')); }
+function undo(){ if(!hist.length||(turn&&st==='play')) return; gid++; b=hist.pop(); turn=0; sel=-1; last=null; st='play'; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+function tap(c){ if(st!=='play'||turn) return; if(b[c]===0){ sel=sel===c?-1:c; draw(); return; } if(sel<0) return; const m=moves(b,0).find(q=>q[0]===sel&&q[1]===c); if(!m){ sfx('bad'); return; } hist.push(b.slice()); go(m); }
+function draw(){ const M=st==='play'&&!turn?moves(b,0):[]; $('stats').innerHTML=`${LG('نقلاتك','Your moves')} <b>${moves(b,0).length}</b> · ${LG('نقلاته','Its moves')} <b>${moves(b,1).length}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; const T=M.filter(m=>m[0]===sel).map(m=>m[1]); $('knG').innerHTML=b.map((v,c)=>`<button data-k="${c}" aria-label="${c}" class="${c===sel?'knn-s':T.includes(c)?'knn-n':c===last?'knn-l':''} ${M.some(m=>m[0]===c)?'knn-c':''}">${v<0?'':`<b class="knn-${v}"></b>`}</button>`).join(''); }
+$('knG').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) tap(+q.dataset.k); });
+lvUI('knL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'konaneLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('نط بحساب يا {n} 🪨','Jump wisely, {n} 🪨'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة المكعب المتشقلب: وقّفه في الحفرة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="rollblock.html">
+<link rel="alternate" hreflang="en" href="en/rollblock.html">
+<meta name="description" content="العب المكعب المتشقلب أونلاين ببلاش: اقلب المستطيل على البلاط من غير ما يقع، ووقّفه واقف جوه الحفرة. مستويات مبتخلصش.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧱 المكعب المتشقلب</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الأسهم بتقلب المستطيل خطوة: واقف بياخد خانة، ونايم بياخد خانتين.</li>
+      <li>لو أي جزء خرج عن البلاط بيقع ويرجع للبداية.</li>
+      <li>وصّله للحفرة الخضرا وهو واقف.</li>
+      <li>كل مستوى ليه حل مضمون وأقل عدد نقلات مكتوب فوق. ↻ بيرجعك للبداية.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>المكعب المتشقلب: فكّر بالعكس</h2>
+    <p>لغز حركة في الفراغ.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> شوف المستطيل لازم يكون نايم فين قبل الحفرة بنقلة.<br><b>2.</b> المساحات الواسعة بتستعمل لتعديل الوضع.<br><b>3.</b> النقلة الغلط سهل ترجعها بعكسها.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخيل المكاني.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+/* أزرار لمس مرسومة على الكانفاس مع دعم أكتر من صباع والكيبورد */
+const held=new Map(), keys=new Set(); let PADS=[]; const on=k=>keys.has(k)||[...held.values()].includes(k);
+const padAt=p=>{ let b=null, bd=1e9; for(const q of PADS){ const d=Math.hypot(p.x-q[1],p.y-q[2]); if(d<q[3]+16&&d<bd){ bd=d; b=q; } } return b&&b[0]; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); const p=pt(e), k=padAt(p); try{ cv.setPointerCapture(e.pointerId); }catch(_){} held.set(e.pointerId,k); press(k,p); });
+cv.addEventListener('pointermove',e=>{ if(!held.has(e.pointerId)) return; const k=padAt(pt(e)); if(k!==held.get(e.pointerId)){ held.set(e.pointerId,k); if(k) press(k); } });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,e=>held.delete(e.pointerId)); addEventListener('blur',()=>{ keys.clear(); held.clear(); });
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',' ':'F',a:'L',d:'R',w:'U',s:'D'}; addEventListener('keydown',e=>{ const k=KM[e.key]; if(!k||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) return; e.preventDefault(); if(!keys.has(k)){ keys.add(k); press(k); } }); addEventListener('keyup',e=>keys.delete(KM[e.key]));
+function drawPads(){ x.fillStyle='#0f172a'; x.fillRect(0,402,W,H-402); for(const q of PADS){ x.fillStyle=on(q[0])?'#f59e0b':'#1e293b'; x.beginPath(); x.arc(q[1],q[2],q[3],0,7); x.fill(); x.strokeStyle='#f59e0b'; x.lineWidth=2; x.stroke(); txt(q[4],q[1],q[2]+1,q[3]*.8); } }
+
+const K='rollblockBest', C=9, R=9, S=38, OX=9, OY=46, DV={U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}; PADS=[['U',110,430,28,'▲'],['D',110,508,28,'▼'],['L',58,469,28,'◀'],['R',162,469,28,'▶'],['F',300,469,30,'↻']]; let F, s0, p, goal, par, mv, lv, st='play', an=null, t=0;
+/* الحالة [صف, عمود, وضع]: 0 واقف، 1 نايم بالعرض، 2 نايم بالطول */
+const cells=p=>p[2]===0?[[p[0],p[1]]]:p[2]===1?[[p[0],p[1]],[p[0],p[1]+1]]:[[p[0],p[1]],[p[0]+1,p[1]]]; const okP=(f,p)=>cells(p).every(([r,c])=>r>=0&&c>=0&&r<R&&c<C&&f[r*C+c]);
+function roll(p,k){ const [r,c,o]=p; if(o===0) return k==='U'?[r-2,c,2]:k==='D'?[r+1,c,2]:k==='L'?[r,c-2,1]:[r,c+1,1]; if(o===1) return k==='U'?[r-1,c,1]:k==='D'?[r+1,c,1]:k==='L'?[r,c-1,0]:[r,c+2,0]; return k==='U'?[r-1,c,0]:k==='D'?[r+2,c,0]:k==='L'?[r,c-1,2]:[r,c+1,2]; }
+function bfs(f,s){ const D={[s]:0}, Q=[s]; while(Q.length){ const q=Q.shift(); for(const k in DV){ const n=roll(q,k); if(okP(f,n)&&!(n in D)){ D[n]=D[q]+1; Q.push(n); } } } return D; }
+function level(n){ lv=n; store.set('rollblockLv',n); let rnd=n*7919+17; const rr=()=>{ rnd=(rnd*1103515245+12345)%2147483648; return rnd/2147483648; }; const want=Math.min(22,4+Math.floor(n*.75)); let best=null; for(let i=0;i<260;i++){ const f=Array(R*C).fill(0); let r=1+Math.floor(rr()*(R-2)), c=1+Math.floor(rr()*(C-2)); const w=5+Math.floor(rr()*5); for(let j=0;j<w;j++){ const h=1+Math.floor(rr()*3), q=1+Math.floor(rr()*3); for(let a=0;a<h;a++) for(let b=0;b<q;b++) if(r+a<R&&c+b<C) f[(r+a)*C+c+b]=1; r=Math.max(0,Math.min(R-1,r+Math.floor(rr()*5)-2)); c=Math.max(0,Math.min(C-1,c+Math.floor(rr()*5)-2)); f[r*C+c]=1; } const ce=[...f.keys()].filter(k=>f[k]); const k=ce[Math.floor(rr()*ce.length)], s=[Math.floor(k/C),k%C,0], D=bfs(f,s); let g=null, gd=0; for(const q in D){ const a=q.split(',').map(Number); if(a[2]===0&&D[q]>gd&&D[q]<=want+2){ gd=D[q]; g=a; } } if(g&&(!best||Math.abs(gd-want)<Math.abs(best.d-want))) best={f,s,g,d:gd}; if(best&&best.d>=want) break; } F=best.f; s0=best.s; goal=best.g; par=best.d; p=s0.slice(); mv=0; st='play'; an=null; msg(''); }
+function press(k){ if(st!=='play') return; if(k==='F'){ p=s0.slice(); mv=0; an=null; sfx('click'); return; } if(!DV[k]||an) return; const n=roll(p,k); mv++; an={a:p,b:n,t:0}; sfx('click'); if(!okP(F,n)){ st='fall'; t=.75; return; } p=n; if(n[2]===0&&n[0]===goal[0]&&n[1]===goal[1]){ st='win'; t=1; sfx('win'); const L=lv; if(L>bestOf(K,0)) store.set(K,L); showBest(K); msg(mv<=par?LG('أقل عدد نقلات! ⭐','Fewest moves! ⭐'):LG(`خلصت في ${mv} نقلة`,`Done in ${mv} moves`)); } }
+function step(dt){ if(an){ an.t+=dt/.13; if(an.t>=1) an=null; } if(st==='fall'){ t-=dt; if(t<=0){ st='play'; p=s0.slice(); mv=0; an=null; sfx('bad'); msg(LG('وقع! من الأول','It fell! From the start')); } } else if(st==='win'){ t-=dt; if(t<=0) level(lv+1); } }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); for(let r=0;r<R;r++) for(let c=0;c<C;c++) if(F[r*C+c]){ const X=OX+c*S, Y=OY+r*S; x.fillStyle='#475569'; x.fillRect(X+1,Y+6,S-2,S-1); x.fillStyle=(r+c)%2?'#cbd5e1':'#e2e8f0'; x.fillRect(X+1,Y+1,S-2,S-3); } const gx=OX+goal[1]*S, gy=OY+goal[0]*S; x.fillStyle='#14532d'; x.fillRect(gx+3,gy+3,S-6,S-7); x.strokeStyle='#22c55e'; x.lineWidth=3; x.strokeRect(gx+4,gy+4,S-8,S-9);
+  const bx=q=>{ const w=q[2]===1?2:1, h=q[2]===2?2:1; return [OX+q[1]*S+4,OY+q[0]*S+3,w*S-8,h*S-9,q[2]===0?13:5]; }; let q=bx(p); if(an){ const a=bx(an.a), b=bx(an.b), e=Math.min(1,an.t); q=a.map((v,i)=>v+(b[i]-v)*e); } else if(st==='fall') q=bx(p); if(st==='fall'&&!an) x.globalAlpha=Math.max(0,t/.75); const z=st==='win'?Math.max(0,1-(1-t)*2):1; if(z>0){ x.fillStyle='#9a3412'; x.beginPath(); x.roundRect(q[0],q[1]-q[4]*z,q[2],q[3]+q[4]*z,4); x.fill(); x.fillStyle='#f97316'; x.beginPath(); x.roundRect(q[0],q[1]-q[4]*z,q[2],q[3],4); x.fill(); x.fillStyle='#fdba74'; x.fillRect(q[0]+4,q[1]-q[4]*z+4,q[2]-8,4); } x.globalAlpha=1; drawPads(); txt(LG('مستوى ','Level ')+lv,12,24,18,'#fff','left'); txt(LG('نقلات ','Moves ')+mv,185,24,16); txt(LG('الأقل ','Best ')+par,W-12,24,16,'#86efac','right'); }
+showBest(K); level(Math.max(1,store.get('rollblockLv',1)||1)); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('اقلبها صح يا {n} 🧱','Tip it right, {n} 🧱'));
+
+</script>
+</body>
+</html>

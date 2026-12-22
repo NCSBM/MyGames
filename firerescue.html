@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة إنقاذ القطط: نطّطهم لحد العربية | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="firerescue.html">
+<link rel="alternate" hreflang="en" href="en/firerescue.html">
+<meta name="description" content="العب إنقاذ القطط أونلاين ببلاش: القطط بتنط من العمارة وإنت بتحرّك النطاطة تحتهم لحد ما يوصلوا عربية المطافي.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚒 إنقاذ القطط</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب صباعك يمين وشمال عشان تحرّك النطاطة.</li>
+      <li>كل قطة بتنط 3 نطات لحد ما توصل العربية.</li>
+      <li>كل قطة توصل بنقطة، وكل 10 السرعة بتزيد.</li>
+      <li>لو 3 قطط فاتوك تخلص.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>إنقاذ القطط: ركز على الأوطى</h2>
+    <p>لعبة كلاسيكية لتوزيع الانتباه.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> بُص على القطة اللي نازلة دلوقتي مش اللي طالعة.<br><b>2.</b> القطة اللي قربت من العربية نطاتها أوطى وأسرع.<br><b>3.</b> ارجع للنص لما يكون فيه وقت.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي توزيع الانتباه والسرعة.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='firerescueBest', GY=430, PX=[52,118,205,280,338], PT_=[1.5,1.75,1.45,1.05], HT=[0,200,130,70], E=['🐱','😺','😸','🐈']; let ct, tx, gx, score, ms, nx, st='ready', nt, sp, ks=new Set(), pf;
+function reset(){ ct=[]; tx=gx=118; score=0; ms=0; nx=.3; nt=0; sp=1; pf=[]; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+/* كل قطة: مرحلة s ووقت t. أوقات النزول بتتباعد عشان دايما فيه حل */
+const lands=c=>{ const o=[]; let T=-c.t; for(let s=c.s;s<3;s++){ T+=PT_[s]; o.push([T,PX[s+1]]); } return o; };
+function spawn(){ const n={s:0,t:0,e:E[Math.floor(Math.random()*4)],w:Math.floor(Math.random()*3)}; const A=lands(n), B=ct.filter(c=>!c.d).flatMap(lands); for(const [a,X] of A) for(const [b,Y] of B) if(Math.abs(a-b)<.16+Math.abs(X-Y)/430) return false; ct.push(n); return true; }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } gx=pt(e).x; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'||e.buttons) gx=pt(e).x; }); addEventListener('keydown',e=>{ if(e.key.startsWith('Arrow')){ if(st==='ready'){ st='play'; msg(''); } ks.add(e.key); } }); addEventListener('keyup',e=>ks.delete(e.key));
+const pos=c=>{ if(c.d) return [c.x,GY+8]; const q=c.t/PT_[c.s], a=c.s?PX[c.s]:44, b=PX[c.s+1], y0=c.s?GY-14:120+c.w*62; if(!c.s) return [a+(b-a)*Math.sqrt(q),y0-Math.sin(Math.min(1,q*2.2)*Math.PI)*14+(GY-14-y0)*q*q]; const e=c.s===3?GY-44:GY-14; return [a+(b-a)*q,y0+(e-y0)*q-4*HT[c.s]*q*(1-q)]; };
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; const V=560*dt; if(ks.has('ArrowLeft')) gx=tx-60; if(ks.has('ArrowRight')) gx=tx+60; tx+=Math.max(-V,Math.min(V,Math.max(70,Math.min(310,gx))-tx)); sp=Math.min(2.1,1+Math.floor(score/10)*.09); const d=dt*sp; nx-=d; if(nx<=0) nx=spawn()?Math.max(.75,2.5-score*.03)*(.7+Math.random()*.6):.12; for(const c of ct.slice()){ if(c.d){ c.d-=dt; c.x+=90*dt; if(c.d<=0) ct.splice(ct.indexOf(c),1); continue; } c.t+=d; if(c.t>=PT_[c.s]){ c.t-=PT_[c.s]; if(c.s===3){ ct.splice(ct.indexOf(c),1); score++; pf.push({t:.8}); sfx('ok'); continue; } if(Math.abs(tx-PX[c.s+1])<47){ c.s++; sfx('click'); } else { c.d=1; c.x=PX[c.s+1]; ms++; sfx('bad'); if(ms>=3){ st='over'; nt=.7; finish(K,score,'قطة','cats',`أنقذت ${score} قطة!`,`I rescued ${score} cats!`); return; } } } } }
+function render(){ x.fillStyle='#1e3a8a'; x.fillRect(0,0,W,H); x.fillStyle='#fef9c3'; x.beginPath(); x.arc(300,80,24,0,7); x.fill(); x.fillStyle='#3f6212'; x.fillRect(0,GY+18,W,H); x.fillStyle='#9f1239'; x.fillRect(0,70,66,GY-52); for(let i=0;i<5;i++){ x.fillStyle=i<3?'#f97316':'#fde68a'; x.fillRect(12,96+i*62,40,36); if(i<3) emo('🔥',20+(i%2)*22,122+i*62,24+Math.sin(Date.now()/120+i)*3); } emo('🚒',322,GY-6,66); x.strokeStyle='#ffffff22'; x.lineWidth=2; for(const X of PX.slice(1,4)){ x.beginPath(); x.moveTo(X-14,GY+30); x.lineTo(X+14,GY+30); x.stroke(); }
+  x.strokeStyle='#e2e8f0'; x.lineWidth=5; x.beginPath(); x.moveTo(tx-40,GY); x.quadraticCurveTo(tx,GY+10,tx+40,GY); x.stroke(); x.lineWidth=3; x.beginPath(); x.moveTo(tx-36,GY); x.lineTo(tx-42,GY+22); x.moveTo(tx+36,GY); x.lineTo(tx+42,GY+22); x.stroke(); x.fillStyle='#000'; emo('👨‍🚒',tx-52,GY+12,26); emo('👩‍🚒',tx+52,GY+12,26); for(const c of ct){ const [X,Y]=pos(c); if(c.d) emo('🙀',X,Y+6,28); else { x.save(); x.translate(X,Y); x.rotate(c.s?c.t/PT_[c.s]*Math.PI*2:0); emo(c.e,0,0,30); x.restore(); } } for(const p of pf) txt('+1',322,GY-60-(.8-p.t)*40,22,'#fde047'); txt('🐱 '+score,12,26,22,'#fff','left'); txt('🙀 \u2066'+ms+'/3\u2069',W-12,26,18,'#fff','right'); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('القطط مستنياك يا {n} 🚒','The cats need you, {n} 🚒'));
+
+</script>
+</body>
+</html>

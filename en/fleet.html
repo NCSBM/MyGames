@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hidden Fleet: Find Every Ship by Logic | Games World</title>
+<link rel="alternate" hreflang="ar" href="../fleet.html">
+<link rel="alternate" hreflang="en" href="fleet.html">
+<meta name="description" content="Play Hidden Fleet online for free: a one-player logic puzzle. Numbers tell how many ship cells are in each row and column.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>⚓ Hidden Fleet</h1>
+  <div class="opts" style="justify-content:center" id="flL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="flt-g" id="flG" dir="ltr"></div>
+  <div class="flt-l" id="flS" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 Hint</button> <button class="btn" onclick="clr()">🧹 Clear</button> <button class="btn" onclick="gen()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Numbers tell how many ship cells are in that row or column.</li>
+      <li>Ships never touch, not even diagonally.</li>
+      <li>The fleet is listed under the board and fades as you find ships.</li>
+      <li>Tap once for ship, twice for water, three times to clear. Cells with a yellow frame are given.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Hidden Fleet: start with zero</h2>
+    <p>The puzzle version of sea battle.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Fill zero rows with water first.<br><b>2.</b> Look for the place of the largest ship.<br><b>3.</b> The corners around any ship cell are water.</p>
+    <h3>Why play</h3>
+    <p>It builds logic and elimination.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='fleetBest', FL={5:[3,2,1,1],6:[3,2,2,1,1],7:[4,3,2,2,1,1],8:[4,3,3,2,2,1,1,1]}; let N, sol, gv, B, rc, cc, t0, t1, pen, won, lvC=store.get('fleetLvl','6');
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+function places(l){ const o=[]; for(let r=0;r<N;r++) for(let c=0;c<N;c++){ if(c+l<=N) o.push(Array.from({length:l},(_,i)=>r*N+c+i)); if(l>1&&r+l<=N) o.push(Array.from({length:l},(_,i)=>(r+i)*N+c)); } return o; }
+const around=c=>{ const r=Math.floor(c/N), q=c%N, o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) if(r+a>=0&&q+b>=0&&r+a<N&&q+b<N) o.push((r+a)*N+q+b); return o; };
+function count(){ const F=FL[N], P={}; for(const l of new Set(F)) P[l]=places(l).filter(p=>p.every(c=>gv[c]!==2)); const R=rc.slice(), C=cc.slice(), bl=Array(N*N).fill(0), oc=Array(N*N).fill(0); let f=0, it=0; const must=gv.map((v,c)=>v===1?c:-1).filter(c=>c>=0); (function go(i,from){ if(f>1||++it>60000) return; if(i===F.length){ if(R.every(v=>!v)&&must.every(c=>oc[c])) f++; return; } const L=P[F[i]]; for(let k=from;k<L.length;k++){ const p=L[k]; if(p.some(c=>bl[c])) continue; let ok=true; for(const c of p){ R[Math.floor(c/N)]--; C[c%N]--; oc[c]=1; } for(const c of p) if(R[Math.floor(c/N)]<0||C[c%N]<0) ok=false; if(ok){ const s=new Set(p.flatMap(around)); s.forEach(c=>bl[c]++); go(i+1,F[i+1]===F[i]?k+1:0); s.forEach(c=>bl[c]--); } for(const c of p){ R[Math.floor(c/N)]++; C[c%N]++; oc[c]=0; } if(f>1) return; } })(0,0); return it>60000?9:f; }
+function gen(){ N=+lvC; while(true){ sol=Array(N*N).fill(0); const bl=new Set(); let ok=true; for(const l of FL[N]){ const o=places(l).filter(p=>p.every(c=>!bl.has(c))); if(!o.length){ ok=false; break; } const p=o[Math.floor(Math.random()*o.length)]; p.forEach(c=>{ sol[c]=1; around(c).forEach(k=>bl.add(k)); }); } if(!ok) continue; rc=Array(N).fill(0); cc=Array(N).fill(0); sol.forEach((v,c)=>{ if(v){ rc[Math.floor(c/N)]++; cc[c%N]++; } }); gv=Array(N*N).fill(0); let z=0; const Q=shuffle([...Array(N*N).keys()]).sort((a,b)=>(rc[Math.floor(a/N)]*cc[a%N]?0:1)-(rc[Math.floor(b/N)]*cc[b%N]?0:1)); while(count()!==1&&z<N+2){ gv[Q[z]]=sol[Q[z]]?1:2; z++; } if(z>=N+2) continue; break; } pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('دوسة سفينة، دوستين ميه','One tap ship, two taps water')); }
+function clr(q){ if(won&&!q) return; B=gv.slice(); won=false; draw(); }
+function check(){ if(sol.every((v,c)=>v===(B[c]===1?1:0))) record('الأسطول كله ظهر في # ثانية 🏆','Fleet found in # seconds 🏆','لقيت الأسطول المستخبي في # ثانية!','I found the Hidden Fleet in # seconds!'); }
+function tap(c){ if(won||gv[c]) return; if(!t0) t0=Date.now(); B[c]=(B[c]+1)%3; sfx('click'); check(); draw(); }
+function hint(){ if(won) return; const o=[...B.keys()].filter(c=>B[c]!==(sol[c]?1:2)); if(!o.length) return; if(!t0) t0=Date.now(); const s=o.filter(c=>sol[c]), L=Math.random()<.6&&s.length?s:o, k=L[Math.floor(Math.random()*L.length)]; B[k]=sol[k]?1:2; pen+=10; check(); draw(); }
+function found(){ const F=[], sn=new Set(), S=c=>B[c]===1; for(let c=0;c<N*N;c++) if(S(c)&&!sn.has(c)){ const g=[c]; sn.add(c); for(const d of [1,N]){ let k=c+d; while(k<N*N&&(d===N||k%N)&&S(k)){ if(!sn.has(k)){ sn.add(k); g.push(k); } k+=d; } } const cl=k=>{ const q=k%N; return [q&&k-1,q<N-1&&k+1,k>=N&&k-N,k<N*N-N&&k+N].filter(j=>j!==false&&j!==0||j===0&&(k===1||k===N)).every(j=>g.includes(j)||B[j]===2||rc[Math.floor(j/N)]===B.filter((v,i)=>v===1&&Math.floor(i/N)===Math.floor(j/N)).length||cc[j%N]===B.filter((v,i)=>v===1&&i%N===j%N).length); }; if(g.every(cl)) F.push(g.length); } return F; }
+function draw(){ stat(); const R=Array(N).fill(0), C=Array(N).fill(0); B.forEach((v,c)=>{ if(v===1){ R[Math.floor(c/N)]++; C[c%N]++; } }); const cl=(a,b)=>a===b?'flt-ok':a>b?'flt-no':''; $('flG').style.gridTemplateColumns=`repeat(${N+1},1fr)`; let h=''; for(let r=0;r<N;r++){ for(let q=0;q<N;q++){ const c=r*N+q, v=B[c], S=(a,b)=>r+a>=0&&r+a<N&&q+b>=0&&q+b<N&&B[(r+a)*N+q+b]===1, W=(a,b)=>r+a<0||r+a>=N||q+b<0||q+b>=N||B[(r+a)*N+q+b]===2; const dg=v===1&&(S(-1,-1)||S(-1,1)||S(1,-1)||S(1,1)); h+=`<button data-k="${c}" aria-label="${c}" class="${v===1?'flt-s':v===2?'flt-w':''} ${v===1&&W(0,1)?'flt-R':''} ${v===1&&W(0,-1)?'flt-L':''} ${v===1&&W(-1,0)?'flt-U':''} ${v===1&&W(1,0)?'flt-D':''} ${gv[c]?'flt-f':''} ${dg?'flt-e':''}">${v===2?'~':''}</button>`; } h+=`<i class="${cl(R[r],rc[r])}">${rc[r]}</i>`; } for(let q=0;q<N;q++) h+=`<i class="${cl(C[q],cc[q])}">${cc[q]}</i>`; $('flG').innerHTML=h+'<i></i>'; const F=found(); $('flS').innerHTML=FL[N].map(l=>{ const i=F.indexOf(l); if(i>=0) F.splice(i,1); return `<span class="${i>=0?'flt-x':''}">${'<b></b>'.repeat(l)}</span>`; }).join(''); }
+$('flG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+lvUI('flL',[['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7'],['8','8×8','8×8']],lvC,'fleetLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('البحر مليان أسرار يا {n} ⚓','The sea hides secrets, {n} ⚓'));
+
+</script>
+</body>
+</html>
