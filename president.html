@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الريس: خلّص ورقك الأول | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="president.html">
+<link rel="alternate" hreflang="en" href="en/president.html">
+<meta name="description" content="العب الريس أونلاين ببلاش: لعبة كوتشينة ضد 3 لاعبين كمبيوتر، نزّل ورق أعلى من اللي قبلك وخلّص الأول عشان تبقى الريس.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎩 الريس</h1>
+  <div class="opts" style="justify-content:center" id="prL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="prs-o" id="prO"></div>
+  <div class="prs-m" id="prM" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="prs-h" id="prH" dir="ltr"></div>
+  <div class="controls"><button class="btn" id="prB" onclick="drop()">⬆️ انزل</button> <button class="btn" id="prP" onclick="pass()">✋ باص</button> <button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الترتيب من الصغير للكبير: 3 لحد الـK وبعدها A وبعدها 2 أقوى ورقة.</li>
+      <li>اللي يبدأ ينزّل ورقة أو أكتر من نفس الرقم.</li>
+      <li>اللي بعده لازم ينزّل نفس العدد برقم أعلى، أو يقول باص ويخرج من اللفة.</li>
+      <li>لو الكل باص، آخر واحد نزّل يبدأ من جديد. الأول ياخد 3 نقط والتاني 2 والتالت 1. أول واحد يوصل 12 يكسب.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الريس: خلّي القوي للآخر</h2>
+    <p>لعبة كوتشينة مشهورة بأسماء كتير.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> ابدأ بأصغر ورقك.<br><b>2.</b> متفكّش الجوزين إلا لو مضطر.<br><b>3.</b> خلي الـ2 عشان تاخد الدور وتخلّص.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط وإدارة الورق.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='presidentWins', RK=['3','4','5','6','7','8','9','10','J','Q','K','A','2'], SU='♠♥♣♦', NM=LG(['إنت','نور','عمر','ليلى'],['You','Nora','Omar','Layla']), AV=['🙂','👩','👨','👧']; let HA, cur, ps, turn, od, pts, sel, st, gid=0, lead=0, rnd, lvC=store.get('presidentLvl','m');
+const rk=c=>c>>2;
+function reset(){ pts=[0,0,0,0]; rnd=0; lead=Math.floor(Math.random()*4); hideShare(); deal(); }
+function deal(){ gid++; rnd++; const d=shuffle([...Array(52).keys()]); HA=[0,1,2,3].map(i=>d.slice(i*13,i*13+13).sort((a,b)=>a-b)); cur=null; ps=[0,0,0,0]; od=[]; sel=[]; turn=lead; st='play'; tell(); draw(); next(); }
+function tell(){ msg(turn?LG(`دور ${NM[turn]}`,`${NM[turn]} to play`):cur?LG(`دورك: ${cur.c.length} ورق أعلى من ${RK[cur.r]} أو باص`,`Your turn: ${cur.c.length} card(s) above ${RK[cur.r]}, or pass`):LG('إنت اللي بتبدأ: نزّل اللي عايزه','You lead: play what you like')); }
+function next(){ if(st!=='play'||!turn) return; const g=gid; setTimeout(function f(){ if(g!==gid) return; if(typeof GWP!=='undefined'&&GWP.paused) return setTimeout(f,300); act(turn,ai(turn,lvC)); },750); }
+function legal(h,c){ if(!c.length||c.some(q=>rk(q)!==rk(c[0]))) return false; return !cur||(c.length===cur.c.length&&rk(c[0])>cur.r); }
+function ai(p,l){ const G={}; HA[p].forEach(c=>(G[rk(c)]=G[rk(c)]||[]).push(c)); const R=Object.keys(G).map(Number).sort((a,b)=>a-b), mn=Math.min(...HA.map((h,i)=>i===p||!h.length?99:h.length)); if(!cur){ if(l==='e'&&Math.random()<.4) return [G[R[Math.floor(Math.random()*R.length)]][0]]; if(l==='h'&&R.length===2) return G[R[1]]; if(l==='h'&&mn===1){ const m=R.filter(r=>G[r].length>1); if(m.length) return G[m[0]]; return G[R[R.length-1]]; } return G[R[0]]; } const n=cur.c.length, O=R.filter(r=>r>cur.r&&G[r].length>=n); if(!O.length) return null; if(l==='e') return Math.random()<.25?null:G[O[0]].slice(0,n); const ex=O.filter(r=>G[r].length===n), r=ex.length?ex[0]:O[0], brk=!ex.length; const ur=mn<=4||HA[p].length<=5; if(r>=11&&!ur&&Math.random()<(l==='h'?.6:.35)) return null; if(brk&&!ur&&r>=7&&Math.random()<.5) return null; return G[r].slice(0,n); }
+function act(p,c){ if(st!=='play'||turn!==p) return; if(c){ if(!legal(HA[p],c)) return; HA[p]=HA[p].filter(q=>!c.includes(q)); cur={c,r:rk(c[0]),p}; sfx('click'); if(!HA[p].length){ od.push(p); if(!p) sfx('win'); if(od.length===3){ od.push([0,1,2,3].find(q=>HA[q].length)); return endR(); } } } else { if(!cur) return; ps[p]=1; } sel=[]; adv(); tell(); draw(); next(); }
+function adv(){ for(let i=1;i<=4;i++){ const q=(turn+i)%4; if(q===cur.p){ let l=q; while(!HA[l].length) l=(l+1)%4; cur=null; ps=[0,0,0,0]; turn=l; return; } if(HA[q].length&&!ps[q]){ turn=q; return; } } }
+function endR(){ od.forEach((p,i)=>pts[p]+=3-i); lead=od[3]; st='round'; sel=[]; const w=pts.map((v,i)=>i).filter(i=>pts[i]>=12).sort((a,b)=>pts[b]-pts[a]||od.indexOf(a)-od.indexOf(b)); if(w.length){ st='over'; const r=w[0]===0?'win':'lose'; if(r==='win') store.set(K,bestOf(K,0)+1); draw(); msg(LG(`${w[0]?NM[w[0]]+' بقى الريس':'إنت الريس! 🎩'}`,`${w[0]?NM[w[0]]+' is the president':'You are the president! 🎩'}`)); sfx(r); gameOver(r,LG('لعبت الريس ضد 3 لاعبين!','I played President vs 3 players!')); return; } draw(); msg(LG(`الجولة خلصت: الأول ${NM[od[0]]}. دوس "كمّل"`,`Round over: ${NM[od[0]]} went out first. Press "Next"`)); }
+function drop(){ if(st==='round') return deal(); if(st==='over') return reset(); if(turn) return; if(!legal(HA[0],sel)){ sfx('bad'); msg(cur?LG(`لازم ${cur.c.length} ورق من نفس الرقم وأعلى من ${RK[cur.r]}`,`You need ${cur.c.length} of one rank, above ${RK[cur.r]}`):LG('اختار ورق من نفس الرقم','Choose cards of one rank')); return; } act(0,sel.slice()); }
+function pass(){ if(st==='play'&&!turn&&cur) act(0,null); }
+function tap(c){ if(st!=='play'||turn) return; const G=HA[0].filter(q=>rk(q)===rk(c)); if(cur){ if(sel.includes(c)) sel=[]; else if(rk(c)>cur.r&&G.length>=cur.c.length) sel=[c,...G.filter(q=>q!==c)].slice(0,cur.c.length); else return sfx('bad'); } else if(sel.includes(c)) sel=sel.filter(q=>q!==c); else sel=sel.length&&rk(sel[0])===rk(c)?[...sel,c]:[c]; draw(); }
+const cd=(c,k,d)=>`<${d?'button':'span'} class="prs-c ${c%4%2?'prs-r':''} ${k}" ${d?`data-k="${c}"`:''}>${RK[rk(c)]}<br>${SU[c%4]}</${d?'button':'span'}>`;
+function draw(){ $('stats').innerHTML=`${LG('نقطك','Your points')} <b>${pts[0]}</b> ${LG('من','of')} 12 · ${LG('جولة','Round')} <b>${rnd}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; const m=i=>od.includes(i)?['🎩','🥈','🥉','🐢'][od.indexOf(i)]:''; $('prO').innerHTML=[1,2,3].map(i=>`<div class="${st==='play'&&turn===i?'prs-t':''} ${ps[i]?'prs-p':''}">${AV[i]} ${NM[i]} ${m(i)}<br>🂠 <b>${HA[i].length}</b> · ⭐ <b>${pts[i]}</b>${ps[i]?'<br>'+LG('باص','pass'):''}</div>`).join(''); $('prM').innerHTML=cur?cur.c.map(c=>cd(c,'',0)).join('')+`<span style="color:#fff;margin:0 8px">${AV[cur.p]} ${NM[cur.p]}</span>`:`<span style="color:#fff">${LG('الترابيزة فاضية','The table is empty')}</span>`; $('prH').innerHTML=HA[0].map(c=>cd(c,(sel.includes(c)?'prs-s ':'')+(st==='play'&&!turn&&cur&&!(rk(c)>cur.r&&HA[0].filter(q=>rk(q)===rk(c)).length>=cur.c.length)?'prs-d':''),1)).join('')||(st==='play'?LG('خلّصت ورقك! '+m(0),'You are out! '+m(0)):''); $('prB').textContent=st==='round'?LG('▶️ كمّل','▶️ Next'):LG('⬆️ انزل','⬆️ Play'); }
+$('prH').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+lvUI('prL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'presidentLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('الكرسي مستنيك يا {n} 🎩','The top seat awaits, {n} 🎩'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gather Together: Join All Your Pieces | Games World</title>
+<link rel="alternate" hreflang="ar" href="../loa.html">
+<link rel="alternate" hreflang="en" href="loa.html">
+<meta name="description" content="Play Gather Together online for free against the computer: move your pieces until they all touch in one group before your rival does.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🫂 Gather Together</h1>
+  <div class="opts" style="justify-content:center" id="loL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <svg class="loa-g" id="loG" viewBox="0 0 384 384"></svg>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are blue. A piece moves in any straight or diagonal direction.</li>
+      <li>It must move exactly as many squares as there are pieces on that whole line (yours and the rival’s).</li>
+      <li>You may jump over your own pieces, but not over rival pieces.</li>
+      <li>Landing on a rival piece captures it. Whoever has all pieces touching (diagonals count) wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Gather Together: capturing is not always good</h2>
+    <p>A board game unlike chess or checkers.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Gather toward the middle.<br><b>2.</b> Capturing makes it easier for your rival to join up.<br><b>3.</b> Block the path of the far rival piece.</p>
+    <h3>Why play</h3>
+    <p>It trains counting and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='loaWins', DR=[[0,1],[1,0],[1,1],[1,-1]]; let b, turn, st, sel, last, hist, gid=0, lvC=store.get('loaLvl','m');
+const LN=[]; for(let c=0;c<64;c++) LN.push(DR.map(([a,d])=>{ let r=Math.floor(c/8), q=c%8; while(r-a>=0&&q-d>=0&&q-d<8&&(a||d)){ r-=a; q-=d; } const o=[]; while(r<8&&q<8&&q>=0){ o.push(r*8+q); r+=a; q+=d; } return {o,i:o.indexOf(c)}; }));
+function mvs(B,c){ const p=B[c], M=[]; for(const {o,i} of LN[c]){ let n=0; for(const q of o) if(B[q]>=0) n++; for(const s of [-1,1]){ const t=i+s*n; if(t<0||t>=o.length||B[o[t]]===p) continue; let ok=true; for(let k=i+s;k!==t;k+=s) if(B[o[k]]===1-p){ ok=false; break; } if(ok) M.push(o[t]); } } return M; }
+function all(B,p){ const M=[]; for(let c=0;c<64;c++) if(B[c]===p) for(const t of mvs(B,c)) M.push([c,t]); return M; }
+const NB8=Array.from({length:64},(_,c)=>{ const o=[]; for(let a=-1;a<2;a++) for(let d=-1;d<2;d++){ const r=Math.floor(c/8)+a, q=c%8+d; if((a||d)&&r>=0&&q>=0&&r<8&&q<8) o.push(r*8+q); } return o; });
+function grp(B,p){ const sn=new Uint8Array(64); let n=0; for(let c=0;c<64;c++) if(B[c]===p&&!sn[c]){ n++; const Q=[c]; sn[c]=1; while(Q.length) for(const q of NB8[Q.pop()]) if(B[q]===p&&!sn[q]){ sn[q]=1; Q.push(q); } } return n; }
+function sd(B,p){ let X=0,Y=0,n=0; for(let c=0;c<64;c++) if(B[c]===p){ X+=c%8; Y+=c>>3; n++; } X/=n; Y/=n; let s=0; for(let c=0;c<64;c++) if(B[c]===p) s+=Math.max(Math.abs(c%8-X),Math.abs((c>>3)-Y)); return -s/n*12-grp(B,p)*4-(Math.abs(X-3.5)+Math.abs(Y-3.5))*1.5; }
+/* p اللي لعب دلوقتي */
+const fin=(B,p)=>grp(B,p)===1?p:grp(B,1-p)===1?1-p:-1;
+function ab(B,p,d,a,z){ if(!d) return sd(B,p)-sd(B,1-p); const M=all(B,p); if(!M.length) return -sd(B,1-p); let bs=-1e9; M.sort((x,y)=>(B[y[1]]>=0)-(B[x[1]]>=0)); for(const [f,t] of M){ const c=B[t]; B[t]=p; B[f]=-1; const w=fin(B,p), v=w<0?-ab(B,1-p,d-1,-z,-a):w===p?1000+d:-1000-d; B[f]=p; B[t]=c; if(v>bs) bs=v; if(v>a) a=v; if(a>=z) break; } return bs; }
+function cpu(B,p,l){ const M=shuffle(all(B,p)); if(!M.length) return null; if(l==='e'&&Math.random()<.3) return M[0]; const d=l==='h'?2:l==='m'?1:0; const L=M.map(m=>{ const [f,t]=m, c=B[t]; B[t]=p; B[f]=-1; const w=fin(B,p), v=w<0?sd(B,p)-sd(B,1-p):w===p?1e4:-1e4; B[f]=p; B[t]=c; return [v,m]; }).sort((x,y)=>y[0]-x[0]); if(L[0][0]===1e4) return L[0][1]; let bs=-1e9, r=L[0][1]; for(const [v0,m] of L){ const [f,t]=m, c=B[t]; let v=v0; if(d&&v0>-1e4){ B[t]=p; B[f]=-1; v=-ab(B,1-p,d,-1e9,-bs); B[f]=p; B[t]=c; } if(v>bs){ bs=v; r=m; } } return r; }
+function reset(){ gid++; b=Array(64).fill(-1); for(let i=1;i<7;i++){ b[i]=b[56+i]=0; b[i*8]=b[i*8+7]=1; } turn=0; sel=-1; last=null; hist=[]; st='play'; hideShare(); msg(LG('دورك: اختار قطعة زرقا','Your turn: choose a blue piece')); draw(); }
+function end(r){ st='over'; sel=-1; if(r==='win') store.set(K,bestOf(K,0)+1); draw(); msg(r==='win'?LG('لمّيت الشمل. كسبت! 🏆','All together. You win! 🏆'):LG('الكمبيوتر لمّ قطعه الأول','The computer gathered first')); sfx(r==='win'?'win':'lose'); gameOver(r,LG('لعبت لمّ الشمل ضد الكمبيوتر!','I played Gather Together vs the computer!')); }
+function go(m){ if(m){ b[m[1]]=b[m[0]]; b[m[0]]=-1; last=m; sfx('click'); } sel=-1; const w=fin(b,turn); if(w>=0) return end(w?'lose':'win'); turn=1-turn; draw(); if(turn){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) go(cpu(b,1,lvC)); },350); } else if(!all(b,0).length) go(null); else msg(LG('دورك','Your turn')); }
+function undo(){ if(!hist.length||(turn&&st==='play')) return; gid++; b=hist.pop(); turn=0; sel=-1; last=null; st='play'; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+function tap(c){ if(st!=='play'||turn) return; if(b[c]===0){ sel=sel===c?-1:c; if(sel>=0&&!mvs(b,c).length) msg(LG('القطعة دي مقفولة','That piece cannot move')); draw(); return; } if(sel>=0&&mvs(b,sel).includes(c)){ hist.push(b.slice()); go([sel,c]); } }
+function draw(){ $('stats').innerHTML=`${LG('مجموعاتك','Your groups')} <b>${grp(b,0)}</b> · ${LG('مجموعات الكمبيوتر','Computer groups')} <b>${grp(b,1)}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; const T=sel>=0?mvs(b,sel):[]; let h=''; for(let c=0;c<64;c++){ const X=c%8*48, Y=(c>>3)*48; h+=`<rect x="${X}" y="${Y}" width="48" height="48" fill="${last&&last.includes(c)?'#fcd34d':(c+(c>>3))%2?'#d6b48a':'#f1dfc2'}"/>`; if(b[c]>=0) h+=`<circle cx="${X+24}" cy="${Y+24}" r="18" fill="${b[c]?'#ef4444':'#2563eb'}" stroke="${c===sel?'#facc15':b[c]?'#7f1d1d':'#1e3a8a'}" stroke-width="${c===sel?6:3}"/><circle cx="${X+24}" cy="${Y+24}" r="9" fill="none" stroke="#fff8" stroke-width="3"/>`; if(T.includes(c)) h+=`<circle cx="${X+24}" cy="${Y+24}" r="${b[c]>=0?21:9}" fill="${b[c]>=0?'none':'#16a34a'}" stroke="#16a34a" stroke-width="4"/>`; } $('loG').innerHTML=h; }
+$('loG').addEventListener('click',e=>{ const r=$('loG').getBoundingClientRect(), z=8/r.width, X=Math.floor((e.clientX-r.left)*z), Y=Math.floor((e.clientY-r.top)*z); if(X>=0&&Y>=0&&X<8&&Y<8) tap(Y*8+X); });
+lvUI('loL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'loaLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('لمّ العيلة يا {n} 🫂','Bring the family together, {n} 🫂'));
+
+</script>
+</body>
+</html>

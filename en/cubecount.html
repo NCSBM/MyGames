@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cube Count: How Many Cubes Are There? | Games World</title>
+<link rel="alternate" hreflang="ar" href="../cubecount.html">
+<link rel="alternate" hreflang="en" href="cubecount.html">
+<meta name="description" content="Play Cube Count online for free: cubes are piled up in a shape and you count them all, even the hidden ones, before time runs out.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧊 Cube Count</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <svg class="cbc-s" id="cbS"></svg>
+  <div class="cbc-o" id="cbO" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="start()">🔄 Restart</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>A shape made of stacked cubes appears.</li>
+      <li>Count every cube, including hidden ones underneath (every raised cube rests on other cubes).</li>
+      <li>Choose the right number out of 4.</li>
+      <li>You have 75 seconds. Correct answers score, a mistake costs 5 seconds, and shapes grow.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Cube Count: count by columns</h2>
+    <p>A spatial thinking drill.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Count each column by itself and add.<br><b>2.</b> Look at the tops: every top square is one column.<br><b>3.</b> For big shapes, work out the full block and subtract what is missing.</p>
+    <h3>Why play</h3>
+    <p>It trains spatial imagination and arithmetic.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='cubecountBest'; let h, n, ans, op, sc, stk, tl, st='idle', chosen, q=0, iv=null, lk=false;
+function mk(){ n=Math.min(4,2+Math.floor(q/4)); const mx=Math.min(5,2+Math.floor(q/3)); do{ h=Array.from({length:n},()=>Array(n).fill(0)); for(let i=0;i<n;i++) for(let j=0;j<n;j++){ const c=Math.min(i?h[i-1][j]:mx,j?h[i][j-1]:mx); h[i][j]=Math.random()<.45?c:Math.floor(Math.random()*(c+1)); } ans=h.flat().reduce((a,b)=>a+b,0); }while(ans<3+Math.min(q,14)); const s=new Set([ans]); while(s.size<4){ const v=ans+Math.floor(Math.random()*7)-3; if(v>0) s.add(v); } op=[...s].sort((a,b)=>a-b); chosen=null; lk=false; }
+function start(){ sc=0; stk=0; tl=75; q=0; st='play'; hideShare(); mk(); msg(LG('كام مكعب؟','How many cubes?')); draw(); clearInterval(iv); iv=setInterval(()=>{ if(st!=='play'||(typeof GWP!=='undefined'&&GWP.paused)||document.hidden) return; tl--; if(tl<=0) end(); else stat(); },1000); }
+function end(){ tl=0; st='over'; clearInterval(iv); draw(); msg(LG('الوقت خلص','Time is up')); finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في عد المكعبات!`,`I scored ${sc} in Cube Count!`); }
+function tap(v){ if(st!=='play'||lk) return; chosen=v; lk=true; if(v===ans){ stk++; const g=1+Math.floor(q/4)+(stk>=5?1:0); sc+=g; sfx('ok'); msg(LG(`صح! +${g}`,`Correct! +${g}`)); } else { stk=0; tl=Math.max(1,tl-5); sfx('bad'); msg(LG(`لأ، كانوا ${ans}`,`No, there were ${ans}`)); } draw(); setTimeout(()=>{ if(st!=='play'||!lk) return; q++; mk(); msg(LG('كام مكعب؟','How many cubes?')); draw(); },v===ans?550:1400); }
+function stat(){ $('stats').innerHTML=`${LG('النقط','Score')} <b>${sc||0}</b> · ⏱️ <b>${tl===undefined?75:tl}</b> · ${LG('أحسن','Best')} <b>${bestOf(K,0)||'-'}</b>`; }
+function draw(){ stat(); const w=26, P=(a,b,c)=>[(a-b)*w,(a+b)*w/2-c*w*1.05], o=[]; let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9; const pol=(p,f)=>{ for(const [a,b] of p){ X0=Math.min(X0,a); X1=Math.max(X1,a); Y0=Math.min(Y0,b); Y1=Math.max(Y1,b); } o.push(`<polygon points="${p.map(a=>a.join()).join(' ')}" fill="${f}" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round"/>`); }; for(let i=0;i<n;i++) for(let j=0;j<n;j++) for(let k=0;k<h[i][j];k++){ pol([P(i,j,k+1),P(i+1,j,k+1),P(i+1,j+1,k+1),P(i,j+1,k+1)],'#fde047'); pol([P(i,j+1,k+1),P(i+1,j+1,k+1),P(i+1,j+1,k),P(i,j+1,k)],'#f59e0b'); pol([P(i+1,j,k+1),P(i+1,j+1,k+1),P(i+1,j+1,k),P(i+1,j,k)],'#b45309'); } const pw=Math.max(180,X1-X0+30), ph=Math.max(125,Y1-Y0+24); $('cbS').setAttribute('viewBox',`${(X0+X1-pw)/2} ${(Y0+Y1-ph)/2} ${pw} ${ph}`); $('cbS').innerHTML=o.join(''); $('cbO').innerHTML=op.map(v=>`<button data-v="${v}" class="${lk&&v===ans?'cbc-y':lk&&v===chosen?'cbc-n':''}">${v}</button>`).join(''); }
+$('cbO').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; const v=+b.dataset.v; if(st==='idle'){ start0(); } tap(v); });
+function start0(){ const s=[h,n,ans,op]; start(); [h,n,ans,op]=s; }
+mk(); msg(LG('كام مكعب؟ الوقت هيبدأ مع أول إجابة','How many cubes? Time starts with your first answer')); draw();
+welcome(0,'',LG('عدّ المستخبي كمان يا {n} 🧊','Count the hidden ones too, {n} 🧊'));
+
+</script>
+</body>
+</html>

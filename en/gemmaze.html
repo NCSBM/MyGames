@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gem Maze: Grab Gems, Dodge Robots | Games World</title>
+<link rel="alternate" hreflang="ar" href="../gemmaze.html">
+<link rel="alternate" hreflang="en" href="gemmaze.html">
+<meta name="description" content="Play Gem Maze online for free: collect every gem in the maze, run from the robots and freeze them when they get close.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>💎 Gem Maze</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Swipe in any direction (or use arrows) and Zico keeps walking until you change.</li>
+      <li>You can swipe before a corner and he turns when he gets there.</li>
+      <li>Collect every gem to reach the next maze.</li>
+      <li>❄️ freezes the robots for 5 seconds. You have 3 lives, and every maze is new.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Gem Maze: save the ice</h2>
+    <p>A new maze every time.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Save ❄️ for tight spots.<br><b>2.</b> Stay where there is more than one way out.<br><b>3.</b> Clear the edges first.</p>
+    <h3>Why play</h3>
+    <p>It trains quick decisions.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='gemmazeBest', C=13, R=17, S=27, OX=4.5, OY=62, DV=[[0,-1],[1,0],[0,1],[-1,0]]; let wl, gm, ic, me, rb, fz, sc, lf, lv, st='ready', nt, want, dg=null, ds, left, pf;
+const op=(c,r)=>c>=0&&r>=0&&c<C&&r<R&&!wl[r*C+c];
+function maze(){ wl=Array(C*R).fill(1); const Q=[[1,1]]; wl[C+1]=0; while(Q.length){ const [c,r]=Q[Q.length-1], O=DV.filter(([a,b])=>c+2*a>0&&c+2*a<C&&r+2*b>0&&r+2*b<R&&wl[(r+2*b)*C+c+2*a]); if(!O.length){ Q.pop(); continue; } const [a,b]=O[Math.floor(Math.random()*O.length)]; wl[(r+b)*C+c+a]=0; wl[(r+2*b)*C+c+2*a]=0; Q.push([c+2*a,r+2*b]); } for(let r=1;r<R;r+=2) for(let c=1;c<C;c+=2){ const n=DV.filter(([a,b])=>op(c+a,r+b)).length, W_=shuffle(DV.filter(([a,b])=>c+2*a>0&&c+2*a<C&&r+2*b>0&&r+2*b<R&&!op(c+a,r+b))); if((n===1||Math.random()<.12)&&W_.length) wl[(r+W_[0][1])*C+c+W_[0][0]]=0; } }
+function mk(){ maze(); gm=wl.map(v=>v?0:1); ic=[[1,1],[C-2,1],[1,R-2],[C-2,R-2]].map(([a,b])=>b*C+a); ic.forEach(k=>gm[k]=2); pos(); gm[me.r*C+me.c]=0; left=gm.filter(Boolean).length; fz=0; pf=[]; }
+function pos(){ me={c:7,r:13,d:-1,t:0}; want=-1; const P=[[5,1],[7,1],[7,5],[5,5]]; rb=P.slice(0,Math.min(4,2+Math.floor(lv/2))).map(([c,r],i)=>({c,r,d:-1,t:0,i})); bfs(); }
+function reset(){ lv=1; sc=0; lf=3; nt=0; mk(); st='ready'; dg=null; hideShare(); msg(LG('اسحب عشان تبدأ','Swipe to start')); showBest(K); }
+function bfs(){ ds=Array(C*R).fill(99); const Q=[me.r*C+me.c]; ds[Q[0]]=0; for(let i=0;i<Q.length;i++){ const c=Q[i]%C, r=Math.floor(Q[i]/C); for(const [a,b] of DV) if(op(c+a,r+b)&&ds[(r+b)*C+c+a]===99){ ds[(r+b)*C+c+a]=ds[Q[i]]+1; Q.push((r+b)*C+c+a); } } }
+function go(){ if(st==='over'){ if(nt<=0) reset(); return false; } if(st==='next'||st==='hit'){ if(nt<=0){ if(st==='next'){ lv++; mk(); } else pos(); st='play'; msg(''); return true; } return false; } if(st==='ready'){ st='play'; msg(''); } return true; }
+function turn(d){ if(st!=='play') return; want=d; if(me.d>=0&&d===(me.d+2)%4&&me.t>0){ me.c+=DV[me.d][0]; me.r+=DV[me.d][1]; me.t=1-me.t; me.d=d; } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(go()) dg=pt(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(!dg) return; const q=pt(e), X=q.x-dg.x, Y=q.y-dg.y; if(Math.hypot(X,Y)>16){ turn(Math.abs(X)>Math.abs(Y)?(X>0?1:3):(Y>0?2:0)); dg=q; } }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>dg=null); addEventListener('keydown',e=>{ const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key); if(d>=0&&!e.repeat&&go()) turn(d); });
+function get(){ const k=me.r*C+me.c, v=gm[k]; bfs(); if(!v) return; gm[k]=0; left--; if(v===2){ fz=5; sc+=20; sfx('win'); } else { sc+=5; sfx('click'); } if(!left){ sc+=50*lv; st='next'; nt=.8; if(sc>bestOf(K,0)) store.set(K,sc); showBest(K); sfx('win'); msg(LG('المتاهة خلصت! دوس تكمّل','Maze cleared! Tap to go on')); } }
+const px=o=>[o.c+(o.d>=0?DV[o.d][0]*o.t:0),o.r+(o.d>=0?DV[o.d][1]*o.t:0)], can=(o,d)=>d>=0&&op(o.c+DV[d][0],o.r+DV[d][1]);
+function step(dt){ if(nt>0) nt-=dt; if(st!=='play') return; if(fz>0) fz-=dt; if(me.d<0||!me.t){ if(can(me,want)) me.d=want; else if(!can(me,me.d)) me.d=-1; } if(me.d>=0){ me.t+=5.6*dt; if(me.t>=1){ me.c+=DV[me.d][0]; me.r+=DV[me.d][1]; me.t-=1; if(can(me,want)) me.d=want; if(!can(me,me.d)){ me.d=-1; me.t=0; } get(); if(st!=='play') return; } } if(fz<=0) for(const o of rb){ if(o.d<0) o.d=pickD(o); o.t+=Math.min(5,3+lv*.22-o.i*.15)*dt; if(o.t>=1){ o.c+=DV[o.d][0]; o.r+=DV[o.d][1]; o.t-=1; o.d=pickD(o); } } const [a,b]=px(me); if(fz<=0&&rb.some(o=>{ const [c,d]=px(o); return Math.hypot(a-c,b-d)<.62; })){ lf--; sfx('bad'); nt=.8; if(lf<=0){ st='over'; finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في متاهة الجواهر!`,`I scored ${sc} in Gem Maze!`); } else { st='hit'; msg(LG(`مسكك الروبوت! فاضل ${lf} أرواح. دوس تكمّل`,`Caught! ${lf} lives left. Tap to go on`)); } } }
+function pickD(o){ let O=[0,1,2,3].filter(d=>can(o,d)); if(O.length>1&&o.d>=0) O=O.filter(d=>d!==(o.d+2)%4); if(Math.random()<[.8,.55,.35,.65][o.i]+Math.min(.15,lv*.02)) O.sort((p,q)=>ds[(o.r+DV[p][1])*C+o.c+DV[p][0]]-ds[(o.r+DV[q][1])*C+o.c+DV[q][0]]); else O=shuffle(O); return O[0]; }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); const hu=(lv*67+190)%360; for(let r=0;r<R;r++) for(let c=0;c<C;c++){ const X=OX+c*S, Y=OY+r*S; if(wl[r*C+c]){ x.fillStyle=`hsl(${hu},55%,42%)`; x.fillRect(X,Y,S+.5,S+.5); x.fillStyle=`hsl(${hu},55%,52%)`; x.fillRect(X+3,Y+3,S-6,S-9); } else { x.fillStyle='#1e293b'; x.fillRect(X,Y,S+.5,S+.5); const g=gm[r*C+c]; if(g===1){ x.fillStyle='#67e8f9'; x.beginPath(); x.moveTo(X+S/2,Y+S/2-5); x.lineTo(X+S/2+5,Y+S/2); x.lineTo(X+S/2,Y+S/2+6); x.lineTo(X+S/2-5,Y+S/2); x.fill(); } else if(g===2){ x.fillStyle='#000'; emo('❄️',X+S/2,Y+S/2,20); } } } const at=o=>{ const [c,r]=px(o); return [OX+c*S+S/2,OY+r*S+S/2]; }; for(const o of rb){ const [X,Y]=at(o); x.fillStyle=fz>0?(fz<1.2&&Math.floor(fz*8)%2?'#f87171':'#bae6fd'):['#ef4444','#f97316','#eab308','#d946ef'][o.i]; x.beginPath(); x.arc(X,Y,14,0,7); x.fill(); x.fillStyle='#000'; emo('🤖',X,Y,19); } { const [X,Y]=at(me); x.fillStyle='#000'; emo('🐵',X,Y,26); } txt(sc,12,22,22,'#fff','left'); txt(LG('متاهة ','Maze ')+lv+' · 💎 '+left,180,22,16); txt('❤️'.repeat(Math.max(0,lf)),W-12,22,16,'#fff','right'); if(fz>0){ x.fillStyle='#38bdf8'; x.fillRect(12,46,336*fz/5,6); } if(st==='next'||st==='hit') txt(st==='next'?LG('برافو! 🎉','Great! 🎉'):LG('مسكك! 🤖','Caught! 🤖'),180,290,32); ovl(300); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('الجواهر مستنياك يا {n} 💎','The gems await, {n} 💎'));
+
+</script>
+</body>
+</html>

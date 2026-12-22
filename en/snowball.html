@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snowball Fight: Throw and Duck | Games World</title>
+<link rel="alternate" hreflang="ar" href="../snowball.html">
+<link rel="alternate" hreflang="en" href="snowball.html">
+<meta name="description" content="Play Snowball Fight online for free: hit your friends with snowballs when they pop up from cover, and duck before they hit you.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>☃️ Snowball Fight</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Press and hold to stand up and aim (the ring is above your finger).</li>
+      <li>When the ring is full, let go to throw.</li>
+      <li>While you are not touching the screen you are hidden and safe.</li>
+      <li>If a ball is coming at you, let go quickly. Every hit adds time, and you have 3 lives.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Snowball Fight: wait, then throw</h2>
+    <p>A light winter game.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Aim at the one who has just popped up.<br><b>2.</b> Far targets score more.<br><b>3.</b> Do not stay up without throwing.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and aim.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='snowballBest', CVR=[[60,150,0],[180,140,0],[300,150,0],[110,245,1],[250,245,1]]; let en, bl, sb, up, ch, ax, ay, sc, lf, tl, st='ready', nt, hits, sp, pf, inv, sn=Array.from({length:40},()=>[Math.random()*360,Math.random()*540,1+Math.random()*2]);
+function reset(){ en=[]; bl=[]; sb=[]; pf=[]; up=false; ch=0; ax=180; ay=200; sc=0; lf=3; tl=40; nt=0; hits=0; sp=.3; inv=0; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); return; } const q=pt(e); aim(q); up=true; ch=0; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(up) aim(pt(e)); }); cv.addEventListener('pointerup',()=>rel()); cv.addEventListener('pointercancel',()=>{ up=false; });
+function aim(q){ ax=Math.max(10,Math.min(350,q.x)); ay=Math.max(60,Math.min(330,q.y-52)); }
+function rel(){ if(!up) return; up=false; if(st==='play'&&ch>=1){ bl.push({x:180,y:470,tx:ax,ty:ay,t:0}); sfx('click'); } ch=0; }
+const lvl=()=>Math.floor(hits/8);
+function step(dt){ for(const s of sn){ s[1]+=s[2]*22*dt; if(s[1]>540){ s[1]=0; s[0]=Math.random()*360; } } if(nt>0) nt-=dt; if(inv>0) inv-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; tl-=dt; if(up) ch=Math.min(1,ch+dt/.32); const L=lvl(); sp-=dt; if(sp<=0){ sp=Math.max(.55,1.35-L*.1); const fr=[0,1,2,3,4].filter(i=>!en.some(e=>e.c===i)); if(fr.length&&en.length<Math.min(4,2+Math.floor(L/2))) en.push({c:fr[Math.floor(Math.random()*fr.length)],t:0,s:Math.max(1.5,2.6-L*.12),w:Math.max(.55,1.15-L*.07)+Math.random()*.4,th:false,f:['👦','👧','🧒','👱'][Math.floor(Math.random()*4)],h:0}); } for(const e of en){ e.t+=dt; if(e.h) e.h+=dt; else if(!e.th&&e.t>e.w){ e.th=true; const c=CVR[e.c]; sb.push({x:c[0],y:c[1]-20,t:0}); } } en=en.filter(e=>e.h?e.h<.5:e.t<e.s); for(const b of bl){ b.t+=dt/.3; if(b.t>=1&&!b.d){ b.d=1; const h=en.find(e=>!e.h&&e.t>.12&&Math.hypot(CVR[e.c][0]-b.tx,CVR[e.c][1]-22-b.ty)<27); if(h){ h.h=.01; hits++; const v=CVR[h.c][2]?10:15; sc+=v; tl=Math.min(60,tl+Math.max(.7,2.2-L*.09)); pf.push({t:.8,x:b.tx,y:b.ty-20,s:'+'+v}); sfx('ok'); } else pf.push({t:.4,x:b.tx,y:b.ty,s:'❄️'}); } } bl=bl.filter(b=>b.t<1); for(const b of sb){ b.t+=dt/Math.max(.55,.95-L*.04); if(b.t>=1){ if(up&&inv<=0){ lf--; up=false; ch=0; inv=1; sfx('bad'); pf.push({t:.8,x:180,y:400,s:'💥'}); } } } sb=sb.filter(b=>b.t<1); if(lf<=0||tl<=0){ tl=Math.max(0,tl); st='over'; nt=.8; up=false; finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في حرب كور التلج!`,`I scored ${sc} in Snowball Fight!`); } }
+function ball(X,Y,r){ x.fillStyle='#fff'; x.beginPath(); x.arc(X,Y,r,0,7); x.fill(); x.strokeStyle='#93c5fd'; x.lineWidth=2; x.stroke(); }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1e3a8a'); g.addColorStop(.35,'#60a5fa'); g.addColorStop(.36,'#dbeafe'); g.addColorStop(1,'#f8fafc'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#000'; emo('🌲',24,96,46); emo('🌲',335,92,52); emo('🏔️',180,78,40); CVR.forEach((c,i)=>{ const e=en.find(q=>q.c===i), z=c[2]?1.2:1; if(e){ const k=e.h?1-e.h*1.6:Math.min(1,e.t/.15,(e.s-e.t)/.15), Y=c[1]+18-40*Math.max(0,k)*z; if(e.h){ x.save(); x.globalAlpha=Math.max(0,1-e.h*2); } x.fillStyle='#000'; emo(e.h?'😵':e.f,c[0],Y,38*z); if(!e.h&&!e.th&&e.t>e.w-.4) ball(c[0]+22*z,Y-10,8); if(e.h) x.restore(); } x.fillStyle='#e0f2fe'; x.beginPath(); x.roundRect(c[0]-38*z,c[1]+2,76*z,34*z,12); x.fill(); x.strokeStyle='#7dd3fc'; x.lineWidth=3; x.stroke(); }); for(const b of sb){ const k=b.t*b.t; ball(b.x+(180-b.x)*b.t,b.y+(430-b.y)*b.t-Math.sin(b.t*Math.PI)*40,7+k*26); } if(up){ x.fillStyle='#000'; emo('🐵',180,440,62); ball(222,424,13); } x.fillStyle='#bae6fd'; x.beginPath(); x.roundRect(100,452,160,70,22); x.fill(); x.strokeStyle='#38bdf8'; x.lineWidth=4; x.stroke(); if(!up&&st==='play'){ txt(LG('مستخبي 🙈','Hidden 🙈'),180,488,18,'#0c4a6e'); } for(const b of bl) ball(b.x+(b.tx-b.x)*b.t,b.y+(b.ty-b.y)*b.t-Math.sin(b.t*Math.PI)*50,16-b.t*8); if(up){ x.strokeStyle='#0f172a55'; x.lineWidth=7; x.beginPath(); x.arc(ax,ay,24,0,7); x.stroke(); x.strokeStyle=ch>=1?'#16a34a':'#f59e0b'; x.beginPath(); x.arc(ax,ay,24,-Math.PI/2,-Math.PI/2+ch*Math.PI*2); x.stroke(); x.fillStyle='#ef4444'; x.beginPath(); x.arc(ax,ay,4,0,7); x.fill(); } x.fillStyle='#ffffffcc'; for(const s of sn) x.fillRect(s[0],s[1],s[2],s[2]); for(const p of pf) txt(p.s,p.x,p.y-(.8-p.t)*30,24,'#fde047'); if(inv>.7){ x.fillStyle='#ffffff99'; x.fillRect(0,0,W,H); } txt(sc,12,26,24,'#fff','left'); txt('⏱️ '+Math.ceil(tl),180,26,19,tl<8?'#fecaca':'#fff'); txt('❤️'.repeat(Math.max(0,lf)),W-12,26,17,'#fff','right'); ovl(330); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('استخبى كويس يا {n} ☃️','Stay low, {n} ☃️'));
+
+</script>
+</body>
+</html>
