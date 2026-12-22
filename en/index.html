@@ -23,6 +23,7 @@
 </header>
 <main>
   <p class="intro">Welcome to Games World! Here you’ll find lots of light, fun games you can play right in your browser, with no download and no sign-up: puzzles like Sudoku and Gems, action like Snake and Air Hockey, and board and card games like Chess, Mancala and Reversi. And we keep adding new games all the time.</p>
+  <a class="lg-home" href="league.html"><b>🏆 Friends League</b><span id="lgHome">3 games a day, the same for everyone. Who wins the week?</span></a>
   <div class="grid top-grid">
     <a class="game-card" href="stats.html"><div class="icon">🏅</div><h2>My Badges</h2><p>Your records and badges</p></a>
   </div>
@@ -462,5 +463,6 @@ fromHash(); addEventListener('hashchange',fromHash);
   window.randomGame=()=>{ const g=GAMES[Math.floor(Math.random()*GAMES.length)]; location.href=g[0]+'.html'; };
 })();
 </script>
+<script>(()=>{ const n=new Date(), d=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5), L=store.get('lg3',null), t=L&&L.days&&L.days[d]; if(!t) return; const k=t.s.filter(v=>v!==null).length, s=t.s.reduce((a,v)=>a+(v||0),0); if(k) document.getElementById('lgHome').textContent=k===3?LG(`نتيجتك النهارده ${s} من 300. شوف ترتيبك في الشلة`,`You scored ${s} of 300 today. See your league rank`):LG(`خلصت ${k} من 3. كمّل قبل اليوم ما يخلص`,`${k} of 3 done. Finish before the day ends`); })();</script>
 </body>
 </html>

@@ -319,11 +319,15 @@ const GAMES_AR=[
 const GAMES=EN?GAMES_AR.filter(g=>EN_NAMES[g[0]]).map(g=>[g[0],g[1],EN_NAMES[g[0]]]):GAMES_AR;
 const PAGE=(location.pathname.split('/').pop()||'index').replace(/\.html$/,'')||'index';
 const $=id=>document.getElementById(id);
-const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* وضع الدوري: اللعبة مفتوحة جوه league.html ببداية ثابتة لليوم، ومن غير ما تلمس أرقام اللاعب المحفوظة */
+const D3=(()=>{ const q=new URLSearchParams(location.search); if(!q.has('d3')||window.parent===window) return null; return {seed:+q.get('d3')||1,cap:Math.max(10,+q.get('cap')||180),puz:q.get('k')==='t',mem:Object.fromEntries((q.get('p')||'').split(',').filter(Boolean).map(s=>{ const [k,v]=s.split(':'); return [k,+v]; })),best:null,t0:performance.now(),done:false}; })();
+const MRND=Math.random;
+if(D3){ let a=D3.seed; Math.random=()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const pick=a=>a[Math.floor(Math.random()*a.length)], mpick=a=>a[Math.floor(MRND()*a.length)];   /* mpick لكلام زيكو بس، عشان ميغيّرش عشوائية اللعبة */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const store={
-  get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
-  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  get(k,d){ if(D3&&!['theme','sound'].includes(k)) return k in D3.mem?JSON.parse(JSON.stringify(D3.mem[k])):d; try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ if(D3&&!['theme','sound'].includes(k)){ D3.mem[k]=v; if(/Best$/.test(k)&&typeof v==='number') D3.best=v; return; } try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 /* الثيمات: الكرتوني هو الافتراضي، والتغيير بيتحفظ على الجهاز */
 const GW_THEMES=[['cartoon','🎨 كرتوني','🎨 Cartoon'],['classic','🌙 داكن','🌙 Dark'],['light','☀️ فاتح','☀️ Light'],['egypt','🏺 مصري','🏺 Egyptian']];
@@ -343,7 +347,7 @@ window.GWP=GWP;
 /* ملء الشاشة: زرار على صفحات الألعاب (بيستخدم Fullscreen API ولو مش مدعوم بيخفي الهيدر والفوتر بس) */
 (function(){
   function go(){
-    if(!GAMES.some(g=>g[0]===PAGE)||ROOM||EMBED||document.getElementById('fsB')) return;
+    if(!GAMES.some(g=>g[0]===PAGE)||ROOM||EMBED||D3||document.getElementById('fsB')) return;
     const b=document.createElement('button'); b.type='button'; b.id='fsB';
     const de=document.documentElement;
     const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
@@ -387,7 +391,10 @@ if(RACE) document.addEventListener('DOMContentLoaded',()=>{
 });
 function raceDone(){ if(!RACE||raceDone.d) return; raceDone.d=1; const bb=document.getElementById('raceBar'); if(bb) bb.classList.add('done'); const s=(performance.now()-RACE_T0)/1000; roomFinish(Math.round(s*10),'⏱️ '+s.toFixed(1)+' ث'); }
 const EMBED=!ROOM&&RQ.has('embed')&&window.parent!==window;   /* اللعبة مفتوحة جوه سيرفر الصحاب */
-if(EMBED) document.body.classList.add('in-embed');
+if(EMBED||D3) document.body.classList.add('in-embed');
+if(D3) document.body.classList.add('in-d3');
+function d3End(kind){ if(!D3||D3.done||(D3.puz&&kind!=='win'&&kind!=='cap')) return; D3.done=true; const s=(performance.now()-D3.t0)/1000; let v=D3.best; if(!D3.puz&&kind==='cap') try{ v=typeof sc==='number'?sc:typeof score==='number'?score:v; }catch(e){} parent.postMessage({type:'gw-d3',val:D3.puz?Math.round(s*10)/10:(v||0),win:kind==='win'},'/'); }
+if(D3) setTimeout(()=>d3End('cap'),D3.cap*1000);
 
 /* ===== زيكو: شخصية الموقع ===== */
 const MASCOT=LG('زيكو','Zico');
@@ -483,12 +490,12 @@ function welcome(best,txt,fallback){ say(best?LG(`${txt}... النهارده ه�
 function judge(val,best,higher,unit){
   if(higher && val<=0) return {rec:false,msg:LG('صفر؟! 😅 دي كانت تسخينة يا {n}... جرب تاني','Zero?! 😅 That was a warm-up, {n}... try again')};
   if(best==null || (higher?val>best:val<best))
-    return {rec:true,msg:best==null?LG('🎯 أول رقم قياسي ليك يا {n}! يلا نشوف هتكسره امتى 😏','🎯 Your first record, {n}! Let\'s see when you beat it 😏'):pick(MSG.record)};
+    return {rec:true,msg:best==null?LG('🎯 أول رقم قياسي ليك يا {n}! يلا نشوف هتكسره امتى 😏','🎯 Your first record, {n}! Let\'s see when you beat it 😏'):mpick(MSG.record)};
   const gap=Math.abs(best-val);
   if(gap===0) return {rec:false,msg:LG('نفس رقمك القياسي بالظبط! 😱 كان ناقصك حاجة صغيرة يا {n}','Exactly your record! 😱 So close, {n}')};
   if(gap<=Math.max(2,Math.round(Math.abs(best)*0.15)))
     return {rec:false,msg:LG(`فاضلك ${gap} ${unit} بس وتكسر رقمك يا {n}! 🔥 جولة كمان؟`,`Just ${gap} ${unit} away from your record, {n}! 🔥 One more?`)};
-  return {rec:false,msg:pick(MSG.lose)};
+  return {rec:false,msg:mpick(MSG.lose)};
 }
 
 /* ===== الأصوات والاهتزاز ===== */
@@ -547,11 +554,12 @@ function share(text,url){
 }
 function hideShare(){ const b=$('shareBtn'); if(b) b.style.display='none'; }
 function gameOver(kind,text,url){
+  if(D3){ d3End(kind); return; }
   sfx(kind); buzz(kind); share(text,url); mascotMove(null,kind);
   /* بعد المكسب بشوية، زيكو يتحداه في حاجة تانية */
   clearTimeout(gameOver._t);
   const b=$('taunt'), before=b?b.textContent:'';
-  if(kind==='win') gameOver._t=setTimeout(()=>{ if(b && b.textContent===before) say(pick(NUDGE)); },6000);
+  if(kind==='win') gameOver._t=setTimeout(()=>{ if(b && b.textContent===before) say(mpick(NUDGE)); },6000);
 }
 
 /* ===== اختيار الشخصية ===== */
@@ -596,13 +604,13 @@ function openPicker(){
     done({name:n,c:chosen});
   };
   inp.addEventListener('keydown',e=>{ if(e.key==='Enter') $('pickGo').click(); });
-  $('pickGuest').onclick=()=>done({name:LG('بطل','Champ'),c:chosen||pick(Object.keys(CHARS))});
+  $('pickGuest').onclick=()=>done({name:LG('بطل','Champ'),c:chosen||mpick(Object.keys(CHARS))});
 }
 
 /* ===== الهيدر والفوتر ===== */
-const LINKS=EN?[['index.html','All games'],['stats.html','🏅 My badges'],['about.html','About'],['contact.html','Contact']]:[['index.html','كل الألعاب'],['rooms.html','👥 العب مع صحابك'],['daily.html','📅 تحدي النهارده'],['stats.html','🏅 إنجازاتي'],['about.html','من نحن'],['contact.html','تواصل معنا']];
+const LINKS=EN?[['index.html','All games'],['league.html','🏆 Friends league'],['stats.html','🏅 My badges'],['about.html','About'],['contact.html','Contact']]:[['index.html','كل الألعاب'],['league.html','🏆 دوري الشلة'],['rooms.html','👥 العب مع صحابك'],['daily.html','📅 تحدي النهارده'],['stats.html','🏅 إنجازاتي'],['about.html','من نحن'],['contact.html','تواصل معنا']];
 /* لينك اللغة التانية: لو الصفحة ليها نسخة إنجليزي يروح لها، وإلا يروح للرئيسية */
-const EN_PAGES=['index','about','contact','privacy','terms','stats','404'].concat(Object.keys(EN_NAMES));
+const EN_PAGES=['index','league','about','contact','privacy','terms','stats','404'].concat(Object.keys(EN_NAMES));
 const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.includes(PAGE)?PAGE:'index')+'.html';
 (function(){
   const h=document.querySelector('header'), f=document.querySelector('footer');
@@ -639,7 +647,7 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
     const f=document.createElement('div'); f.className='mascot float';
     f.innerHTML=`<div class="m-face" title="${MASCOT}: ${LG('دوس عليّا','tap me')}">${MONKEY}</div><div class="taunt bubble" id="taunt"></div>`;
     document.body.appendChild(f);
-    f.querySelector('.m-face').onclick=()=>say(pick(JOKES));
+    f.querySelector('.m-face').onclick=()=>say(mpick(JOKES));
     const d=store.get('daily',{days:{}});
     setTimeout(()=>{
       if($('pickOv')) return;
@@ -652,7 +660,7 @@ const LANG_HREF=EN?'../'+(PAGE==='index'?'index':PAGE)+'.html':'en/'+(EN_PAGES.i
   const w=document.createElement('div'); w.className='mascot';
   w.innerHTML=`<div class="m-face" title="${MASCOT}: ${LG('دوس عليّا','tap me')}">${MONKEY}</div>`;
   t.parentNode.insertBefore(w,t); w.appendChild(t); t.classList.add('bubble');
-  w.querySelector('.m-face').onclick=()=>say(pick(JOKES));
+  w.querySelector('.m-face').onclick=()=>say(mpick(JOKES));
 })();
 
 /* ===== الشرح تحت اللعبة: 3 سطور بس و"عرض المزيد" ===== */
@@ -717,7 +725,7 @@ if(!PLAYER && !ROOM && ['index','rooms','hangout'].includes(PAGE)) openPicker();
 
 /* ===== لو اللاعب سكت 30 ثانية، زيكو يناديه ===== */
 let idleT=null;
-function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(()=>{ if(!$('pickOv')) say(pick(IDLE)); },30000); }
+function resetIdle(){ clearTimeout(idleT); idleT=setTimeout(()=>{ if(!$('pickOv')) say(mpick(IDLE)); },30000); }
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,resetIdle));
 
 /* ===== جوه صفحة لعبة: Space والأسهم للعبة بس، مش لتحريك الصفحة ===== */

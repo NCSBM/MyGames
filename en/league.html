@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friends League | Games World</title>
+<link rel="alternate" hreflang="ar" href="../league.html">
+<link rel="alternate" hreflang="en" href="league.html">
+<meta name="description" content="Three short games every day, the same for everyone. Play, send your result to friends, and compete in a free weekly league.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏆 Friends League</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div id="lgInv"></div>
+  <div class="lg-g" id="lgG"></div>
+  <div id="lgSum"></div>
+  <section class="lg-sec">
+    <h2>👥 My league</h2>
+    <div id="lgMy"></div>
+    <div id="lgTb"></div>
+    <div id="lgErr" role="status"></div>
+    <details id="lgForm"><summary>➕ Create or join a league</summary>
+      <div class="lg-row"><input id="lgNew" maxlength="24" placeholder="League name" aria-label="League name"><button type="button" class="btn" onclick="lgCreate()">Create</button></div>
+      <div class="lg-row"><input id="lgIn" maxlength="6" dir="ltr" autocapitalize="characters" autocomplete="off" placeholder="Code" aria-label="Code"><button type="button" class="btn alt" onclick="lgJoin()">Join</button></div>
+    </details>
+  </section>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Every day has <b>3 games</b>: a puzzle, a speed game, and an action game. Everyone gets the same start.</li>
+      <li>Each game is worth 100 points. The puzzle counts your time, and the others count your score.</li>
+      <li>You get one try per game. If the page closes by accident you get one last chance.</li>
+      <li>Create a league and send the code to your friends. Your result enters the table once you finish all three games.</li>
+      <li>The week starts on Friday, and whoever collects the most wears the 👑 the following week.</li>
+    </ul>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script src="../league.js"></script>
+</body>
+</html>

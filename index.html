@@ -25,6 +25,7 @@
 <main>
   <div class="vlock-note">🎧 انت في روم صوت دلوقتي. أي لعبة تحت هتفتح هنا والصوت شغال، والأوض والسيرفرات والكازينو مقفولين لحد ما تخرج من الروم</div>
   <p class="intro">أهلاً بيك في عالم الألعاب! هنا هتلاقي ألعاب كتير خفيفة وممتعة تلعبها من المتصفح على طول، من غير تحميل ومن غير تسجيل: ألغاز وتفكير زي السودوكو وطلّع العربية، وأكشن زي الثعبان والفقاعات، وألعاب ترابيزة زي الطاولة والشطرنج والكومي، وكلمات ومعلومات. وكمان تقدر تلعب مع صحابك في أوضة واحدة. وكل شوية بنزوّد ألعاب جديدة.</p>
+  <a class="lg-home" href="league.html"><b>🏆 دوري الشلة</b><span id="lgHome">3 ألعاب كل يوم نفسها لكل الناس. مين هيكسب الأسبوع؟</span></a>
   <div class="grid top-grid">
     <a class="game-card" href="rooms.html"><div class="icon">👥</div><h2>العب مع صحابك</h2><p>آخر كارت، وارسم وخمّن، وأسرع إجابة، والجاسوس، وسلم وتعبان، واسم حيوان جماد</p></a>
     <a class="game-card" href="hangout.html"><div class="icon">🎧</div><h2>سيرفر الصحاب</h2><p>قنوات صوت ودردشة خاصة لشلتك</p></a>
@@ -473,5 +474,6 @@ fromHash(); addEventListener('hashchange',fromHash);
   window.randomGame=()=>{ const g=GAMES[Math.floor(Math.random()*GAMES.length)]; location.href=g[0]+'.html'; };
 })();
 </script>
+<script>(()=>{ const n=new Date(), d=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5), L=store.get('lg3',null), t=L&&L.days&&L.days[d]; if(!t) return; const k=t.s.filter(v=>v!==null).length, s=t.s.reduce((a,v)=>a+(v||0),0); if(k) document.getElementById('lgHome').textContent=k===3?LG(`نتيجتك النهارده ${s} من 300. شوف ترتيبك في الشلة`,`You scored ${s} of 300 today. See your league rank`):LG(`خلصت ${k} من 3. كمّل قبل اليوم ما يخلص`,`${k} of 3 done. Finish before the day ends`); })();</script>
 </body>
 </html>
