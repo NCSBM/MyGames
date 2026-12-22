@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة قلبة الإزازة: خليها تقف | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="bottleflip.html">
+<link rel="alternate" hreflang="en" href="en/bottleflip.html">
+<meta name="description" content="العب قلبة الإزازة أونلاين ببلاش: اضغط عشان تحدد القوة وسيب، والإزازة تتقلب في الهوا وتنزل واقفة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🍾 قلبة الإزازة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اضغط مطوّل: مؤشر القوة بيطلع وينزل.</li>
+      <li>سيب عند القوة الصح والإزازة تتقلب وتنزل.</li>
+      <li>لو نزلت واقفة بتكسب نقط، والقلبتين بنقط أكتر، والمظبوطة بتتضاعف.</li>
+      <li>كل 3 رميات الإزازة بتتغير وسرعة لفها بتختلف. العلامة البيضا هي رميتك اللي فاتت. معاك 3 أرواح.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>قلبة الإزازة: اتعلم من الغلطة</h2>
+    <p>تحدي بسيط بيدمن.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> بص على العلامة البيضا وعدّل عليها.<br><b>2.</b> المنطقة الخضرا بتظهر في الأول بس.<br><b>3.</b> القوة العالية ممكن تعمل قلبتين.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقيت والتقدير.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='bottleflipBest', G=1000, TY=460, TA=Math.PI*2, BT=[['#38bdf8','💧'],['#f97316','🍊'],['#a855f7','🍇'],['#22c55e','🥝'],['#ef4444','🍓']]; let w, dy, pw, dir_, hold, fly, y, a, tq, sc, lf, n, cb, bi, st='ready', nt, lastP, pf, res;
+const vel=p=>420+580*p, air=p=>{ const v=vel(p); return (v+Math.sqrt(v*v-2*G*dy))/G; }, errA=p=>{ const r=w*air(p); return Math.abs(Math.atan2(Math.sin(r),Math.cos(r))); };
+function nb_(){ if(n%3===0){ bi=(bi+1)%5; lastP=null; let z; do{ w=4.6+Math.random()*4.6; dy=n<6?0:Math.random()*90-10; z=0; for(let p=.12;p<=.95;p+=.01) if(errA(p)<.3&&w*air(p)>4) z++; }while(!z); } hold=false; fly=false; y=0; a=0; pw=0; dir_=1; res=null; }
+function reset(){ sc=0; lf=3; n=0; cb=0; bi=-1; nt=0; pf=[]; nb_(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const dn=()=>{ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); return; } if(!fly&&!res){ hold=true; pw=0; dir_=1; } }, upp=()=>{ if(!hold) return; hold=false; fly=true; tq=0; lastP=pw; sfx('click'); };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); dn(); }); addEventListener('pointerup',upp); addEventListener('pointercancel',()=>hold=false); addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat) dn(); }); addEventListener('keyup',e=>{ if(e.key===' ') upp(); });
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; if(hold){ pw+=dir_*dt/(1.05-Math.min(.35,n*.01)); if(pw>1){ pw=1; dir_=-1; } if(pw<0){ pw=0; dir_=1; } } if(fly){ tq+=dt; const T=air(lastP); if(tq>=T){ fly=false; y=dy; a=w*T; const e=errA(lastP), k=Math.round(a/TA); if(e<.38&&k>0){ const pf_=e<.13; cb=pf_?cb+1:0; const v=k*k*5*(pf_?1+Math.min(4,cb):1); sc+=v; pf.push({t:1.1,s:(pf_?LG('مظبوطة! ','Perfect! '):k>1?LG('قلبتين! ','Double! '):'')+'+'+v,c:pf_?'#fde047':'#fff'}); res={ok:1,t:.8,e:Math.atan2(Math.sin(a),Math.cos(a))}; sfx(pf_?'win':'ok'); } else { lf--; cb=0; res={ok:0,t:1,e:Math.atan2(Math.sin(a),Math.cos(a))}; pf.push({t:1.1,s:LG('وقعت!','It fell!'),c:'#fecaca'}); sfx('bad'); } n++; } else { y=vel(lastP)*tq-G*tq*tq/2; a=w*tq; } } if(res){ res.t-=dt; if(res.t<=0){ if(lf<=0){ st='over'; nt=.8; finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في قلبة الإزازة!`,`I scored ${sc} in Bottle Flip!`); } else nb_(); } } }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#312e81'); g.addColorStop(1,'#7c3aed'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#ffffff12'; for(let i=0;i<6;i++) x.fillRect(i*72,0,36,H); const cY=Math.max(0,y-330); x.save(); x.translate(0,cY); x.fillStyle='#92400e'; x.fillRect(60,TY,240,16); x.fillRect(80,TY+16,14,90); x.fillRect(266,TY+16,14,90); if(dy){ x.fillStyle='#b45309'; x.fillRect(130,TY-dy,100,dy>0?dy:0); if(dy<0){ x.fillStyle='#0f172a55'; x.fillRect(130,TY,100,-dy); } x.fillStyle='#fbbf24'; x.fillRect(126,TY-dy-3,108,6); } const b=BT[Math.max(0,bi)]; let A=a, Y=fly||res?y:dy>0?0:0; if(res){ A=res.ok?res.e*Math.max(0,res.t/.8)*Math.cos(res.t*22):res.e+(res.e>=0?1:-1)*Math.min(Math.max(0,Math.PI/2-Math.abs(res.e)),(1-res.t)*5); } const X=fly||res?180:dy?72+26:180; x.translate(fly?X+(dy?(98-180)*(1-Math.min(1,tq/air(lastP))):0):X,TY-Y); x.translate(0,-34); x.rotate(A); x.fillStyle='#ffffff40'; x.strokeStyle='#e2e8f0'; x.lineWidth=2.5; x.beginPath(); x.roundRect(-15,-22,30,56,8); x.fill(); x.fillStyle=b[0]; x.beginPath(); x.roundRect(-13,34-20-(9.4-w)*3,26,18+(9.4-w)*3,6); x.fill(); x.beginPath(); x.roundRect(-15,-22,30,56,8); x.stroke(); x.fillStyle='#ffffff40'; x.fillRect(-7,-36,14,15); x.fillStyle=b[0]; x.fillRect(-8,-42,16,8); x.fillStyle='#000'; emo(b[1],0,0,16); x.restore(); const BX=322, B0=440, BH=300; x.fillStyle='#0f172a'; x.beginPath(); x.roundRect(BX-12,B0-BH-6,24,BH+12,10); x.fill(); if(n<6||(n%3===0&&n<15)){ x.fillStyle='#22c55e'; for(let p=0;p<=1;p+=.01) if(errA(p)<.38&&w*air(p)>3.5) x.fillRect(BX-8,B0-p*BH-3,16,3.4); } if(lastP!==null){ x.fillStyle='#fff'; x.fillRect(BX-14,B0-lastP*BH-2,28,4); } if(hold){ x.fillStyle='#fbbf24'; x.beginPath(); x.moveTo(BX-14,B0-pw*BH); x.lineTo(BX-30,B0-pw*BH-9); x.lineTo(BX-30,B0-pw*BH+9); x.fill(); x.fillRect(BX-10,B0-pw*BH-2,20,5); } for(const p of pf) txt(p.s,165,130-(1.1-p.t)*20,28,p.c); txt(sc,12,28,26,'#fff','left'); txt('❤️'.repeat(Math.max(0,lf)),W-12,28,18,'#fff','right'); if(cb>1) txt('🔥 ×'+cb,180,28,20,'#fde047'); if(st==='play'&&!n&&!hold&&!fly&&!res) txt(LG('اضغط مطوّل وسيب عند الأخضر','Hold and let go on green'),165,230,18); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('إيدك ثابتة يا {n}؟ 🍾','Steady hands, {n}? 🍾'));
+
+</script>
+</body>
+</html>

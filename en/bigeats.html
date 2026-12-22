@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Big Eats Small: Tic-Tac-Toe in Layers | Games World</title>
+<link rel="alternate" hreflang="ar" href="../bigeats.html">
+<link rel="alternate" hreflang="en" href="bigeats.html">
+<meta name="description" content="Play Big Eats Small online for free: like tic-tac-toe, but your bigger piece can cover any smaller one.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐡 Big Eats Small</h1>
+  <div class="opts" style="justify-content:center" id="bgL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="bge-h" id="bgO"></div>
+  <div class="bge-g" id="bgG" dir="ltr"></div>
+  <div class="bge-h" id="bgM"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each player has 6 pieces: 2 small, 2 medium and 2 large.</li>
+      <li>On your turn place a piece from your hand, or move one of your visible pieces on the board.</li>
+      <li>A piece can cover any smaller piece, yours or your rival’s.</li>
+      <li>Three visible in a row, column or diagonal wins. Careful: lifting a piece shows what is under it!</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Big Eats Small: remember what is hidden</h2>
+    <p>Tic-tac-toe for those tired of draws.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Keep a large piece for defence.<br><b>2.</b> Remember what is under each piece.<br><b>3.</b> The centre is the best spot.</p>
+    <h3>Why play</h3>
+    <p>It trains memory and planning.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='bigeatsWins', LN=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]; let S, turn, st, sel, last, hist, ply, gid=0, lvC=store.get('bigeatsLvl','m');
+/* قطعة = لاعب*3+حجم */
+const nw=()=>({b:Array.from({length:9},()=>[]),h:[[2,2,2],[2,2,2]]}), tpv=(s,c)=>s.b[c].length?s.b[c][s.b[c].length-1]:-1, cp=s=>({b:s.b.map(a=>a.slice()),h:s.h.map(a=>a.slice())});
+const line=(s,p)=>LN.find(l=>l.every(c=>{ const v=tpv(s,c); return v>=0&&Math.floor(v/3)===p; }));
+function mvs(s,p){ const M=[]; for(let z=2;z>=0;z--) if(s.h[p][z]) for(let c=0;c<9;c++){ const v=tpv(s,c); if(v<0||v%3<z) M.push([-1-z,c]); } for(let f=0;f<9;f++){ const u=tpv(s,f); if(u<0||Math.floor(u/3)!==p) continue; for(let c=0;c<9;c++) if(c!==f){ const v=tpv(s,c); if(v<0||v%3<u%3) M.push([f,c]); } } return M; }
+function doM(s,p,m){ if(m[0]<0){ s.h[p][-1-m[0]]--; s.b[m[1]].push(p*3-1-m[0]); } else s.b[m[1]].push(s.b[m[0]].pop()); } function unM(s,p,m){ if(m[0]<0){ s.h[p][-1-m[0]]++; s.b[m[1]].pop(); } else s.b[m[0]].push(s.b[m[1]].pop()); }
+const fin=(s,p)=>line(s,1-p)?1-p:line(s,p)?p:-1;
+function ev(s,p){ let r=0; for(const l of LN){ let a=0,b=0; for(const c of l){ const v=tpv(s,c); if(v>=0){ if(Math.floor(v/3)===p) a+=1+(v%3)*.25; else b+=1+(v%3)*.25; } } if(!b) r+=a*a; else if(!a) r-=b*b; } return r+(s.h[p][2]-s.h[1-p][2])*1.5; }
+function ab(s,p,d,a,z){ if(!d) return ev(s,p); const M=mvs(s,p); if(!M.length) return 0; let bs=-1e9; for(const m of M){ doM(s,p,m); const w=fin(s,p), v=w<0?-ab(s,1-p,d-1,-z,-a):w===p?1000+d:-1000-d; unM(s,p,m); if(v>bs) bs=v; if(v>a) a=v; if(a>=z) break; } return bs; }
+function cpu(s,p,l){ const M=shuffle(mvs(s,p)); if(l==='e'&&Math.random()<.35) return M[0]; const d=l==='h'?3:l==='m'?1:0; let bs=-1e9, r=M[0]; for(const m of M){ doM(s,p,m); const w=fin(s,p), v=w<0?-ab(s,1-p,d,-1e9,-bs):w===p?2000:-2000; unM(s,p,m); if(v>bs){ bs=v; r=m; } } return r; }
+function reset(){ gid++; S=nw(); turn=0; sel=null; last=-1; ply=0; hist=[]; st='play'; hideShare(); msg(LG('دورك: اختار قطعة من تحت','Your turn: choose a piece below')); draw(); }
+function end(r){ st='over'; sel=null; if(r==='win') store.set(K,bestOf(K,0)+1); draw(); msg(r==='win'?LG('3 في صف. كسبت! 🏆','Three in a row. You win! 🏆'):r==='lose'?LG('الكمبيوتر عمل 3 في صف','The computer made three in a row'):LG('تعادل: اللعب طوّل','A draw: the game went on too long')); sfx(r==='win'?'win':r==='lose'?'lose':'ok'); gameOver(r,LG('لعبت الكبير يبلع الصغير ضد الكمبيوتر!','I played Big Eats Small vs the computer!')); }
+function go(m){ doM(S,turn,m); last=m[1]; sel=null; ply++; sfx('click'); const w=fin(S,turn); if(w>=0) return end(w?'lose':'win'); if(ply>=80) return end('draw'); turn=1-turn; draw(); if(turn){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) go(cpu(S,1,lvC)); },400); } else msg(LG('دورك','Your turn')); }
+function undo(){ if(!hist.length||(turn&&st==='play')) return; gid++; S=hist.pop(); ply=Math.max(0,ply-2); turn=0; sel=null; last=-1; st='play'; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+const T=()=>sel===null?[]:mvs(S,0).filter(m=>m[0]===sel).map(m=>m[1]);
+function tap(c){ if(st!=='play'||turn) return; if(sel!==null&&T().includes(c)){ hist.push(cp(S)); return go([sel,c]); } const v=tpv(S,c); if(v>=0&&v<3){ sel=sel===c?null:c; draw(); } else if(sel!==null) sfx('bad'); }
+function hand(z){ if(st!=='play'||turn||!S.h[0][z]) return; sel=sel===-1-z?null:-1-z; draw(); }
+const pc=(v,q)=>{ const z=[34,54,72][v%3]*(q||1); return `<span class="bge-c ${v>2?'bge-r':''}" style="width:${z}px;height:${z}px"></span>`; };
+function draw(){ $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; const w=st==='over'?(line(S,0)||line(S,1)||[]):[], tt=T(); $('bgG').innerHTML=S.b.map((a,c)=>`<button data-k="${c}" class="${tt.includes(c)?'bge-t':''} ${w.includes(c)?'bge-w':c===last?'bge-l':''} ${sel===c?'bge-s':''}">${a.length?pc(a[a.length-1],1.15):''}</button>`).join(''); const hh=p=>[0,1,2].map(z=>`<button data-z="${z}" class="${!p&&sel===-1-z?'bge-s':''}" style="opacity:${S.h[p][z]?1:.25}">${pc(p*3+z,.85)}<small>${S.h[p][z]}</small></button>`).join(''); $('bgO').innerHTML=hh(1); $('bgM').innerHTML=hh(0); }
+$('bgG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); }); $('bgM').addEventListener('click',e=>{ const b=e.target.closest('[data-z]'); if(b) hand(+b.dataset.z); });
+lvUI('bgL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'bigeatsLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('ابلع قبل ما تتبلع يا {n} 🐡','Eat or be eaten, {n} 🐡'));
+
+</script>
+</body>
+</html>

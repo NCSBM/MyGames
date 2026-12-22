@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rescue Helicopter: Bring Everyone to the Hospital | Games World</title>
+<link rel="alternate" hreflang="ar" href="../heli.html">
+<link rel="alternate" hreflang="en" href="heli.html">
+<meta name="description" content="Play Rescue Helicopter online for free: fly over the buildings, drop the rope to people on the roofs and bring them to the hospital in time.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚁 Rescue Helicopter</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Press or drag and the helicopter flies toward your finger (or use arrows).</li>
+      <li>Come close above a waving person and the rope lifts them by itself.</li>
+      <li>The helicopter holds only 3, so return to the hospital 🏥.</li>
+      <li>Each person delivered adds time. Birds cost 4 seconds. Save everyone to reach a new city.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Rescue Helicopter: carry 3 at a time</h2>
+    <p>A rescue game full of action.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Return with 3, not with one.<br><b>2.</b> Start far away while you have time.<br><b>3.</b> The arrow shows the nearest person who needs help.</p>
+    <h3>Why play</h3>
+    <p>It trains planning and control.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='heliBest', WW=1300; let hx, hy, vx, vy, bd, pp, br, ld, sc, lv, tl, st='ready', nt, tg=null, ks=new Set(), pf, inv, fc, rp;
+function mk(){ bd=[]; let X=170; while(X<WW-60){ const w=62+Math.random()*50, h=70+Math.random()*Math.min(230,110+lv*22); if(X+w>WW-10) break; bd.push({x:X,w,h,c:['#475569','#7c3aed','#0f766e','#9a3412','#1d4ed8'][Math.floor(Math.random()*5)]}); X+=w+26+Math.random()*40; } const I=shuffle([...bd.keys()]).slice(0,Math.min(bd.length,5+lv)); pp=I.map(i=>({x:bd[i].x+bd[i].w/2,y:H-30-bd[i].h,f:['👦','👧','👨','👩','👴','👵'][Math.floor(Math.random()*6)],s:0})); br=Array.from({length:Math.min(6,1+lv)},(_,i)=>({x:350+Math.random()*(WW-350),y:80+Math.random()*150,v:(i%2?1:-1)*(45+Math.random()*30+lv*6),p:Math.random()*6})); ld=0; hx=70; hy=330; vx=vy=0; rp=0; }
+function reset(){ lv=1; sc=0; tl=60; nt=0; inv=0; fc=1; pf=[]; mk(); st='ready'; tg=null; hideShare(); msg(LG('دوس عشان تطير','Tap to fly')); showBest(K); }
+function go(){ if(st==='over'){ if(nt<=0) reset(); return false; } if(st==='next'){ if(nt<=0){ lv++; tl+=12; mk(); st='play'; msg(''); } return false; } if(st==='ready'){ st='play'; msg(''); } return true; }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(go()) tg=pt(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(tg) tg=pt(e); }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>tg=null); addEventListener('keydown',e=>{ if(e.key.startsWith('Arrow')&&!e.repeat&&go()) ks.add(e.key); }); addEventListener('keyup',e=>ks.delete(e.key));
+const cam=()=>Math.max(0,Math.min(WW-W,hx-W/2)), flo=X=>{ let f=H-52; for(const b of bd) if(X>b.x-22&&X<b.x+b.w+22) f=Math.min(f,H-30-b.h-20); return f; };
+function step(dt){ if(nt>0) nt-=dt; if(inv>0) inv-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; tl-=dt; let ax=0, ay=0; if(ks.size){ ax=(ks.has('ArrowRight')?1:0)-(ks.has('ArrowLeft')?1:0); ay=(ks.has('ArrowDown')?1:0)-(ks.has('ArrowUp')?1:0); } else if(tg){ const dx=tg.x+cam()-hx, dy=tg.y-hy, d=Math.hypot(dx,dy); if(d>8){ const k=Math.min(1,d/50); ax=dx/d*k; ay=dy/d*k; } } vx+=(ax*215-vx)*Math.min(1,dt*3.6); vy+=(ay*175-vy)*Math.min(1,dt*3.6); if(Math.abs(vx)>12) fc=Math.sign(vx); hx=Math.max(24,Math.min(WW-24,hx+vx*dt)); hy=Math.max(62,hy+vy*dt); const f=flo(hx); if(hy>f){ hy=f; vy=Math.min(0,vy); } rp=Math.max(0,rp-dt*3); if(ld<3) for(const p of pp) if(!p.s&&Math.abs(p.x-hx)<24&&p.y-hy<74){ p.s=.01; ld++; sfx('click'); break; } for(const p of pp) if(p.s>0&&p.s<1){ p.s=Math.min(1,p.s+dt*2.4); rp=1; } if(hx<112&&hy>290&&ld&&!pp.some(p=>p.s>0&&p.s<1)){ const g=ld*10+(ld===3?10:0); sc+=g; tl=Math.min(90,tl+ld*Math.max(2.2,6.4-lv*.55)); pf.push({x:hx,y:hy-40,t:1,s:'+'+g}); ld=0; sfx('ok'); if(pp.every(p=>p.s)){ st='next'; nt=.8; sc+=lv*20; if(sc>bestOf(K,0)) store.set(K,sc); showBest(K); sfx('win'); msg(LG('كلهم في أمان! دوس تكمّل','Everyone is safe! Tap to go on')); return; } } for(const b of br){ b.x+=b.v*dt; if(b.x>WW+30) b.x=-30; if(b.x<240&&b.v<0||b.x<-30) b.x=WW+30; if(inv<=0&&Math.hypot(b.x-hx,b.y+Math.sin(Date.now()/400+b.p)*10-hy)<28){ inv=1.6; tl-=4; vx*=-.6; vy-=40; pf.push({x:hx,y:hy-30,t:1,s:'-4⏱️'}); sfx('bad'); } } if(tl<=0){ tl=0; st='over'; nt=.8; finish(K,sc,'نقطة','points',`جبت ${sc} نقطة في هليكوبتر الإنقاذ!`,`I scored ${sc} in Rescue Helicopter!`); } }
+function render(){ const cx=cam(), g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#f97316'); g.addColorStop(.6,'#fde68a'); g.addColorStop(1,'#fef3c7'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#fb923c55'; for(let i=0;i<14;i++) x.fillRect(i*70-(cx*.3)%70-70,H-190-(i*53)%90,52,300); x.save(); x.translate(-cx,0); x.fillStyle='#334155'; x.fillRect(0,H-30,WW,30); x.fillStyle='#fff'; x.fillRect(14,H-110,104,80); x.fillStyle='#dc2626'; x.fillRect(58,H-102,16,40); x.fillRect(46,H-90,40,16); x.fillStyle='#0f172a'; x.fillRect(10,H-114,112,6); for(const b of bd){ const Y=H-30-b.h; if(b.x>cx+W||b.x+b.w<cx) continue; x.fillStyle=b.c; x.fillRect(b.x,Y,b.w,b.h); x.fillStyle='#0f172a55'; x.fillRect(b.x,Y,b.w,6); x.fillStyle='#fef08a99'; for(let i=0;i<Math.floor(b.w/20);i++) for(let j=0;j<Math.floor(b.h/26);j++) if((i*7+j*5+Math.floor(b.x))%3) x.fillRect(b.x+8+i*20,Y+14+j*26,9,12); } x.fillStyle='#000'; const wv=Math.sin(Date.now()/160)*3; for(const p of pp) if(!p.s){ emo(p.f,p.x,p.y-14,28); emo('👋',p.x+17,p.y-30+wv,15); } else if(p.s<1) emo(p.f,p.x+(hx-p.x)*p.s,p.y-14+(hy+10-p.y+14)*p.s,28-p.s*10); if(rp>0){ x.strokeStyle='#78350f'; x.lineWidth=3; x.beginPath(); x.moveTo(hx,hy+10); x.lineTo(hx,hy+10+48*rp); x.stroke(); x.fillStyle='#000'; } for(const b of br){ x.save(); x.translate(b.x,b.y+Math.sin(Date.now()/400+b.p)*10); if(b.v>0) x.scale(-1,1); x.fillStyle='#000'; emo('🕊️',0,0,26); x.restore(); } if(!(inv>0&&Math.floor(inv*8)%2)){ x.save(); x.translate(hx,hy); x.scale(fc,1); x.rotate(Math.abs(vx)/215*.16); x.fillStyle='#b91c1c'; x.fillRect(-44,-5,30,7); x.fillRect(-48,-14,7,16); x.beginPath(); x.ellipse(0,0,25,16,0,0,7); x.fill(); x.fillStyle='#bae6fd'; x.beginPath(); x.ellipse(11,-3,11,9,0,0,7); x.fill(); x.fillStyle='#000'; emo('🐵',10,-3,13); x.strokeStyle='#1e293b'; x.lineWidth=3; x.beginPath(); x.moveTo(-16,20); x.lineTo(16,20); x.moveTo(-8,14); x.lineTo(-10,20); x.moveTo(8,14); x.lineTo(10,20); x.moveTo(0,-16); x.lineTo(0,-23); x.stroke(); const q=38*Math.abs(Math.cos(Date.now()/45)); x.beginPath(); x.moveTo(-q,-23); x.lineTo(q,-23); x.stroke(); x.restore(); } for(const p of pf) txt(p.s,p.x,p.y-(1-p.t)*25,20,p.s[0]==='-'?'#fecaca':'#fde047'); x.restore(); const nx=ld>=3||!pp.some(p=>!p.s)?{x:60,y:H-90}:pp.filter(p=>!p.s).sort((a,b)=>Math.abs(a.x-hx)-Math.abs(b.x-hx))[0]; if(st==='play'&&nx&&(nx.x<cx||nx.x>cx+W)){ x.fillStyle='#000'; const L=nx.x<cx; emo(ld>=3||!pp.some(p=>!p.s)?'🏥':'🆘',L?44:W-44,210,24); txt(L?'◀':'▶',L?18:W-18,210,24,'#fff'); } x.fillStyle='#0f172ab0'; x.fillRect(0,0,W,40); txt('⏱️ '+Math.ceil(tl),12,21,18,tl<10?'#fecaca':'#fff','left'); txt('💺 \u2066'+ld+'/3\u2069  🆘 '+pp.filter(p=>!p.s).length,180,21,16); txt(sc,W-12,21,20,'#fde047','right'); if(st==='next') txt(LG('المدينة في أمان! 🎉','City saved! 🎉'),180,170,28); ovl(200); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('المدينة محتاجاك يا {n} 🚁','The city needs you, {n} 🚁'));
+
+</script>
+</body>
+</html>

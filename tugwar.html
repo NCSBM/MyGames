@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة شد الحبل: شد في اللحظة الصح | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="tugwar.html">
+<link rel="alternate" hreflang="en" href="en/tugwar.html">
+<meta name="description" content="العب شد الحبل أونلاين ببلاش: دوس لما المؤشر يبقى في النص عشان فريقك يشد جامد وتوقّع الخصم في الطين.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🪢 شد الحبل</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>المؤشر بيتحرك يمين وشمال على الشريط.</li>
+      <li>دوس لما يبقى في المنطقة الخضرا عشان تشد (أو مسافة).</li>
+      <li>الأصفر في النص شدة قوية، وبرا الأخضر رجلك بتتزحلق.</li>
+      <li>اسحب الحبل لحد ما الخصم يقع في الطين. كل فريق أقوى من اللي قبله.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>شد الحبل: إيقاع مش سرعة</h2>
+    <p>لعبة فسحة المدرسة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> دوسة واحدة مظبوطة أحسن من خمسة عشوائي.<br><b>2.</b> ركّز على المؤشر مش الحبل.<br><b>3.</b> لو خسرت شوية متستعجلش.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التوقيت والتركيز.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='tugwarBest', FO=['🐭','🐱','🐶','🐑','🐷','🦊','🐼','🐺','🦁','🐯','🐻','🐘']; let ps, lv, st='ready', nt, ph, cd, fl, pf, sh;
+function rd(){ ps=0; ph=0; cd=0; fl=0; pf=[]; sh=0; }
+function reset(){ lv=1; nt=0; rd(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const per=()=>Math.max(.5,1.02-lv*.045), pull=()=>4.2+lv*.95, mk_=()=>Math.sin(ph*Math.PI), gz=()=>Math.max(.24,.44-lv*.015);
+function tap(){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='next'){ if(nt<=0){ lv++; rd(); st='play'; msg(''); } return; } if(st==='ready'){ st='play'; msg(''); return; } if(cd>0) return; cd=.22; const m=Math.abs(mk_()); if(m<.1){ ps+=9.5; fl=1; pf.push({t:.6,s:LG('شدة جامدة! 💪','Strong pull! 💪'),c:'#fde047'}); sfx('ok'); } else if(m<gz()){ ps+=5.5; fl=1; sfx('click'); } else { ps-=4; fl=-1; pf.push({t:.6,s:LG('اتزحلقت!','Slipped!'),c:'#fecaca'}); sfx('bad'); } }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); tap(); }); addEventListener('keydown',e=>{ if(e.key===' '&&!e.repeat) tap(); });
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; ph+=dt/per(); cd-=dt; fl*=Math.exp(-6*dt); ps-=pull()*dt*(.8+.4*Math.sin(ph*1.3)); if(ps>=60){ ps=60; st='next'; nt=.9; if(lv>bestOf(K,0)) store.set(K,lv); showBest(K); sfx('win'); msg(LG(`كسبت فريق ${FO[(lv-1)%12]}! دوس للي بعده`,`You beat team ${FO[(lv-1)%12]}! Tap for the next`)); } else if(ps<=-60){ ps=-60; st='over'; nt=.9; finish(K,lv-1,'فريق','teams',`كسبت ${lv-1} فرق في شد الحبل!`,`I beat ${lv-1} teams at Tug of War!`); } }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#38bdf8'); g.addColorStop(1,'#bae6fd'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#4ade80'; x.fillRect(0,250,W,H); x.fillStyle='#78350f'; x.beginPath(); x.ellipse(180,302,46,15,0,0,7); x.fill(); const s=st==='next'?1:st==='over'?-1:0, X=180-ps*1.25, r=x; r.strokeStyle='#a16207'; r.lineWidth=7; r.beginPath(); r.moveTo(X-150,262); r.quadraticCurveTo(X,266+Math.sin(ph*9)*2,X+150,262); r.stroke(); x.fillStyle='#dc2626'; x.fillRect(X-5,252,10,24); const wob=Math.sin(Date.now()/90)*2; for(let i=0;i<3;i++){ const lean=(fl>0?-.28:fl<0?.2:-.1); x.save(); x.translate(X-62-i*40-fl*5,s<0&&!i?300:256+(i%2)*3+wob*.4); x.rotate(s<0&&!i?1.4:lean); x.fillStyle='#000'; emo(['🐵','👦','👧'][i],0,0,38); x.restore(); x.save(); x.translate(X+62+i*40-fl*5,s>0&&!i?300:256+(i%2)*3-wob*.4); x.rotate(s>0&&!i?-1.4:.14); x.fillStyle='#000'; emo(FO[(lv-1)%12],0,0,38+Math.min(8,lv*.7)); x.restore(); } x.fillStyle='#0f172a'; x.beginPath(); x.roundRect(20,390,320,46,14); x.fill(); const z=gz(); x.fillStyle='#ef4444'; x.fillRect(30,400,300,26); x.fillStyle='#22c55e'; x.fillRect(180-150*z,400,300*z,26); x.fillStyle='#fde047'; x.fillRect(180-15,400,30,26); if(st==='play'){ const m=180+mk_()*150; x.fillStyle='#fff'; x.fillRect(m-4,384,8,58); x.strokeStyle='#0f172a'; x.lineWidth=2; x.strokeRect(m-4,384,8,58); } x.fillStyle='#0f172a66'; x.fillRect(60,190,240,8); x.fillStyle='#fde047'; x.beginPath(); x.arc(180-ps*2,194,9,0,7); x.fill(); txt(LG('إنتوا','You'),36,194,15); txt(LG('هم','Them'),326,194,15); for(const p of pf) txt(p.s,180,345-(.6-p.t)*25,24,p.c); txt(LG('فريق ','Team ')+lv+' '+FO[(lv-1)%12],180,34,24); txt(LG('دوس في الأخضر','Tap on green'),180,466,17); if(st==='next') txt(LG('وقعوا في الطين! 🎉','Into the mud! 🎉'),180,110,28); ovl(100); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('شد حيلك يا {n} 🪢','Pull hard, {n} 🪢'));
+
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لغز الثعبان المستخبي: لوّن طريقه | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="snaketrail.html">
+<link rel="alternate" hreflang="en" href="en/snaketrail.html">
+<meta name="description" content="العب لغز الثعبان المستخبي أونلاين ببلاش: عندك الراس والديل وعدد خانات كل صف وعمود، اكتشف طريق الثعبان.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐍 الثعبان المستخبي</h1>
+  <div class="opts" style="justify-content:center" id="stL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="snt-g" id="stG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 تلميح</button> <button class="btn" onclick="clr()">🧹 امسح</button> <button class="btn" onclick="gen()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>الثعبان خط واحد متصل من 🐍 لحد 🔚.</li>
+      <li>الرقم جنب كل صف وفوق كل عمود هو عدد الخانات اللي فيها جسم الثعبان.</li>
+      <li>الثعبان مبيلمسش نفسه من فوق أو تحت أو الجنب، بس ممكن بالميل.</li>
+      <li>دوسة تلوّن، والتانية نقطة (فاضي)، والتالتة تمسح. كل لغز ليه حل واحد.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الثعبان المستخبي: ابدأ من الأطراف</h2>
+    <p>لغز منطق ومسارات.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> الصف اللي رقمه 0 كله نقط.<br><b>2.</b> من الراس طريق واحد بس بيخرج.<br><b>3.</b> لو رقم الصف خلص حط نقط على الباقي.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي المنطق وتخيل المسار.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='snaketrailBest'; let N, sol, rs, cs, hd, tail_, gv, B, t0, t1, pen, won, lvC=store.get('snaketrailLvl','6');
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+const nb=k=>[k%N?k-1:-1,k%N<N-1?k+1:-1,k>=N?k-N:-1,k<N*N-N?k+N:-1].filter(q=>q>=0);
+function walk(){ const s=Array(N*N).fill(0), P=[Math.floor(Math.random()*N*N)]; s[P[0]]=1; while(true){ const O=nb(P[P.length-1]).filter(q=>!s[q]&&nb(q).filter(z=>s[z]).length===1); if(!O.length) break; const q=O[Math.floor(Math.random()*O.length)]; s[q]=1; P.push(q); } return P; }
+/* حل تاني غير الأصلي، أو null، أو 'cap' */
+function alt(lim){ const s=Array(N*N).fill(0), R=rs.slice(), C=cs.slice(), L=sol.reduce((a,b)=>a+b,0); const GR=Array(N).fill(0), GC=Array(N).fill(0); gv.forEach(q=>{ GR[Math.floor(q/N)]++; GC[q%N]++; }); let r=null, it=0; const pt_=(k,d)=>{ const z=d?1:-1; s[k]=d; R[Math.floor(k/N)]-=z; C[k%N]-=z; if(gv.includes(k)){ GR[Math.floor(k/N)]-=z; GC[k%N]-=z; } }; pt_(hd,1); (function go(k,n){ if(r) return; if(++it>lim){ r='cap'; return; } if(k===tail_){ if(n===L&&gv.every(q=>s[q])&&s.some((v,q)=>v!==sol[q])) r=s.slice(); return; } for(const q of nb(k)) if(!s[q]&&R[Math.floor(q/N)]>0&&C[q%N]>0&&(gv.includes(q)||(R[Math.floor(q/N)]>GR[Math.floor(q/N)]&&C[q%N]>GC[q%N]))&&nb(q).filter(z=>s[z]).length===1){ pt_(q,1); go(q,n+1); pt_(q,0); } })(hd,1); return r; }
+function gen(){ N=+lvC; let P; do P=walk(); while(P.length<N*N*.42); sol=Array(N*N).fill(0); P.forEach(k=>sol[k]=1); hd=P[0]; tail_=P[P.length-1]; rs=Array(N).fill(0); cs=Array(N).fill(0); P.forEach(k=>{ rs[Math.floor(k/N)]++; cs[k%N]++; }); gv=[hd,tail_]; let a; while((a=alt(60000))){ const O=P.filter(k=>!gv.includes(k)&&(a==='cap'||!a[k])); if(!O.length) break; gv.push(O[Math.floor(Math.random()*O.length)]); } pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('لوّن طريق الثعبان','Shade the snake path')); }
+function clr(q){ if(won&&!q) return; B=Array(N*N).fill(0); gv.forEach(k=>B[k]=1); won=false; draw(); }
+function check(){ if(sol.every((v,c)=>v===(B[c]===1?1:0))) record('الثعبان ظهر في # ثانية 🏆','Snake found in # seconds 🏆','لقيت الثعبان المستخبي في # ثانية!','I found the Hidden Snake in # seconds!'); }
+function tap(c){ if(won||gv.includes(c)) return; if(!t0) t0=Date.now(); B[c]=(B[c]+1)%3; sfx('click'); check(); draw(); }
+function hint(){ if(won) return; let o=[...B.keys()].filter(c=>B[c]===1&&!sol[c]); if(!o.length) o=[...B.keys()].filter(c=>sol[c]&&B[c]!==1); if(!o.length) return; if(!t0) t0=Date.now(); const k=o[Math.floor(Math.random()*o.length)]; B[k]=sol[k]?1:2; pen+=15; check(); draw(); }
+function draw(){ stat(); const R=Array(N).fill(0), C=Array(N).fill(0); B.forEach((v,k)=>{ if(v===1){ R[Math.floor(k/N)]++; C[k%N]++; } }); const q=(a,b)=>a===b?'snt-ok':a>b?'snt-no':''; $('stG').style.gridTemplateColumns=`repeat(${N+1},1fr)`; let h='<i></i>'+cs.map((v,c)=>`<i class="${q(C[c],v)}">${v}</i>`).join(''); for(let r=0;r<N;r++){ h+=`<i class="${q(R[r],rs[r])}">${rs[r]}</i>`; for(let c=0;c<N;c++){ const k=r*N+c, v=B[k], e=v===1&&nb(k).filter(z=>B[z]===1).length>(k===hd||k===tail_?1:2); h+=`<button data-k="${k}" class="${v===1?(gv.includes(k)?'snt-h':'snt-s'):''} ${e?'snt-e':''}">${k===hd?'🐍':k===tail_?'🔚':v===2?'•':''}</button>`; } } $('stG').innerHTML=h; }
+$('stG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+lvUI('stL',[['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7'],['8','8×8','8×8']],lvC,'snaketrailLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('الثعبان فين يا {n}؟ 🐍','Where is the snake, {n}? 🐍'));
+
+</script>
+</body>
+</html>

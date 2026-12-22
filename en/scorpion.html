@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scorpion Solitaire Online for Free | Games World</title>
+<link rel="alternate" hreflang="ar" href="../scorpion.html">
+<link rel="alternate" hreflang="en" href="scorpion.html">
+<meta name="description" content="Play Scorpion Solitaire for free: arrange each suit from king to ace in one column, moving any face-up card with everything on top of it.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🦂 Scorpion Solitaire</h1>
+  <div class="opts" style="justify-content:center" id="scL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="ykn-t" id="scT" dir="ltr"></div>
+  <div class="controls"><button class="btn" id="scS" onclick="stock()"></button> <button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="setup()">🔁 Same deal</button> <button class="btn" onclick="deal()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>The goal is 4 columns, each one suit in order from king to ace.</li>
+      <li>Place a card on the card one higher of the same suit.</li>
+      <li>Any face-up card moves with everything on top of it, even if not in order.</li>
+      <li>Only a king goes to an empty column. "Deal" adds the last 3 cards. Every deal is checked to be winnable.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Scorpion Solitaire: turn cards over</h2>
+    <p>A tough and enjoyable solitaire.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Turn face-down cards early.<br><b>2.</b> Do not bury a card you need under a lower one of its suit.<br><b>3.</b> Keep the 3 spare cards until you are stuck.</p>
+    <h3>Why play</h3>
+    <p>It trains planning ahead.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='scorpionWins', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥♣♦'; let col, sk, s0, hist, sel=null, won, lvC=store.get('scorpionLvl','e'); const up=v=>v>=0, rk=v=>v%13, su=v=>Math.floor(v/13), red=v=>su(v)%2;
+const okC=a=>!a.length||(a.length===13&&a.every((v,i)=>up(v)&&rk(v)===12-i&&su(v)===su(a[0]))), win=c=>c.every(okC);
+function lay(){ const d=shuffle(Array.from({length:52},(_,i)=>i)), dn=lvC==='e'?0:lvC==='m'?2:3; const c=Array.from({length:7},(_,j)=>Array.from({length:7},(_,i)=>{ const v=d[j*7+i]; return j<4&&i<dn?-1-v:v; })); return [c,d.slice(49)]; }
+function acts(c){ const M=[]; for(let t=0;t<7;t++){ const a=c[t]; if(a.length){ const e=a[a.length-1]; if(!rk(e)) continue; const w=e-1; for(let s=0;s<7;s++) if(s!==t){ const i=c[s].indexOf(w); if(i>=0) M.push([s,i,t]); } } else for(let s=0;s<7;s++) c[s].forEach((v,i)=>{ if(i&&up(v)&&rk(v)===12) M.push([s,i,t]); }); } return M; }
+function app(c,[s,i,t]){ c[t].push(...c[s].splice(i)); const a=c[s]; if(a.length&&!up(a[a.length-1])) a.push(-1-a.pop()); }
+function play(c0,s){ const c=c0.map(a=>a.slice()); let k=s.slice(), n=0; while(n++<140){ const M=acts(c); if(!M.length){ if(!k.length) break; k.forEach((v,i)=>c[i].push(v)); k=[]; continue; } let b=null,bv=-1e9; for(const m of M){ const p=m[1]?c[m[0]][m[1]-1]:null; const v=Math.random()*5+(p!==null&&!up(p)?4:0)+(p===null?2:0); if(v>bv){ bv=v; b=m; } } app(c,b); } return win(c); }
+function deal(){ const T=performance.now(); let x_=lay(); while(performance.now()-T<2500){ let ok=false; for(let i=0;i<60&&!ok;i++) ok=play(x_[0],x_[1]); if(ok) break; x_=lay(); } s0=JSON.stringify(x_); setup(); }
+function setup(){ [col,sk]=JSON.parse(s0); hist=[]; sel=null; won=false; hideShare(); msg(LG('دوس على ورقة وبعدين على العمود','Tap a card, then a column')); draw(); }
+function undo(){ if(!hist.length||won) return; [col,sk]=JSON.parse(hist.pop()); sel=null; draw(); }
+function stock(){ if(!sk.length||won) return; hist.push(JSON.stringify([col,sk])); sk.forEach((v,i)=>col[i].push(v)); sk=[]; done(); }
+function done(){ sel=null; msg(''); sfx('click'); if(win(col)&&!sk.length){ won=true; store.set(K,bestOf(K,0)+1); sfx('win'); msg(LG('مبروك! الـ4 أنواع اترتبوا 🏆','Well done! All 4 suits are in order 🏆')); draw(); gameOver('win',LG('كسبت سوليتير العقرب!','I won Scorpion Solitaire!')); return; } if(!sk.length&&!acts(col).length) msg(LG('مفيش حركات. جرّب تراجع','No moves left. Try undo')); draw(); }
+function move(t){ const v=col[sel.c][sel.i], a=col[t]; if(t===sel.c||!(a.length?rk(v)<12&&a[a.length-1]===v+1:rk(v)===12&&sel.i)) return false; hist.push(JSON.stringify([col,sk])); app(col,[sel.c,sel.i,t]); done(); return true; }
+function auto(){ for(let t=0;t<7;t++) if(move(t)) return true; return false; }
+function draw(){ $('stats').innerHTML=`${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b> · ${LG('حركات','Moves')} <b>${hist.length}</b>`; $('scS').textContent=LG('🂠 وزّع ','🂠 Deal ')+sk.length; $('scS').disabled=!sk.length; $('scT').innerHTML=col.map((a,c)=>{ const n=a.filter(up).length, of=n>18?14:n>10?18:24; return `<div class="spd-c" data-c="${c}">`+(a.length?a.map((v,i)=>{ const m=i?`style="margin-top:${(up(a[i-1])?of:9)-58}px"`:''; return up(v)?`<button data-i="${i}" ${m} class="spd-u ${red(v)?'spd-r':''} ${sel&&sel.c===c&&i>=sel.i?'spd-s':''}">${RK[rk(v)]}${SU[su(v)]}</button>`:`<button data-i="${i}" ${m} class="spd-d" aria-label="?"></button>`; }).join(''):'<button class="spd-e" aria-label="empty"></button>')+'</div>'; }).join(''); }
+$('scT').addEventListener('click',e=>{ const w=e.target.closest('[data-c]'); if(!w||won) return; const c=+w.dataset.c, b=e.target.closest('[data-i]'), i=b?+b.dataset.i:col[c].length-1; if(sel){ if(sel.c===c&&sel.i===i){ if(!auto()){ sel=null; draw(); } return; } if(sel.c!==c&&move(c)) return; } sel=i>=0&&up(col[c][i])?{c,i}:null; draw(); });
+lvUI('scL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'scorpionLvl',v=>{ lvC=v; deal(); });
+deal();
+welcome(0,'',LG('حاسب من العقرب يا {n} 🦂','Mind the scorpion, {n} 🦂'));
+
+</script>
+</body>
+</html>

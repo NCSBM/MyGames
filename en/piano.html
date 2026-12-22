@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zico’s Piano: Learn Tunes and Test Your Memory | Games World</title>
+<link rel="alternate" hreflang="ar" href="../piano.html">
+<link rel="alternate" hreflang="en" href="piano.html">
+<meta name="description" content="Play Zico’s Piano online for free: play freely, learn famous tunes with lit keys, or repeat a melody from memory.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🎹 Zico’s Piano</h1>
+  <div class="opts" id="pnL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pno-s" id="pnS"></div>
+  <div class="status" id="msg"></div>
+  <div class="pno-k" id="pnK"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>"Free play": all the keys are yours.</li>
+      <li>"Learn a tune": choose a tune and press the lit key.</li>
+      <li>"Repeat": Zico plays a melody and you play it back. It grows by one note each time.</li>
+      <li>Keys also work from the keyboard: A S D F G H J K for white and W E T Y U for black. Turn the sound on.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Zico’s Piano: listen before you play</h2>
+    <p>A first step in music.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Sing the note while you play it.<br><b>2.</b> Split a long melody into groups of 3.<br><b>3.</b> Start with "Twinkle Twinkle".</p>
+    <h3>Why play</h3>
+    <p>It trains hearing and memory.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ if(/^[+-]\d/.test(s)) s='\u2066'+s+'\u2069'; x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='pianoBest', NT=[0,2,4,5,7,9,11,12,1,3,6,8,10], WH_=8, BP=[1,2,4,5,6], NMS=LG(['دو','ري','مي','فا','صول','لا','سي','دو'],['C','D','E','F','G','A','B','C']), KB='asdfghjkwetyu';
+const SG=[[LG('⭐ النجمة الصغيرة','⭐ Twinkle Twinkle'),'0 0 7 7 9 9 7 5 5 4 4 2 2 0 7 7 5 5 4 4 2 7 7 5 5 4 4 2 0 0 7 7 9 9 7 5 5 4 4 2 2 0'],[LG('🎂 عيد ميلاد سعيد','🎂 Happy Birthday'),'0 0 2 0 5 4 0 0 2 0 7 5 0 0 12 9 5 4 2 10 10 9 5 7 5'],[LG('🎶 نشيد الفرح','🎶 Ode to Joy'),'4 4 5 7 7 5 4 2 0 0 2 4 4 2 2 4 4 5 7 7 5 4 2 0 0 2 4 2 0 0'],[LG('🔔 الأجراس','🔔 Jingle Bells'),'4 4 4 4 4 4 4 7 0 2 4 5 5 5 5 5 4 4 4 4 2 2 4 2 7'],[LG('🐑 ماري والحمل','🐑 Mary Had a Lamb'),'4 2 0 2 4 4 4 2 2 2 4 7 7 4 2 0 2 4 4 4 4 2 2 4 2 0'],[LG('🌉 جسر لندن','🌉 London Bridge'),'7 9 7 5 4 5 7 2 4 5 4 5 7 7 9 7 5 4 5 7 2 7 4 0']].map(([a,b])=>[a,b.split(' ').map(Number)]);
+let ac=null, md='f', sg=0, ps=0, er=0, sq=[], st='idle', gid=0, lit={};
+function snd(n,d){ if(!SOUND.on) return; try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); const t=ac.currentTime, g=ac.createGain(), f=261.63*Math.pow(2,n/12); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.32,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+(d||.9)); g.connect(ac.destination); [[1,'triangle',1],[2,'sine',.35],[3,'sine',.12]].forEach(([m,w,v])=>{ const o=ac.createOscillator(), q=ac.createGain(); o.type=w; o.frequency.value=f*m; q.gain.value=v; o.connect(q); q.connect(g); o.start(t); o.stop(t+1); }); }catch(_){} }
+function build_(){ $('pnK').innerHTML=NT.map((n,i)=>i<WH_?`<button id="pk${n}" class="pno-w" style="left:${i*12.5}%" tabindex="-1">${NMS[i]}</button>`:`<button id="pk${n}" class="pno-b" style="left:${BP[i-WH_]*12.5-4}%" tabindex="-1" aria-label="black"></button>`).join(''); }
+function mark(n,c,ms){ const e=$('pk'+n); e.classList.add(c); setTimeout(()=>e.classList.remove(c),ms||220); }
+function nextLit(){ NT.forEach(n=>$('pk'+n).classList.remove('pno-n')); if(md==='l'&&ps<SG[sg][1].length) $('pk'+SG[sg][1][ps]).classList.add('pno-n'); }
+function mode(m){ md=m; gid++; st='idle'; ps=0; er=0; sq=[]; hideShare(); $('pnS').innerHTML=m==='l'?SG.map((s,i)=>`<button class="opt ${i===sg?'sel':''}" data-s="${i}">${s[0]}</button>`).join(''):m==='r'?`<button class="btn" id="pnG">${LG('▶️ ابدأ','▶️ Start')}</button>`:''; msg(m==='f'?LG('اعزف اللي يعجبك','Play whatever you like'):m==='l'?LG('دوس على المفتاح المنوّر','Press the lit key'):LG('اسمع وكرّر','Listen and repeat')); nextLit(); stat(); }
+function stat(){ $('stats').innerHTML=md==='l'?`🎵 <b>\u2066${ps}/${SG[sg][1].length}\u2069</b> · ❌ <b>${er}</b>`:`${LG('أطول لحن','Longest melody')} <b>${bestOf(K,0)||'-'}</b>`+(md==='r'&&sq.length?` · ${LG('دلوقتي','Now')} <b>${sq.length}</b>`:''); }
+function grow(){ const W_=NT.slice(0,8); sq.push(sq.length>6&&Math.random()<.3?NT[8+Math.floor(Math.random()*5)]:W_[Math.floor(Math.random()*8)]); ps=0; st='show'; stat(); msg(LG('اسمع...','Listen...')); const g=gid, T=Math.max(260,520-sq.length*18); let i=0; setTimeout(function f(){ if(g!==gid) return; if(i>=sq.length){ st='ask'; msg(LG('دورك','Your turn')); return; } snd(sq[i],T/1000+.2); mark(sq[i],'pno-n',T*.75); i++; setTimeout(f,T); },650); }
+function press(n){ if(md==='r'){ if(st==='show') return; if(st==='ask'){ if(n!==sq[ps]){ snd(n); mark(n,'pno-x',500); mark(sq[ps],'pno-d',900); st='idle'; sfx('bad'); const s=sq.length-1; msg(LG('غلطة! جرّب تاني','Wrong note! Try again')); finish(K,s,'نغمة','notes',`كرّرت لحن من ${s} نغمة على بيانو زيكو!`,`I repeated a ${s}-note melody on Zico’s Piano!`); stat(); return; } snd(n); mark(n,'pno-d'); if(++ps===sq.length){ if(sq.length>bestOf(K,0)) store.set(K,sq.length); st='show'; msg(LG('برافو!','Great!')); const g=gid; setTimeout(()=>{ if(g===gid) grow(); },500); } return; } } snd(n); if(md==='l'&&ps<SG[sg][1].length){ if(n===SG[sg][1][ps]){ mark(n,'pno-d'); ps++; if(ps===SG[sg][1].length){ msg(er?LG(`خلصت اللحن بـ${er} غلطات 👏`,`Tune finished with ${er} mistakes 👏`):LG('اللحن من غير ولا غلطة! 🏆','A perfect tune! 🏆')); const g=gid; setTimeout(()=>{ if(g===gid){ sfx('win'); gameOver('win',LG('عزفت لحن على بيانو زيكو!','I played a tune on Zico’s Piano!')); } },700); } } else { er++; mark(n,'pno-x'); } nextLit(); stat(); } else mark(n,'pno-d'); }
+function at(e){ const r=$('pnK').getBoundingClientRect(), X=(e.clientX-r.left)/r.width*8, Y=(e.clientY-r.top)/r.height; if(X<0||X>=8||Y<0||Y>1) return null; if(Y<.6) for(let i=0;i<5;i++) if(Math.abs(X-BP[i])<.36) return NT[8+i]; return NT[Math.floor(X)]; }
+$('pnK').addEventListener('pointerdown',e=>{ e.preventDefault(); const n=at(e); if(n!==null) press(n); }); addEventListener('keydown',e=>{ if(e.repeat||e.ctrlKey||e.metaKey) return; const i=KB.indexOf(e.key.toLowerCase()); if(i>=0&&e.key.length===1) press(NT[i]); });
+$('pnS').addEventListener('click',e=>{ const b=e.target.closest('[data-s]'); if(b){ sg=+b.dataset.s; mode('l'); } else if(e.target.closest('#pnG')){ gid++; sq=[]; hideShare(); grow(); } });
+build_(); lvUI('pnL',[['f','اعزف حر','Free play'],['l','اتعلم لحن','Learn a tune'],['r','كرّر','Repeat']],'f','pianoMode',mode); mode('f');
+welcome(0,'',LG('سمّعنا يا {n} 🎹','Play for us, {n} 🎹'));
+
+</script>
+</body>
+</html>
