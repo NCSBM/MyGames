@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fruit Merge Drop: Reach the Watermelon | Games World</title>
+<link rel="alternate" hreflang="ar" href="../fruitdrop.html">
+<link rel="alternate" hreflang="en" href="fruitdrop.html">
+<meta name="description" content="Play Fruit Merge Drop online for free: drop fruit into the box, and two of a kind merge into a bigger fruit, all the way to the watermelon.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🍉 Fruit Merge Drop</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Move your finger to choose the spot and release to drop the fruit.</li>
+      <li>Two matching fruits that touch merge into one bigger fruit.</li>
+      <li>Bigger merges give more points.</li>
+      <li>If fruit stays above the red line the game ends.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Fruit Merge Drop: sort by size</h2>
+    <p>A sorting game with real physics.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Keep big fruit on one side and small on the other.<br><b>2.</b> Check the next fruit before you drop.<br><b>3.</b> Do not bury small ones between big ones.</p>
+    <h3>Why play</h3>
+    <p>It trains planning and space sense.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='fruitdropBest', FR=[['🍒',14,'#fecaca'],['🍓',19,'#fda4af'],['🍇',25,'#d8b4fe'],['🍋',31,'#fef08a'],['🍊',38,'#fdba74'],['🍎',46,'#fca5a5'],['🍑',55,'#fed7aa'],['🥥',65,'#d6d3d1'],['🍍',77,'#fde047'],['🍉',92,'#86efac']], L0=14, R0=346, FL=528, LIM=122; let bs, cu, nxF, ax, score, st='ready', nt, wt, pf, bigF;
+const rn=()=>Math.floor(Math.random()*Math.min(5,3+Math.floor(score/120)));
+function reset(){ bs=[]; score=0; cu=0; nxF=rn(); ax=180; nt=0; wt=0; pf=[]; bigF=0; st='ready'; hideShare(); msg(LG('حرّك وسيب عشان ترمي','Move and release to drop')); showBest(K); }
+const clX=()=>Math.max(L0+FR[cu][1],Math.min(R0-FR[cu][1],ax));
+function drop(){ if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } if(wt>0) return; bs.push({x:clX(),y:88,px:0,py:0,vx:0,vy:60,k:cu,a:0,o:0}); cu=nxF; nxF=rn(); wt=.55; sfx('click'); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); ax=pt(e).x; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ ax=pt(e).x; }); cv.addEventListener('pointerup',e=>{ ax=pt(e).x; drop(); }); addEventListener('keydown',e=>{ if(e.key==='ArrowLeft') ax=clX()-14; else if(e.key==='ArrowRight') ax=clX()+14; else if((e.key===' '||e.key==='ArrowDown')&&!e.repeat) drop(); });
+function sub(h){ for(const b of bs){ b.vy+=1100*h; b.px=b.x; b.py=b.y; b.x+=b.vx*h; b.y+=b.vy*h; } for(let it=0;it<5;it++){ for(let i=0;i<bs.length;i++) for(let j=i+1;j<bs.length;j++){ const a=bs[i], b=bs[j]; if(a.d||b.d) continue; const ra=FR[a.k][1], rb=FR[b.k][1]; let dx=b.x-a.x, dy=b.y-a.y; const R=ra+rb, q=dx*dx+dy*dy; if(q>=R*R) continue; let d=Math.sqrt(q)||.01; if(a.k===b.k){ if(a.k<9){ a.d=b.d=true; const X=(a.x+b.x)/2, Y=(a.y+b.y)/2; bs.push({x:X,y:Y,px:X,py:Y,vx:0,vy:0,k:a.k+1,a:.6,o:0,g:.15}); score+=(a.k+1)*(a.k+2)/2; if(a.k+1>bigF){ bigF=a.k+1; } pf.push({x:X,y:Y,t:.5,r:FR[a.k+1][1]}); sfx(a.k>4?'win':'ok'); } else { a.d=b.d=true; score+=100; sfx('win'); pf.push({x:a.x,y:a.y,t:.5,r:100}); } continue; } const ma=ra*ra, mb=rb*rb, s=(R-d)/d/(ma+mb); a.x-=dx*s*mb; a.y-=dy*s*mb; b.x+=dx*s*ma; b.y+=dy*s*ma; } for(const b of bs){ const r=FR[b.k][1]; if(b.x<L0+r) b.x=L0+r; if(b.x>R0-r) b.x=R0-r; if(b.y>FL-r) b.y=FL-r; } } bs=bs.filter(b=>!b.d); for(const b of bs){ const m=700; b.vx=Math.max(-m,Math.min(m,(b.x-b.px)/h))*.992; b.vy=Math.max(-m,Math.min(m,(b.y-b.py)/h))*.998; } }
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; if(wt>0) wt-=dt; for(let i=0;i<4;i++) sub(dt/4); for(const b of bs){ b.a+=dt; if(b.g>0) b.g-=dt; if(b.a>1.2&&b.y-FR[b.k][1]<LIM) b.o+=dt; else b.o=0; if(b.o>1.4){ st='over'; nt=.8; finish(K,score,'نقطة','points',`جبت ${score} نقطة في دمج الفواكه ووصلت لـ${FR[bigF][0]}!`,`I scored ${score} in Fruit Merge Drop and reached ${FR[bigF][0]}!`); return; } } }
+function fr(k,X,Y,s){ const r=FR[k][1]*(s||1); x.fillStyle=FR[k][2]; x.beginPath(); x.arc(X,Y,r,0,7); x.fill(); x.strokeStyle='#0003'; x.lineWidth=1.5; x.stroke(); x.fillStyle='#000'; emo(FR[k][0],X,Y,r*1.45); }
+function render(){ x.fillStyle='#fef3c7'; x.fillRect(0,0,W,H); x.fillStyle='#fde68a'; x.fillRect(0,0,W,58); x.fillStyle='#b45309'; x.fillRect(L0-8,LIM-14,8,FL-LIM+22); x.fillRect(R0,LIM-14,8,FL-LIM+22); x.fillRect(L0-8,FL,R0-L0+16,8); const wr=bs.some(b=>b.o>.2); x.strokeStyle=wr&&Math.floor(Date.now()/150)%2?'#dc2626':'#f8717188'; x.lineWidth=wr?4:2; x.setLineDash([8,6]); x.beginPath(); x.moveTo(L0,LIM); x.lineTo(R0,LIM); x.stroke(); x.setLineDash([]); if(st!=='over'){ x.strokeStyle='#b4530944'; x.lineWidth=2; x.beginPath(); x.moveTo(clX(),88); x.lineTo(clX(),FL); x.stroke(); if(wt<=.25) fr(cu,clX(),88); } for(const b of bs) fr(b.k,b.x,b.y,b.g>0?1-b.g*2:1); for(const p of pf){ x.globalAlpha=p.t; x.strokeStyle='#f59e0b'; x.lineWidth=5; x.beginPath(); x.arc(p.x,p.y,p.r+(.5-p.t)*50,0,7); x.stroke(); x.globalAlpha=1; } txt(score,16,36,28,'#fff','left'); txt(LG('الجاي','Next'),W-60,34,15,'#fff','right'); fr(nxF,W-32,29,Math.min(1,20/FR[nxF][1])); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('وصّلنا للبطيخة يا {n} 🍉','Get us a watermelon, {n} 🍉'));
+
+</script>
+</body>
+</html>

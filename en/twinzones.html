@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twin Zones: Two Cells in Every Region | Games World</title>
+<link rel="alternate" hreflang="ar" href="../twinzones.html">
+<link rel="alternate" hreflang="en" href="twinzones.html">
+<meta name="description" content="Play Twin Zones online for free: a logic puzzle. Shade two cells in each coloured region so that every shaded cell has exactly one twin beside it.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>👯 Twin Zones</h1>
+  <div class="opts" style="justify-content:center" id="twL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="twz-g" id="twG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="hint()">💡 Hint</button> <button class="btn" onclick="clr()">🧹 Clear</button> <button class="btn" onclick="gen()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Every coloured region must have exactly two shaded cells.</li>
+      <li>Every shaded cell must touch exactly one other shaded cell (up, down, left or right).</li>
+      <li>The twin may be in another region.</li>
+      <li>Tap once to shade, twice for a dot (not here), three times to clear. Each puzzle has one solution.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Twin Zones: start with small regions</h2>
+    <p>A logic puzzle from the shading family.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> A region of two cells is fully shaded.<br><b>2.</b> After each pair, put dots around it.<br><b>3.</b> A cell without free neighbours can never be shaded.</p>
+    <h3>Why play</h3>
+    <p>It builds logic and elimination.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='twinzonesBest'; const CO=['#fecaca','#bfdbfe','#bbf7d0','#fef08a','#e9d5ff','#fed7aa','#a5f3fc','#fbcfe8']; let N, sol, rg, gv, B, col, nR, NB_, alt, t0, t1, pen, won, lvC=store.get('twinzonesLvl','6');
+
+const secs=()=>(t0?Math.floor(((t1||Date.now())-t0)/1000):0)+(pen||0);
+function record(ar,en,sa,se){ won=true; t1=Date.now(); const s=secs(), q=K+'_'+lvC, b=bestOf(q,0); if(!b||s<b) store.set(q,s); if(!bestOf(K,0)||s<bestOf(K,0)) store.set(K,s); sfx('win'); msg(LG(ar,en).replace('#',s)); gameOver('win',LG(sa,se).replace('#',s)); }
+function stat(){ $('stats').innerHTML=`⏱️ <b>${secs()}</b> · ${LG('أحسن وقت','Best')} <b>${bestOf(K+'_'+lvC,0)||'-'}</b>`; }
+setInterval(()=>{ if(t0&&!won) stat(); },1000);
+
+function count(){ const cs=Array.from({length:nR},()=>[]); rg.forEach((v,c)=>cs[v].push(c)); const S=new Int8Array(N*N), ord=[]; const left=new Set(cs.keys()); let cur=[...left].sort((a,b)=>cs[a].length-cs[b].length)[0]; while(left.size){ ord.push(cur); left.delete(cur); let b_=-1,bs=-1e9; for(const v of left){ let t=0; for(const c of cs[v]) for(const k of NB_[c]) if(ord.includes(rg[k])) t++; t-=cs[v].length*1.5; if(t>bs){ bs=t; b_=v; } } cur=b_; } const done=new Uint8Array(nR); let f=0, it=0; const okC=c=>{ let n=0,u=0; for(const k of NB_[c]){ if(S[k]) n++; else if(!done[rg[k]]) u++; } return S[c]?n===1||(n===0&&u>0):true; }; (function go(i){ if(f>1||it>30000) return; if(i===ord.length){ f++; if(sol.some((v,c)=>v&&!S[c])) alt=Array.from(S); return; } const r=ord[i], L=cs[r]; done[r]=1; for(let a=0;a<L.length&&f<2;a++) for(let b=a+1;b<L.length&&f<2;b++){ if(++it>30000) return; S[L[a]]=S[L[b]]=1; let ok=true; for(const c of L){ if(gv[c]===1&&!S[c]){ ok=false; break; } if(!okC(c)){ ok=false; break; } for(const k of NB_[c]) if(!okC(k)){ ok=false; break; } if(!ok) break; } if(ok) go(i+1); S[L[a]]=S[L[b]]=0; } done[r]=0; })(0); return it>30000?9:f; }
+function make(){ const M=N*N; sol=Array(M).fill(0); const D_=shuffle(Array.from({length:M},(_,c)=>[c%N<N-1?[c,c+1]:null,c+N<M?[c,c+N]:null]).flat().filter(Boolean)); let n=0; for(const [a,b] of D_) if([a,b].every(c=>!sol[c]&&NB_[c].every(k=>!sol[k]))){ sol[a]=sol[b]=1; n++; } const own=Array(M).fill(-1), sd=[]; sol.forEach((v,c)=>{ if(v){ own[c]=sd.length; sd.push(c); } }); let fr=sd.slice(); while(fr.length){ const i=Math.floor(Math.random()*fr.length), c=fr[i], o=NB_[c].filter(k=>own[k]<0); if(!o.length){ fr.splice(i,1); continue; } const k=o[Math.floor(Math.random()*o.length)]; own[k]=own[c]; fr.push(k); } const T=sd.length, adj=Array.from({length:T},()=>new Set()); for(let c=0;c<M;c++) for(const k of NB_[c]) if(own[k]!==own[c]) adj[own[c]].add(own[k]); for(let t=0;t<30;t++){ const mt=Array(T).fill(-1); let bad=false; while(true){ let q=-1, bs=99; for(let i=0;i<T;i++) if(mt[i]<0){ const d=[...adj[i]].filter(j=>mt[j]<0).length+Math.random()*.9; if(d<bs){ bs=d; q=i; } } if(q<0) break; const O=[...adj[q]].filter(j=>mt[j]<0); if(!O.length){ bad=true; break; } const far=O.filter(j=>!NB_[sd[q]].includes(sd[j])), P=far.length&&Math.random()<.85?far:O, j=P[Math.floor(Math.random()*P.length)]; mt[q]=j; mt[j]=q; } if(bad) continue; const id=[]; let z=0; mt.forEach((j,i)=>{ if(i<j) id[i]=id[j]=z++; }); rg=own.map(o=>id[o]); nR=z; return true; } return false; }
+function gen(){ N=+lvC; NB_=Array.from({length:N*N},(_,c)=>[c%N?c-1:-1,c%N<N-1?c+1:-1,c>=N?c-N:-1,c<N*N-N?c+N:-1].filter(k=>k>=0)); let best=null; const T0=performance.now(); while(true){ if(best&&performance.now()-T0>450) break; if(!make()) continue; gv=Array(N*N).fill(0); let z=0, n; while((n=count())===2&&z<5){ const O=[...sol.keys()].filter(c=>sol[c]&&!alt[c]); gv[O[Math.floor(Math.random()*O.length)]]=1; z++; } if(n!==1) continue; if(!best||z<best.z) best={z,sol,rg,nR,gv}; if(!z) break; } ({sol,rg,nR,gv}=best); const ad=Array.from({length:nR},()=>new Set()); rg.forEach((v,c)=>NB_[c].forEach(k=>{ if(rg[k]!==v) ad[v].add(rg[k]); })); col=[]; for(let i=0;i<nR;i++){ const u=[...ad[i]].map(j=>col[j]), fr=shuffle([...CO.keys()]).filter(q=>!u.includes(q)); col[i]=fr.length?fr[0]:0; } pen=0; t0=0; t1=0; hideShare(); clr(true); msg(LG('ظلّل خانتين في كل منطقة','Shade two cells in each region')); }
+function clr(q){ if(won&&!q) return; B=gv.slice(); won=false; draw(); }
+function check(){ if(sol.every((v,c)=>v===(B[c]===1?1:0))) record('كل التوائم اتلمت في # ثانية 🏆','All twins found in # seconds 🏆','حليت توأم المناطق في # ثانية!','I solved Twin Zones in # seconds!'); }
+function tap(c){ if(won||gv[c]) return; if(!t0) t0=Date.now(); B[c]=(B[c]+1)%3; sfx('click'); check(); draw(); }
+function hint(){ if(won) return; const o=[...B.keys()].filter(c=>sol[c]?B[c]!==1:B[c]===1); if(!o.length) return; if(!t0) t0=Date.now(); const w=o.filter(c=>B[c]===1), L=w.length?w:o, k=L[Math.floor(Math.random()*L.length)]; B[k]=sol[k]?1:2; pen+=10; check(); draw(); }
+function draw(){ stat(); const n=Array(nR).fill(0); B.forEach((v,c)=>{ if(v===1) n[rg[c]]++; }); $('twG').style.gridTemplateColumns=`repeat(${N},1fr)`; $('twG').innerHTML=B.map((v,c)=>{ const er=v===1&&(n[rg[c]]>2||NB_[c].filter(k=>B[k]===1).length>1); return `<button data-k="${c}" aria-label="${c}" style="background:${CO[col[rg[c]]]}" class="${c%N<N-1&&rg[c]!==rg[c+1]?'twz-r':''} ${c+N<N*N&&rg[c]!==rg[c+N]?'twz-b':''} ${er?'twz-e':''} ${gv[c]?'twz-f':''}">${v===1?'<i></i>':v===2?'•':''}</button>`; }).join(''); }
+$('twG').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) tap(+b.dataset.k); });
+lvUI('twL',[['5','5×5','5×5'],['6','6×6','6×6'],['7','7×7','7×7'],['8','8×8','8×8']],lvC,'twinzonesLvl',v=>{ lvC=v; gen(); });
+gen();
+welcome(0,'',LG('كل واحد وتوأمه يا {n} 👯','Everyone has a twin, {n} 👯'));
+
+</script>
+</body>
+</html>
