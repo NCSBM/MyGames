@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fire Hose: Put Out the Building | Games World</title>
+<link rel="alternate" hreflang="ar" href="../firehose.html">
+<link rel="alternate" hreflang="en" href="firehose.html">
+<meta name="description" content="Play Fire Hose online for free: aim the water at burning windows before the fire grows, and mind the wind.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧯 Fire Hose</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Hold on a burning window and the water flies there.</li>
+      <li>The tank empties while you spray and refills when you let go.</li>
+      <li>The wind pushes water left or right, so aim against it.</li>
+      <li>A window that burns out is lost, and 4 lost windows end the game.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Fire Hose: biggest first</h2>
+    <p>A game of aim and priorities.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Start with the biggest fire.<br><b>2.</b> Let the tank refill between fires.<br><b>3.</b> Look at the wind arrow before you spray.</p>
+    <h3>Why play</h3>
+    <p>It trains aim and priorities.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='firehoseBest', NX=46, NY=474, TF=.62, GV=900, WX=c=>150+c*64, WY=r=>78+r*72; let fi, dr, aim, tank, score, lost, tm, nx, wd, wt, st='ready', nt, pf, em;
+function reset(){ fi=Array(15).fill(0); dr=[]; aim=null; tank=100; score=0; lost=0; tm=0; nx=.2; wd=0; wt=9; nt=0; pf=[]; em=0; st='ready'; hideShare(); msg(LG('دوس مطوّل عشان ترش','Hold to spray')); showBest(K); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } aim=pt(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(aim) aim=pt(e); }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>aim=null);
+/* fi: 0 سليم، 0-1 بيولع، -1 اتحرق */
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; tm+=dt; wt-=dt; if(wt<=0){ wt=7+Math.random()*5; wd=(Math.random()-.5)*2*Math.min(75,tm*1.3); } nx-=dt; if(nx<=0){ const O=[...fi.keys()].filter(i=>fi[i]===0); if(O.length) fi[O[Math.floor(Math.random()*O.length)]]=.12; nx=Math.max(.8,2.7-tm*.017)*(.75+Math.random()*.5); } const gr=.075+Math.min(.085,tm*.0007); for(let i=0;i<15;i++) if(fi[i]>0){ fi[i]+=gr*dt; if(fi[i]>=1){ fi[i]=-1; lost++; sfx('bad'); pf.push({i,t:1,s:'💨'}); if(lost>=4){ st='over'; nt=.8; finish(K,score,'حريقة','fires',`طفّيت ${score} حريقة!`,`I put out ${score} fires!`); return; } } }
+  if(aim&&tank>0){ tank=Math.max(0,tank-20*dt); em+=dt; while(em>.022){ em-=.022; const X=aim.x+(Math.random()-.5)*12, Y=aim.y+(Math.random()-.5)*12; dr.push({x:NX,y:NY,vx:(X-NX)/TF,vy:(Y-NY-.5*GV*TF*TF)/TF,t:0}); } } else if(!aim) tank=Math.min(100,tank+34*dt); for(const d of dr){ d.t+=dt; d.x+=(d.vx+wd*d.t/TF*1.6)*dt; d.vy+=GV*dt; d.y+=d.vy*dt; if(d.t>=TF&&!d.h){ d.h=true; for(let i=0;i<15;i++) if(fi[i]>0&&Math.abs(d.x-WX(i%3)-22)<31&&Math.abs(d.y-WY(Math.floor(i/3))-26)<34){ fi[i]-=.021; if(fi[i]<=0){ fi[i]=0; score++; sfx('ok'); pf.push({i,t:.8,s:'+1'}); } break; } } } dr=dr.filter(d=>d.t<TF+.06); }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); x.fillStyle='#fef9c3'; x.beginPath(); x.arc(50,90,20,0,7); x.fill(); x.fillStyle='#334155'; x.fillRect(0,490,W,50); x.fillStyle='#b45309'; x.fillRect(132,52,214,440); x.fillStyle='#92400e'; for(let r=0;r<22;r++) for(let c=0;c<6;c++) x.fillRect(134+c*36+(r%2)*16,54+r*20,2,18); const n=Date.now(); for(let i=0;i<15;i++){ const X=WX(i%3), Y=WY(Math.floor(i/3)), v=fi[i]; x.fillStyle=v<0?'#1c1917':v>0?'#7c2d12':'#fde68a'; x.fillRect(X,Y,44,52); x.strokeStyle='#fef3c7'; x.lineWidth=3; x.strokeRect(X,Y,44,52); if(v===0){ x.beginPath(); x.moveTo(X+22,Y); x.lineTo(X+22,Y+52); x.moveTo(X,Y+26); x.lineTo(X+44,Y+26); x.stroke(); } x.fillStyle='#000'; if(v>0){ emo('🔥',X+22,Y+28+Math.sin(n/90+i)*2,20+v*42); x.fillStyle='#0008'; x.fillRect(X,Y+54,44,5); x.fillStyle=v>.65?'#ef4444':'#fb923c'; x.fillRect(X,Y+54,44*v,5); } if(v<0) txt('✕',X+22,Y+26,26,'#78716c'); } x.fillStyle='#7dd3fc'; for(const d of dr){ x.globalAlpha=.85; x.beginPath(); x.arc(d.x,d.y,4+d.t*5,0,7); x.fill(); } x.globalAlpha=1; x.fillStyle='#000'; emo('👨‍🚒',34,486,50); emo('🚒',96,496,52); if(aim){ x.strokeStyle='#ffffffaa'; x.lineWidth=2; x.beginPath(); x.arc(aim.x,aim.y,20,0,7); x.moveTo(aim.x-26,aim.y); x.lineTo(aim.x+26,aim.y); x.moveTo(aim.x,aim.y-26); x.lineTo(aim.x,aim.y+26); x.stroke(); } x.fillStyle='#1e293b'; x.fillRect(14,300,20,130); x.fillStyle=tank<22?'#ef4444':'#38bdf8'; x.fillRect(14,430-1.3*tank,20,1.3*tank); txt('💧',24,286,20); const w=Math.round(wd/15); txt(LG('الهوا','Wind'),64,150,14); txt(w===0?'·':w>0?'→'.repeat(Math.min(3,w)):'←'.repeat(Math.min(3,-w)),64,176,24,'#fde047'); for(const p of pf) txt(p.s,WX(p.i%3)+22,WY(Math.floor(p.i/3))+10-(.8-p.t)*30,24,'#fde047'); txt('🧯 '+score,12,28,22,'#fff','left'); txt('🏚️ \u2066'+lost+'/4\u2069',W-12,28,18,'#fff','right'); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('العمارة بتولع يا {n} 🧯','The building is on fire, {n} 🧯'));
+
+</script>
+</body>
+</html>

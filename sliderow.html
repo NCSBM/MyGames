@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة لف الصفوف: كل صف لون واحد | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="sliderow.html">
+<link rel="alternate" hreflang="en" href="en/sliderow.html">
+<meta name="description" content="العب لف الصفوف أونلاين ببلاش: اسحب الصفوف والأعمدة وهي بتلف حوالين نفسها، لحد ما كل صف يبقى لون واحد.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>↔️ لف الصفوف</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب أي صف يمين أو شمال، أو أي عمود فوق أو تحت.</li>
+      <li>المربع اللي يخرج من ناحية بيرجع من الناحية التانية.</li>
+      <li>خلي كل صف كله لون واحد، وترتيب الألوان مش مهم.</li>
+      <li>المستويات بتبدأ 3×3 وبتكبر. ↻ بيرجعك لأول المستوى.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>لف الصفوف: لون لون</h2>
+    <p>لغز لف زي المكعب بس على سطح.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> خلّص صف كامل وبعدين اللي بعده.<br><b>2.</b> نزّل المربع، حرّك الصف، وبعدين رجّعه.<br><b>3.</b> في الآخر استعمل عمود واحد بس كمساعد.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط والتخيل.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='sliderowBest', CO=['#ef4444','#3b82f6','#facc15','#22c55e','#a855f7'], SH=['●','■','▲','◆','★']; let N, g, g0, lv, mv, S, dr=null, st='play', t=0; const OX=20, OY=64;
+const shR=(a,r,k)=>{ const o=a.slice(); for(let c=0;c<N;c++) o[r*N+((c+k)%N+N)%N]=a[r*N+c]; return o; }, shC=(a,c,k)=>{ const o=a.slice(); for(let r=0;r<N;r++) o[(((r+k)%N+N)%N)*N+c]=a[r*N+c]; return o; }, done=a=>{ for(let r=0;r<N;r++) for(let c=1;c<N;c++) if(a[r*N+c]!==a[r*N]) return false; return true; };
+function level(n){ lv=n; store.set('sliderowLv',n); N=n<5?3:n<13?4:5; S=320/N; const k=n<5?1+n:n<13?n-2:n-7; do{ g=Array.from({length:N*N},(_,i)=>Math.floor(i/N)); let l=-1; for(let i=0;i<Math.min(60,k);i++){ let q; do q=Math.floor(Math.random()*N*2); while(q===l||(i%2===0)===(q<N)); l=q; const a=1+Math.floor(Math.random()*(N-1)); g=q<N?shR(g,q,a):shC(g,q-N,a); } }while(done(g)); g0=g.slice(); mv=0; st='play'; dr=null; msg(''); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st!=='play') return; const q=pt(e); if(q.y>450){ if(Math.abs(q.x-180)<70){ g=g0.slice(); mv=0; sfx('click'); } return; } const c=Math.floor((q.x-OX)/S), r=Math.floor((q.y-OY)/S); if(c<0||r<0||c>=N||r>=N) return; dr={r,c,x:q.x,y:q.y,ax:null,d:0}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+cv.addEventListener('pointermove',e=>{ if(!dr) return; const q=pt(e), dx=q.x-dr.x, dy=q.y-dr.y; if(!dr.ax&&Math.max(Math.abs(dx),Math.abs(dy))>9) dr.ax=Math.abs(dx)>Math.abs(dy)?'r':'c'; if(dr.ax) dr.d=dr.ax==='r'?dx:dy; });
+for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>{ if(!dr) return; const k=Math.round(dr.d/S); if(dr.ax&&k%N){ g=dr.ax==='r'?shR(g,dr.r,k):shC(g,dr.c,k); mv++; sfx('click'); if(done(g)){ st='win'; t=1.2; sfx('win'); if(lv>bestOf(K,0)) store.set(K,lv); showBest(K); msg(LG(`خلصت في ${mv} حركة! 🎉`,`Done in ${mv} moves! 🎉`)); } } dr=null; });
+function step(dt){ if(st==='win'){ t-=dt; if(t<=0) level(lv+1); } }
+function tile(v,X,Y){ x.fillStyle=CO[v]; x.beginPath(); x.roundRect(X+3,Y+3,S-6,S-6,12); x.fill(); x.fillStyle='#ffffff40'; x.beginPath(); x.roundRect(X+8,Y+7,S-16,S*.16,6); x.fill(); x.fillStyle='#00000055'; x.font=`${S*.36}px sans-serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(SH[v],X+S/2,Y+S*.58); }
+function render(){ x.fillStyle='#0f172a'; x.fillRect(0,0,W,H); x.fillStyle='#1e293b'; x.beginPath(); x.roundRect(OX-6,OY-6,332,332,14); x.fill(); x.save(); x.beginPath(); x.rect(OX,OY,320,320); x.clip(); for(let r=0;r<N;r++) for(let c=0;c<N;c++){ const v=g[r*N+c]; let X=c*S, Y=r*S, w=0; if(dr&&dr.ax==='r'&&dr.r===r){ X=((X+dr.d)%320+320)%320; w=1; } if(dr&&dr.ax==='c'&&dr.c===c){ Y=((Y+dr.d)%320+320)%320; w=2; } tile(v,OX+X,OY+Y); if(w===1&&X>320-S) tile(v,OX+X-320,OY+Y); if(w===2&&Y>320-S) tile(v,OX+X,OY+Y-320); } x.restore(); txt(LG('مستوى ','Level ')+lv,16,32,21,'#fff','left'); txt(LG('حركات ','Moves ')+mv,W-16,32,18,'#fff','right'); x.fillStyle='#334155'; x.beginPath(); x.roundRect(110,462,140,46,14); x.fill(); txt('↻ '+LG('من الأول','Restart'),180,485,18); if(st==='win') txt('🎉',180,224,70); }
+showBest(K); level(Math.max(1,store.get('sliderowLv',1)||1)); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('لفّها صح يا {n} ↔️','Shift it right, {n} ↔️'));
+
+</script>
+</body>
+</html>

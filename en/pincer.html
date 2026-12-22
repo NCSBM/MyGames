@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pincer: Trap the Rival Stones | Games World</title>
+<link rel="alternate" hreflang="ar" href="../pincer.html">
+<link rel="alternate" hreflang="en" href="pincer.html">
+<meta name="description" content="Play Pincer online for free against the computer: move stones like a rook and close on rival stones from both sides to capture them.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🦀 Pincer</h1>
+  <div class="opts" style="justify-content:center" id="pnL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="pnc-g" id="pnG" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Each side has 7 stones. A stone moves like a rook: any number of squares in a straight line without jumping.</li>
+      <li>Trap one rival stone or a line of them between two of yours to capture them.</li>
+      <li>Moving yourself between two rival stones is safe.</li>
+      <li>Whoever has fewer than 3 stones left loses. After 120 moves, the side with more stones wins.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Pincer: stay together</h2>
+    <p>An easy game of Japanese origin.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Do not leave a lone stone facing an open path.<br><b>2.</b> Make two threats with one move.<br><b>3.</b> The edge protects your back.</p>
+    <h3>Why play</h3>
+    <p>It trains reading rival moves.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='pincerWins', N=7, DI=[[0,1],[0,-1],[1,0],[-1,0]]; let b, turn, sel, last, st, hist, ply, gid=0, lvC=store.get('pincerLvl','m');
+const IN=(r,c)=>r>=0&&c>=0&&r<N&&c<N;
+function moves(B,p){ const o=[]; for(let k=0;k<49;k++) if(B[k]===p){ const r=Math.floor(k/N), c=k%N; for(const [a,d] of DI) for(let i=1;IN(r+a*i,c+d*i)&&B[(r+a*i)*N+c+d*i]<0;i++) o.push([k,(r+a*i)*N+c+d*i]); } return o; }
+function play(B,m){ const o=B.slice(), p=o[m[0]]; o[m[0]]=-1; o[m[1]]=p; const r=Math.floor(m[1]/N), c=m[1]%N; for(const [a,d] of DI){ const L=[]; let i=1; while(IN(r+a*i,c+d*i)&&o[(r+a*i)*N+c+d*i]===1-p){ L.push((r+a*i)*N+c+d*i); i++; } if(L.length&&IN(r+a*i,c+d*i)&&o[(r+a*i)*N+c+d*i]===p) L.forEach(k=>o[k]=-1); } return o; }
+const num=(B,p)=>{ let n=0; for(const v of B) if(v===p) n++; return n; };
+const ev=(B,p)=>{ let s=0; for(let k=0;k<49;k++) if(B[k]>=0){ const r=Math.floor(k/N), c=k%N; let v=20+(3-Math.max(Math.abs(r-3),Math.abs(c-3)))*.4; if(c<6&&B[k+1]===B[k]) v+=.5; if(r<6&&B[k+7]===B[k]) v+=.5; s+=B[k]===p?v:-v; } return s; };
+function ab(B,p,d,a,z){ if(num(B,p)<3) return -900-d; if(!d) return ev(B,p); const M=moves(B,p); if(!M.length) return -900-d; const n0=num(B,1-p); let L=M.map(m=>play(B,m)); if(d>1) L=L.map(n=>[num(n,1-p),n]).sort((x,y)=>x[0]-y[0]).map(e=>e[1]); let bs=-1e9; for(const n of L){ const v=-ab(n,1-p,d-1,-z,-a); if(v>bs) bs=v; if(v>a) a=v; if(a>=z) break; } return bs; }
+function cpu(B,p,l){ const M=shuffle(moves(B,p)); if(l==='e'&&Math.random()<.5) return M[0]; const d=l==='h'?2:l==='m'?1:0; const L=M.map(m=>{ const n=play(B,m); return [ev(n,p),m,n]; }).sort((x,y)=>y[0]-x[0]); let bs=-1e9, r=L[0][1]; for(const [,m,n] of L){ const v=-ab(n,1-p,d,-1e9,-bs); if(v>bs){ bs=v; r=m; } } return r; }
+function reset(){ gid++; b=Array(49).fill(-1); for(let c=0;c<7;c++){ b[c]=1; b[42+c]=0; } turn=0; sel=-1; last=-1; hist=[]; ply=0; st='play'; hideShare(); msg(LG('دورك: اختار حجر أحمر','Your turn: pick a red stone')); draw(); }
+function end(r){ st='over'; if(r==='win') store.set(K,bestOf(K,0)+1); draw(); msg(r==='win'?LG('حاصرتهم كلهم. كسبت! 🏆','You trapped them. You win! 🏆'):r==='lose'?LG('الكمبيوتر كسب','The computer wins'):LG('تعادل بعد 120 نقلة','A draw after 120 moves')); sfx(r==='win'?'win':r==='lose'?'lose':'ok'); gameOver(r,LG('لعبت الكماشة ضد الكمبيوتر!','I played Pincer vs the computer!')); }
+function go(m){ const n=num(b,1-turn); b=play(b,m); const k=n-num(b,1-turn); last=m[1]; sel=-1; ply++; sfx(k?(turn?'bad':'ok'):'click'); if(num(b,1-turn)<3) return end(turn?'lose':'win'); if(ply>=120) return end(num(b,0)===num(b,1)?'draw':num(b,0)>num(b,1)?'win':'lose'); turn=1-turn; if(!moves(b,turn).length) return end(turn?'win':'lose'); draw(); if(turn){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) go(cpu(b,1,lvC)); },380); } else msg(k?LG(`الكمبيوتر أكل ${k}. دورك`,`The computer took ${k}. Your turn`):LG('دورك','Your turn')); }
+function undo(){ if(!hist.length||(turn&&st==='play')) return; gid++; b=hist.pop(); ply=Math.max(0,ply-2); turn=0; sel=-1; last=-1; st='play'; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+function tap(c){ if(st!=='play'||turn) return; if(b[c]===0){ sel=sel===c?-1:c; draw(); return; } if(sel<0) return; const m=moves(b,0).find(q=>q[0]===sel&&q[1]===c); if(!m){ sfx('bad'); return; } hist.push(b.slice()); go(m); }
+function draw(){ $('stats').innerHTML=`${LG('حجارتك','Your stones')} <b>${num(b,0)}</b> · ${LG('حجارته','Its stones')} <b>${num(b,1)}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; const T=sel<0?[]:moves(b,0).filter(m=>m[0]===sel).map(m=>m[1]); $('pnG').innerHTML=b.map((v,c)=>`<button data-k="${c}" aria-label="${c}" class="${c===sel?'pnc-s':T.includes(c)?'pnc-n':c===last?'pnc-l':''}">${v<0?'':`<b class="pnc-${v}"></b>`}</button>`).join(''); }
+$('pnG').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) tap(+q.dataset.k); });
+lvUI('pnL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'pincerLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('اقفل الكماشة يا {n} 🦀','Close the pincer, {n} 🦀'));
+
+</script>
+</body>
+</html>

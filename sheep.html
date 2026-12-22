@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الراعي والخرفان: دخّلهم الحظيرة | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="sheep.html">
+<link rel="alternate" hreflang="en" href="en/sheep.html">
+<meta name="description" content="العب الراعي والخرفان أونلاين ببلاش: حرّك الكلب ورا الخرفان عشان تهرب منه ناحية الحظيرة قبل الوقت ما يخلص.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🐑 الراعي والخرفان</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>اسحب صباعك والكلب هيمشي وراه (أو الأسهم).</li>
+      <li>الخرفان بتخاف من الكلب وبتجري بعيد عنه.</li>
+      <li>لف من وراهم وزقّهم على الحظيرة اللي فوق.</li>
+      <li>دخّلهم كلهم قبل الوقت عشان تعدّي. كل مستوى خرفان أكتر.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>الراعي والخرفان: بهدوء</h2>
+    <p>لعبة توجيه لطيفة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> قرّب ببطء عشان ميتفرقوش.<br><b>2.</b> جمّعهم الأول وبعدين زقّهم.<br><b>3.</b> الخروف اللي في الركن لف من وراه.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>بتقوّي التخطيط والصبر.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='sheepBest', GX=[120,240], GY=84; let dg, tx, ty, sh, lv, tl, st='ready', nt, bs, ks=new Set();
+function mk(){ sh=[]; const n=Math.min(16,3+lv); for(let i=0;i<n;i++) sh.push({x:40+Math.random()*280,y:190+Math.random()*250,vx:0,vy:0,w:Math.random()*7,in:false}); bs=[]; const m=Math.min(4,Math.floor(lv/2)); for(let i=0;i<m;i++){ let q,t=0; do q={x:50+Math.random()*260,y:200+Math.random()*220,r:20}; while(t++<50&&bs.some(b=>Math.hypot(b.x-q.x,b.y-q.y)<80)); bs.push(q); } dg={x:180,y:505}; tx=180; ty=505; tl=30+n*3.2; }
+function reset(){ lv=1; nt=0; mk(); st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); }
+const go=()=>{ if(st==='over'){ if(nt<=0) reset(); return false; } if(st==='next'){ if(nt<=0){ lv++; mk(); st='play'; msg(''); } return false; } if(st==='ready'){ st='play'; msg(''); } return true; };
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(!go()) return; const q=pt(e); tx=q.x; ty=q.y; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'||e.buttons){ const q=pt(e); tx=q.x; ty=q.y; } }); addEventListener('keydown',e=>{ if(e.key.startsWith('Arrow')&&!e.repeat){ if(go()) ks.add(e.key); } }); addEventListener('keyup',e=>ks.delete(e.key));
+function step(dt){ if(nt>0) nt-=dt; if(st!=='play') return; tl-=dt; if(ks.size){ tx=dg.x+((ks.has('ArrowRight')?1:0)-(ks.has('ArrowLeft')?1:0))*60; ty=dg.y+((ks.has('ArrowDown')?1:0)-(ks.has('ArrowUp')?1:0))*60; } const dx=Math.max(14,Math.min(W-14,tx))-dg.x, dy=Math.max(GY+22,Math.min(H-14,ty))-dg.y, d=Math.hypot(dx,dy); if(d>2){ const m=Math.min(d,215*dt); dg.x+=dx/d*m; dg.y+=dy/d*m; dg.f=dx>0; }
+  const out=sh.filter(s=>!s.in); for(const s of sh){ let ax=0, ay=0; s.w+=(Math.random()-.5)*4*dt; if(!s.in){ const ex=s.x-dg.x, ey=s.y-dg.y, q=Math.hypot(ex,ey)||1; if(q<105){ const f=(105-q)/105*620; ax+=ex/q*f; ay+=ey/q*f; } let cx=0, cy=0, n=0; for(const o of out) if(o!==s){ const a=s.x-o.x, b=s.y-o.y, r=Math.hypot(a,b)||1; if(r<24){ ax+=a/r*(24-r)*16; ay+=b/r*(24-r)*16; } else if(r<120){ cx+=o.x; cy+=o.y; n++; } } if(n&&q<150){ ax+=(cx/n-s.x)*.9; ay+=(cy/n-s.y)*.9; } ax+=Math.cos(s.w)*14; ay+=Math.sin(s.w)*14; if(s.x>GX[0]-14&&s.x<GX[1]+14&&s.y<GY+75){ ay-=95; ax+=(180-s.x)*2; } for(const b of bs){ const a=s.x-b.x, c=s.y-b.y, r=Math.hypot(a,c)||1; if(r<b.r+14){ ax+=a/r*500; ay+=c/r*500; } } } else { ax+=Math.cos(s.w)*20+(180-s.x)*.4; ay+=Math.sin(s.w)*20+(48-s.y)*1.5; for(const o of sh) if(o!==s&&o.in){ const a=s.x-o.x, b=s.y-o.y, r=Math.hypot(a,b)||1; if(r<20){ ax+=a/r*(20-r)*14; ay+=b/r*(20-r)*14; } } } s.vx=(s.vx+ax*dt)*Math.exp(-2.6*dt); s.vy=(s.vy+ay*dt)*Math.exp(-2.6*dt); const v=Math.hypot(s.vx,s.vy); if(v>150){ s.vx*=150/v; s.vy*=150/v; } s.x+=s.vx*dt; s.y+=s.vy*dt; if(!s.in){ if(s.y<GY+16){ if(s.x>GX[0]&&s.x<GX[1]){ if(s.y<GY-4){ s.in=true; sfx('ok'); } } else { s.y=GY+16; s.vy=Math.max(0,s.vy); } } if(s.x<16){ s.x=16; s.vx=Math.abs(s.vx)*.4; } if(s.x>W-16){ s.x=W-16; s.vx=-Math.abs(s.vx)*.4; } if(s.y>H-16){ s.y=H-16; s.vy=-Math.abs(s.vy)*.4; } } else { s.x=Math.max(62,Math.min(298,s.x)); s.y=Math.max(46,Math.min(GY-14,s.y)); } }
+  if(sh.every(s=>s.in)){ st='next'; nt=.7; sfx('win'); if(lv>bestOf(K,0)) store.set(K,lv); showBest(K); msg(LG(`كلهم دخلوا! دوس للمستوى ${lv+1}`,`All in! Tap for level ${lv+1}`)); } else if(tl<=0){ tl=0; st='over'; nt=.8; finish(K,lv-1,'مستوى','levels',`وصلت للمستوى ${lv} في الراعي والخرفان!`,`I reached level ${lv} in Sheep Dog!`); } }
+function render(){ x.fillStyle='#4ade80'; x.fillRect(0,0,W,H); x.fillStyle='#22c55e'; for(let i=0;i<40;i++) x.fillRect((i*83)%W,100+(i*137)%430,5,9); x.fillStyle='#d9a066'; x.fillRect(48,34,264,GY-34); x.fillStyle='#166534'; x.fillRect(0,0,W,34); x.fillStyle='#854d0e'; for(const [a,b] of [[48,GX[0]],[GX[1],312]]) x.fillRect(a,GY-4,b-a,8); x.fillRect(44,34,8,GY-30); x.fillRect(308,34,8,GY-30); x.strokeStyle='#fde047'; x.lineWidth=3; x.setLineDash([6,5]); x.beginPath(); x.moveTo(GX[0],GY); x.lineTo(GX[1],GY); x.stroke(); x.setLineDash([]); x.fillStyle='#000'; for(const b of bs) emo('🌳',b.x,b.y-6,46); for(const s of sh.slice().sort((a,b)=>a.y-b.y)){ x.save(); x.translate(s.x,s.y); if(s.vx>0) x.scale(-1,1); emo('🐑',0,Math.sin(Date.now()/80+s.w*9)*Math.min(2,Math.hypot(s.vx,s.vy)/30),28); x.restore(); } x.save(); x.translate(dg.x,dg.y); if(dg.f) x.scale(-1,1); emo('🐕',0,0,38); x.restore(); txt(LG('مستوى ','Level ')+lv,10,18,17,'#fff','left'); txt('🐑 \u2066'+sh.filter(s=>s.in).length+'/'+sh.length+'\u2069',180,18,17); txt('⏱️ '+Math.ceil(tl),W-10,18,17,tl<10?'#fecaca':'#fff','right'); if(st==='next') txt(LG('برافو! دوس تكمّل','Great! Tap to go on'),180,300,26); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('لمّ الخرفان يا {n} 🐑','Gather the sheep, {n} 🐑'));
+
+</script>
+</body>
+</html>

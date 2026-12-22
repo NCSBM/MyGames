@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neighbours Solitaire: Remove Touching Pairs | Games World</title>
+<link rel="alternate" hreflang="ar" href="../neighbours.html">
+<link rel="alternate" hreflang="en" href="neighbours.html">
+<meta name="description" content="Play Neighbours Solitaire online for free: remove pairs of the same rank that touch, then close up the cards to make new neighbours.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🏘️ Neighbours Solitaire</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="status" id="msg"></div>
+  <div class="nbr-g" id="nbG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="pack()">🧲 Close up</button> <button class="btn" onclick="hint()">💡 Hint</button> <button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Tap two cards of the same rank that touch (diagonals count) to remove them.</li>
+      <li>Press "Close up" when you like: cards slide to the front and new ones come from the deck.</li>
+      <li>You do not have to remove every pair before closing up. Choose what brings the rest closer.</li>
+      <li>Remove all 52 cards to win.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Neighbours Solitaire: think before closing up</h2>
+    <p>A quick, easy solitaire.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Picture the cards after closing up.<br><b>2.</b> With three of a kind, choose the better pair.<br><b>3.</b> Use undo if the close-up turned out badly.</p>
+    <h3>Why play</h3>
+    <p>It trains observation and imagination.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='neighboursWins', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥♣♦'; let g, dk, sel, hl, st, hist;
+const adj=(a,b)=>a!==b&&Math.abs(Math.floor(a/5)-Math.floor(b/5))<2&&Math.abs(a%5-b%5)<2, rem=()=>g.filter(c=>c>=0).length+dk.length;
+const pairs=G=>{ const o=[]; for(let a=0;a<25;a++) for(let b=a+1;b<25;b++) if(G[a]>=0&&G[b]>=0&&G[a]%13===G[b]%13&&adj(a,b)) o.push([a,b]); return o; };
+const packed=(G,D_)=>{ const q=G.filter(c=>c>=0), d=D_.slice(); while(q.length<25&&d.length) q.push(d.pop()); while(q.length<25) q.push(-1); return [q,d]; };
+function reset(){ do{ dk=shuffle(Array.from({length:52},(_,i)=>i)); g=dk.splice(0,25); }while(!pairs(g).length); sel=-1; hl=[]; st='play'; hist=[]; hideShare(); msg(LG('دوس على ورقتين متجاورين زي بعض','Tap two matching neighbours')); draw(); }
+const save=()=>hist.push([g.slice(),dk.slice()]);
+function tap(i){ if(st!=='play'||g[i]<0) return; hl=[]; if(sel<0||sel===i){ sel=sel===i?-1:i; return draw(); } if(g[i]%13===g[sel]%13&&adj(i,sel)){ save(); g[i]=g[sel]=-1; sel=-1; sfx('ok'); msg(''); check(); } else { sel=i; sfx('click'); } draw(); }
+function check(){ if(!rem()){ st='over'; store.set(K,bestOf(K,0)+1); msg(LG('شلت الـ52 ورقة كلهم! 🏆','You removed all 52 cards! 🏆')); sfx('win'); gameOver('win',LG('خلصت سوليتير الجيران!','I cleared Neighbours Solitaire!')); return; } if(pairs(g).length) return; const [q]=packed(g,dk); if(pairs(q).length) msg(LG('مفيش أزواج: لمّ الورق','No pairs: close up the cards')); else { st='over'; msg(LG(`مفيش أزواج تانية. فاضل ${rem()} ورقة`,`No pairs left. ${rem()} cards remain`)); sfx('lose'); gameOver('lose',LG(`فاضلي ${rem()} ورقة في سوليتير الجيران!`,`I had ${rem()} cards left in Neighbours Solitaire!`)); } }
+function pack(){ if(st!=='play'||!g.includes(-1)) return; const [q,d]=packed(g,dk); if(q.join()===g.join()) return; save(); g=q; dk=d; sel=-1; hl=[]; sfx('click'); msg(''); check(); draw(); }
+function undo(){ if(!hist.length||!rem()) return; [g,dk]=hist.pop(); st='play'; sel=-1; hl=[]; hideShare(); msg(''); draw(); }
+function hint(){ if(st!=='play') return; const P=pairs(g); if(!P.length){ msg(LG('لمّ الورق الأول','Close up the cards first')); return; } let bs=-1; for(const p of P){ const q=g.slice(); q[p[0]]=q[p[1]]=-1; const s=pairs(packed(q,dk)[0]).length; if(s>bs){ bs=s; hl=p; } } sel=-1; draw(); }
+function draw(){ $('stats').innerHTML=`${LG('الباقي','Left')} <b>${rem()}</b> · ${LG('الكوم','Deck')} <b>${dk.length}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('nbG').innerHTML=g.map((c,i)=>c<0?'<button class="nbr-e" disabled></button>':`<button data-k="${i}" class="${Math.floor(c/13)%2?'nbr-r':''} ${i===sel?'nbr-s':''} ${hl.includes(i)?'nbr-h':''}">${RK[c%13]}<br>${SU[Math.floor(c/13)]}</button>`).join(''); }
+$('nbG').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) tap(+q.dataset.k); });
+reset();
+welcome(0,'',LG('سلّم على الجيران يا {n} 🏘️','Meet the neighbours, {n} 🏘️'));
+
+</script>
+</body>
+</html>
