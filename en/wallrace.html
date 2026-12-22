@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wall Race: Get There First | Games World</title>
+<link rel="alternate" hreflang="ar" href="../wallrace.html">
+<link rel="alternate" hreflang="en" href="wallrace.html">
+<meta name="description" content="Play Wall Race online for free against the computer: take a step or place a wall to lengthen your rival's path. First to reach the other side wins.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🚧 Wall Race</h1>
+  <div class="opts" style="justify-content:center" id="wrL"></div>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="wlr-m" id="wrM"></div>
+  <svg class="wlr-g" id="wrG"></svg>
+  <div class="status" id="msg"></div>
+  <div class="controls"><button class="btn" onclick="undo()">↩️ Undo</button> <button class="btn" onclick="reset()">🔄 New</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>You are yellow and want the top row, while the computer wants the bottom row.</li>
+      <li>On your turn, either take a step or place a wall two squares long. You have 6 walls.</li>
+      <li>For a wall: choose its type above, tap its spot, then tap again to confirm.</li>
+      <li>You may never block the whole path. If your rival is in front of you, you can jump over.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Wall Race: walls at the right time</h2>
+    <p>A race with planning.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Do not use all walls early.<br><b>2.</b> A good wall lengthens the rival path and not yours.<br><b>3.</b> Always keep two routes open.</p>
+    <h3>Why play</h3>
+    <p>It trains planning and measuring distance.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function lvUI(id,arr,cur,key,fn){ const d=()=>$(id).innerHTML=arr.map(l=>`<button class="opt ${l[0]===cur?'sel':''}" data-l="${l[0]}">${LG(l[1],l[2])}</button>`).join(''); $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; cur=b.dataset.l; store.set(key,cur); d(); fn(cur); }); d(); }
+
+const K='wallraceWins', N=7, C=48, M=12; let s, md, pv, st, hist, gid=0, lvC=store.get('wallraceLvl','m');
+/* s: p موقعين، w عدد الحيطان، h/v حيطان عند التقاطعات 6×6، t الدور */
+const cp=q=>({p:q.p.slice(),w:q.w.slice(),h:q.h.slice(),v:q.v.slice(),t:q.t});
+function open(q,a,d){ const r=Math.floor(a/N), c=a%N; if(d<2){ const R=d?r:r-1; if(R<0||R>=N-1) return -1; if((c<6&&q.h[R*6+c])||(c>0&&q.h[R*6+c-1])) return -1; return d?a+N:a-N; } const L=d===3?c:c-1; if(L<0||L>=N-1) return -1; if((r<6&&q.v[r*6+L])||(r>0&&q.v[(r-1)*6+L])) return -1; return d===3?a+1:a-1; }
+function dist(q,p){ const g=p?N-1:0, D_=new Int8Array(49).fill(-1), Q=[q.p[p]]; D_[Q[0]]=0; for(let i=0;i<Q.length;i++){ const a=Q[i]; if(Math.floor(a/N)===g) return D_[a]; for(let d=0;d<4;d++){ const b=open(q,a,d); if(b>=0&&D_[b]<0){ D_[b]=D_[a]+1; Q.push(b); } } } return -1; }
+function steps(q){ const a=q.p[q.t], e=q.p[1-q.t], o=[]; for(let d=0;d<4;d++){ const b=open(q,a,d); if(b<0) continue; if(b!==e){ o.push(b); continue; } const j=open(q,e,d); if(j>=0) o.push(j); else for(const k of d<2?[2,3]:[0,1]){ const z=open(q,e,k); if(z>=0&&z!==a) o.push(z); } } return o; }
+const okW=(q,o,k)=>{ if(q.w[q.t]<1||q.h[k]||q.v[k]) return false; const r=Math.floor(k/6), c=k%6; if(o==='h'?(c>0&&q.h[k-1])||(c<5&&q.h[k+1]):(r>0&&q.v[k-6])||(r<5&&q.v[k+6])) return false; q[o][k]=1; const ok=dist(q,0)>=0&&dist(q,1)>=0; q[o][k]=0; return ok; };
+function app(q,m){ const n=cp(q); if(m[0]==='m') n.p[n.t]=m[1]; else { n[m[0]][m[1]]=1; n.w[n.t]--; } n.t=1-n.t; return n; }
+const over=q=>Math.floor(q.p[0]/N)===0?0:Math.floor(q.p[1]/N)===N-1?1:-1;
+function all(q){ const o=steps(q).map(b=>['m',b]); if(q.w[q.t]) for(let k=0;k<36;k++) for(const t of ['h','v']) if(okW(q,t,k)) o.push([t,k]); return o; }
+const ev=(q,p)=>{ const w=over(q); if(w>=0) return w===p?500:-500; return (dist(q,1-p)-dist(q,p))*10+(q.w[p]-q.w[1-p])*4+(q.t===p?5:0); };
+function ab(q,p,d,a,z){ if(!d||over(q)>=0) return ev(q,p)*(1+d*.01); const me=q.t===p; let L=all(q).map(m=>app(q,m)); if(d>1||L.length>20) L=L.map(n=>[ev(n,p),n]).sort((x,y)=>me?y[0]-x[0]:x[0]-y[0]).slice(0,d>1?14:20).map(e=>e[1]); let b=me?-1e9:1e9; for(const n of L){ const v=ab(n,p,d-1,a,z); if(me){ if(v>b) b=v; if(b>a) a=b; } else { if(v<b) b=v; if(b<z) z=b; } if(a>=z) break; } return b; }
+function cpu(q,l){ const p=q.t, S=steps(q).map(b=>['m',b]); const sh=S.map(m=>[dist(app(q,m),p),m]).sort((a,b)=>a[0]-b[0]); if(l==='e'&&Math.random()<.75) return sh[Math.random()<.85?0:sh.length-1][1]; const A=shuffle(all(q)).map(m=>{ const n=app(q,m); return [ev(n,p),m,n]; }).sort((a,b)=>b[0]-a[0]).slice(0,l==='h'?16:40); let bs=-1e9, r=A[0][1]; for(const [,m,n] of A){ const v=ab(n,p,l==='h'?2:l==='m'?1:0,bs,1e9); if(v>bs){ bs=v; r=m; } } return r; }
+function reset(){ gid++; s={p:[45,3],w:[6,6],h:Array(36).fill(0),v:Array(36).fill(0),t:0}; md='m'; pv=-1; hist=[]; st='play'; hideShare(); msg(LG('دورك: امشي خطوة أو حط حيطة','Your turn: step or place a wall')); draw(); }
+function go(m){ s=app(s,m); pv=-1; if(m[0]!=='m') md='m'; sfx(s.t?'ok':'click'); const w=over(s); if(w>=0){ st='over'; if(!w) store.set(K,bestOf(K,0)+1); draw(); msg(w?LG('الكمبيوتر وصل الأول','The computer got there first'):LG('وصلت الأول. كسبت! 🏆','You got there first. You win! 🏆')); sfx(w?'lose':'win'); gameOver(w?'lose':'win',LG('لعبت حيطان وطريق ضد الكمبيوتر!','I played Wall Race vs the computer!')); return; } draw(); if(s.t){ msg(LG('الكمبيوتر بيفكر','Computer is thinking')); const g=gid; setTimeout(()=>{ if(g===gid) go(cpu(s,lvC)); },400); } else msg(LG('دورك','Your turn')); }
+function undo(){ if(!hist.length||(s.t&&st==='play')) return; gid++; s=hist.pop(); st='play'; pv=-1; hideShare(); msg(LG('رجعنا نقلة','Took back a move')); draw(); }
+function tapAt(X,Y){ if(st!=='play'||s.t) return; if(md==='m'){ const c=Math.floor(X/C), r=Math.floor(Y/C), b=r*N+c; if(steps(s).includes(b)){ hist.push(cp(s)); go(['m',b]); } else sfx('bad'); return; } const c=Math.max(0,Math.min(5,Math.round(X/C)-1)), r=Math.max(0,Math.min(5,Math.round(Y/C)-1)), k=r*6+c; if(!okW(s,md,k)){ pv=-1; sfx('bad'); msg(LG('مينفعش حيطة هنا','No wall can go here')); return draw(); } if(pv===k){ hist.push(cp(s)); return go([md,k]); } pv=k; msg(LG('دوس تاني عشان تأكد','Tap again to confirm')); draw(); }
+function draw(){ $('stats').innerHTML=`${LG('حيطانك','Your walls')} <b>${s.w[0]}</b> · ${LG('حيطانه','Its walls')} <b>${s.w[1]}</b> · ${LG('مكسب','Wins')} <b>${bestOf(K,0)}</b>`; $('wrM').innerHTML=[['m',LG('🚶 امشي','🚶 Step')],['h',LG('▬ بالعرض','▬ Flat')],['v',LG('▮ بالطول','▮ Upright')]].map(([k,t])=>`<button data-m="${k}" class="${md===k?'wlr-o':''}">${t}</button>`).join(''); const Z=N*C+2*M, T=st==='play'&&!s.t&&md==='m'?steps(s):[]; $('wrG').setAttribute('viewBox',`0 0 ${Z} ${Z}`); let h=`<rect width="${Z}" height="${Z}" rx="12" fill="#1e293b"/>`; for(let k=0;k<49;k++){ const r=Math.floor(k/N), c=k%N; h+=`<rect x="${M+c*C+4}" y="${M+r*C+4}" width="${C-8}" height="${C-8}" rx="6" fill="${T.includes(k)?'#16a34a':r===0?'#a16207':r===N-1?'#6d28d9':'#475569'}"/>`; } const wl=(o,k,f)=>{ const r=Math.floor(k/6), c=k%6; return o==='h'?`<rect x="${M+c*C+3}" y="${M+(r+1)*C-4}" width="${2*C-6}" height="8" rx="4" fill="${f}"/>`:`<rect x="${M+(c+1)*C-4}" y="${M+r*C+3}" width="8" height="${2*C-6}" rx="4" fill="${f}"/>`; }; if(md!=='m') for(let k=0;k<36;k++) h+=`<circle cx="${M+(k%6+1)*C}" cy="${M+(Math.floor(k/6)+1)*C}" r="4" fill="#94a3b8"/>`; for(const o of ['h','v']) s[o].forEach((v,k)=>{ if(v) h+=wl(o,k,'#f97316'); }); if(pv>=0) h+=wl(md,pv,'#fde047'); s.p.forEach((k,i)=>{ const X=M+k%N*C+C/2, Y=M+Math.floor(k/N)*C+C/2; h+=`<circle cx="${X}" cy="${Y}" r="16" fill="${i?'#a78bfa':'#facc15'}" stroke="#fff" stroke-width="3"/>`; }); $('wrG').innerHTML=h; }
+$('wrM').addEventListener('click',e=>{ const q=e.target.closest('[data-m]'); if(q&&st==='play'&&!s.t){ md=q.dataset.m; pv=-1; if(md!=='m') msg(LG('دوس على النقطة اللي في نص الحيطة','Tap the dot at the middle of the wall')); draw(); } });
+$('wrG').addEventListener('click',e=>{ const r=$('wrG').getBoundingClientRect(), z=(N*C+2*M)/r.width; tapAt((e.clientX-r.left)*z-M,(e.clientY-r.top)*z-M); });
+lvUI('wrL',[['e','سهل','Easy'],['m','وسط','Medium'],['h','صعب','Hard']],lvC,'wallraceLvl',v=>{ lvC=v; reset(); });
+reset();
+welcome(0,'',LG('الطريق مفتوح يا {n} 🚧','The road is open, {n} 🚧'));
+
+</script>
+</body>
+</html>

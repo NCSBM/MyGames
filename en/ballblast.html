@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ball Cannon: Blast the Numbered Balls | Games World</title>
+<link rel="alternate" hreflang="ar" href="../ballblast.html">
+<link rel="alternate" hreflang="en" href="ballblast.html">
+<meta name="description" content="Play Ball Cannon online for free: move the cannon and blast the bouncing balls before they touch you. Every ball shows how many hits it needs, and big ones split in two.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🧨 Ball Cannon</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Drag left and right, and the cannon fires by itself.</li>
+      <li>The number on a ball is how many hits it needs.</li>
+      <li>Big balls split into two smaller ones.</li>
+      <li>Collect ⚡ for faster fire and 💪 for stronger shots. You have 3 lives.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Ball Cannon: pass underneath</h2>
+    <p>An aiming and dodging game.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Focus on one ball until it is gone.<br><b>2.</b> Pass under a ball while it is high.<br><b>3.</b> Do not get trapped in a corner.</p>
+    <h3>Why play</h3>
+    <p>It trains timing and dodging.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='ballblastBest', FL=470, RD=[15,23,32,43]; let px, gx, bs, sh, it, score, lf, inv, st='ready', nt, tm, nx, fr, rate, pw, pf, ks=new Set();
+function reset(){ px=gx=180; bs=[]; sh=[]; it=[]; pf=[]; score=0; lf=3; inv=0; tm=0; nx=.2; fr=0; rate=8; pw=1; nt=0; st='ready'; hideShare(); msg(LG('اسحب عشان تبدأ','Drag to start')); showBest(K); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } gx=pt(e).x; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'||e.buttons) gx=pt(e).x; }); addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ if(st==='ready'){ st='play'; msg(''); } ks.add(e.key); } }); addEventListener('keyup',e=>ks.delete(e.key));
+function spawn(){ const k=Math.min(3,Math.floor(Math.random()*Math.min(4,1.6+tm/22))), h=Math.max(1,Math.round((2.5+tm*.26)*(k+1)*(.6+Math.random()*.6))), s=Math.random()<.5?-1:1; bs.push({k,h,m:h,x:s>0?-RD[k]:W+RD[k],y:90+Math.random()*50,vx:s*(45+Math.random()*35),vy:0,in:false}); }
+const vj=k=>[430,480,530,575][k];
+function step(dt){ if(nt>0) nt-=dt; for(const p of pf) p.t-=dt; pf=pf.filter(p=>p.t>0); if(st!=='play') return; tm+=dt; if(inv>0) inv-=dt; if(ks.has('ArrowLeft')) gx=px-80; if(ks.has('ArrowRight')) gx=px+80; px+=Math.max(-560*dt,Math.min(560*dt,Math.max(20,Math.min(W-20,gx))-px)); fr-=dt; if(fr<=0){ fr=1/rate; sh.push({x:px,y:FL-34}); } for(const s of sh) s.y-=620*dt; nx-=dt; const load=bs.reduce((q,b)=>q+b.h,0); if(nx<=0&&bs.length<7&&load<rate*pw*(6+tm*.04)){ spawn(); nx=Math.max(1.1,2.6-tm*.012); } if(!bs.length) nx=Math.min(nx,.3);
+  for(const b of bs){ const r=RD[b.k]; b.vy+=520*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; if(b.y>FL-r){ b.y=FL-r; b.vy=-vj(b.k); } if(!b.in&&b.x>r&&b.x<W-r) b.in=true; if(b.in){ if(b.x<r){ b.x=r; b.vx=Math.abs(b.vx); } if(b.x>W-r){ b.x=W-r; b.vx=-Math.abs(b.vx); } } for(const s of sh) if(!s.d&&Math.hypot(s.x-b.x,s.y-b.y)<r+5){ s.d=true; const q=Math.min(pw,b.h); b.h-=pw; score+=q; if(b.h<=0) break; } if(b.h>0&&inv<=0&&Math.hypot(b.x-px,b.y-(FL-15))<r+15){ lf--; inv=2.5; sfx('bad'); pf.push({x:px,y:FL-60,t:.7,s:'💔'}); if(lf<=0){ st='over'; nt=.8; finish(K,score,'نقطة','points',`جبت ${score} نقطة في مدفع الكور!`,`I scored ${score} in Ball Cannon!`); return; } } }
+  for(const b of bs.slice()) if(b.h<=0){ bs.splice(bs.indexOf(b),1); sfx('ok'); pf.push({x:b.x,y:b.y,t:.5,s:'💥'}); if(b.k) for(const s of [-1,1]) bs.push({k:b.k-1,h:Math.max(1,Math.round(b.m*.45)),m:Math.max(1,Math.round(b.m*.45)),x:Math.max(RD[b.k-1],Math.min(W-RD[b.k-1],b.x+s*8)),y:b.y,vx:s*(50+Math.random()*30),vy:-190,in:true}); else if(Math.random()<.24) it.push({x:b.x,y:b.y,k:Math.random()<.62?'⚡':'💪'}); } sh=sh.filter(s=>!s.d&&s.y>40); for(const i of it){ i.y=Math.min(FL-12,i.y+150*dt); i.t=(i.t||0)+dt; if(Math.abs(i.x-px)<26&&i.y>FL-45){ i.g=true; if(i.k==='⚡') rate=Math.min(16,rate+1); else pw=Math.min(9,pw+1); pf.push({x:px,y:FL-60,t:.8,s:i.k}); sfx('win'); } } it=it.filter(i=>!i.g&&i.t<8); }
+function render(){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#312e81'); g.addColorStop(1,'#7e22ce'); x.fillStyle=g; x.fillRect(0,0,W,H); x.fillStyle='#1e1b4b'; x.fillRect(0,FL,W,H); x.fillStyle='#fde047'; for(const s of sh) x.fillRect(s.x-2.5,s.y-8,5,13); for(const b of bs){ const r=RD[b.k]; x.fillStyle=['#22c55e','#0ea5e9','#f97316','#e11d48'][b.k]; x.beginPath(); x.arc(b.x,b.y,r,0,7); x.fill(); x.fillStyle='#ffffff44'; x.beginPath(); x.arc(b.x-r*.35,b.y-r*.4,r*.28,0,7); x.fill(); txt(b.h,b.x,b.y+1,Math.max(13,r*.75)); } x.fillStyle='#000'; for(const i of it) emo(i.k,i.x,i.y,24); if(st!=='over'&&(inv<=0||Math.floor(inv*8)%2)){ x.fillStyle='#e2e8f0'; x.beginPath(); x.roundRect(px-8,FL-40,16,28,4); x.fill(); x.fillStyle='#f59e0b'; x.beginPath(); x.roundRect(px-22,FL-20,44,14,6); x.fill(); x.fillStyle='#0f172a'; for(const s of [-13,13]){ x.beginPath(); x.arc(px+s,FL-6,7,0,7); x.fill(); } } x.fillStyle='#000'; for(const p of pf) emo(p.s,p.x,p.y,34); txt(score,180,30,28); txt('❤️'.repeat(Math.max(0,lf)),W-10,28,15,'#fff','right'); txt('⚡'+rate+' 💪'+pw,10,28,15,'#fff','left'); ovl(230); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('جهّز المدفع يا {n} 🧨','Load the cannon, {n} 🧨'));
+
+</script>
+</body>
+</html>

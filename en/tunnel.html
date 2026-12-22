@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tunnel Spin: Spin Past the Blocks | Games World</title>
+<link rel="alternate" hreflang="ar" href="../tunnel.html">
+<link rel="alternate" hreflang="en" href="tunnel.html">
+<meta name="description" content="Play Tunnel Spin online for free: fly fast inside a colourful tunnel, spin around its walls, pass through the gaps and collect stars.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="../icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🌀 Tunnel Spin</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <canvas id="cv" width="360" height="540" style="display:block;width:min(380px,100%);margin:10px auto;border-radius:14px;touch-action:none;cursor:pointer"></canvas>
+  <div class="status" id="msg"></div>
+
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>How to play</h2>
+    <ul>
+      <li>Hold the left or right half of the screen to spin around the tunnel (or arrows).</li>
+      <li>Avoid the red blocks and go through the gap.</li>
+      <li>Every star ⭐ is worth 10.</li>
+      <li>Speed grows and gaps get smaller.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>Tunnel: look far ahead</h2>
+    <p>A 3D speed game.</p>
+    <h3>Tips</h3>
+    <p><b>1.</b> Watch the block after the next one.<br><b>2.</b> Spin the shorter way.<br><b>3.</b> Do not chase a star behind a block.</p>
+    <h3>Why play</h3>
+    <p>It trains reactions and focus.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 More games</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+function ovl(Y){ if(st==='ready') txt(LG('دوس عشان تبدأ 👆','Tap to start 👆'),W/2,Y,22); if(st==='over') txt(LG('خلصت! دوس للإعادة','Game over! Tap to replay'),W/2,Y,22); }
+
+const K='tunnelBest', CX=180, CY=250, R=165, SG=12, TA=Math.PI*2; let a, z, ob, bon, st='ready', nt, dir=0, ks=new Set(), sp, nz, hue;
+function reset(){ a=Math.PI/2; z=0; ob=[]; bon=0; nt=0; sp=7; nz=20; st='ready'; hideShare(); msg(LG('دوس عشان تبدأ','Tap to start')); showBest(K); for(let i=0;i<5;i++) add(); }
+const score=()=>Math.floor(z/3)+bon;
+function add(){ const l=nz, k=Math.random(), h=l<60?.36:Math.max(.17,.36-(l-60)/2600); /* نسبة الفتحة من الدايرة */ let g; if(k<.62||l<40) g=[[Math.random()*TA,h*TA]]; else { const q=Math.random()*TA, w=Math.max(.13,h*.62)*TA; g=[[q,w],[q+Math.PI,w]]; } ob.push({z:nz,g,s:Math.random()<.5?g[0][0]:null,r:l>150&&Math.random()<.4?(Math.random()<.5?-1:1)*Math.min(.7,l/900):0}); nz+=Math.max(6.2,9.5-l/260); }
+const df=(p,q)=>Math.abs(Math.atan2(Math.sin(p-q),Math.cos(p-q)));
+const ang=(o,q)=>q+o.r*(o.z-z)/sp;
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(st==='over'){ if(nt<=0) reset(); return; } if(st==='ready'){ st='play'; msg(''); } dir=pt(e).x<180?-1:1; try{ cv.setPointerCapture(e.pointerId); }catch(_){} }); cv.addEventListener('pointermove',e=>{ if(dir) dir=pt(e).x<180?-1:1; }); for(const v of ['pointerup','pointercancel']) cv.addEventListener(v,()=>dir=0);
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ if(st==='ready'){ st='play'; msg(''); } ks.add(e.key); } }); addEventListener('keyup',e=>ks.delete(e.key));
+function step(dt){ if(nt>0) nt-=dt; if(st!=='play') return; const d=ks.size?(ks.has('ArrowRight')?1:0)-(ks.has('ArrowLeft')?1:0):dir; a-=d*3.9*dt; sp=Math.min(17,7+z*.012); z+=sp*dt; while(ob.length<9) add(); for(const o of ob) if(!o.d&&o.z<=z){ o.d=true; if(!o.g.some(([q,w])=>df(a,q)<w/2-.06)){ st='over'; nt=.8; sfx('bad'); finish(K,score(),'نقطة','points',`وصلت لـ${score()} نقطة جوه النفق!`,`I reached ${score()} points in the tunnel!`); return; } if(o.s!==null&&df(a,o.s)<.42){ bon+=10; sfx('ok'); } else sfx('click'); } ob=ob.filter(o=>o.z>z-.6); }
+const pr=d=>R/(1+d*.17);
+function ring(d0,d1,a0,a1,f){ const r0=pr(d0), r1=pr(d1); x.fillStyle=f; x.beginPath(); x.arc(CX,CY,r0,a0,a1); x.arc(CX,CY,r1,a1,a0,true); x.closePath(); x.fill(); }
+function render(){ x.fillStyle='#020617'; x.fillRect(0,0,W,H); const h=215+Math.sin(z*.02)*55, b=Math.floor(z/1.5); for(let i=26;i>=-4;i--){ const d0=Math.max(-4,(b+i)*1.5-z), d1=(b+i+1)*1.5-z; if(d1<=d0) continue; const l=Math.max(5,44-Math.max(0,i)*1.5); for(let k=0;k<SG;k++) ring(d0,d1,k/SG*TA,(k+1)/SG*TA+.01,`hsl(${h+(k%4)*10} 70% ${((k+b+i)%2?l:l*.72).toFixed(1)}%)`); } for(const o of ob.slice().reverse()){ const d=o.z-z; if(d>30||d<-.1) continue; const G=o.g.map(([q,w])=>[ang(o,q),w]).sort((p,q)=>p[0]-q[0]), r=pr(Math.max(0,d)), al=Math.max(.15,1-d/32); G.forEach(([q,w],i)=>{ const n=G[(i+1)%G.length], s=q+w/2, e=(G.length===1?q+TA:i===G.length-1?n[0]+TA:n[0])-n[1]/2; x.fillStyle=`rgba(239,68,68,${al*.92})`; x.beginPath(); x.arc(CX,CY,r,s,e); x.arc(CX,CY,r*.5,e,s,true); x.closePath(); x.fill(); x.strokeStyle=`rgba(255,255,255,${al})`; x.lineWidth=2; x.stroke(); }); if(o.s!==null){ const q=ang(o,o.s); x.fillStyle='#000'; x.globalAlpha=al; emo('⭐',CX+Math.cos(q)*r*.82,CY+Math.sin(q)*r*.82,r*.26); x.globalAlpha=1; } } const X=CX+Math.cos(a)*(R-22), Y=CY+Math.sin(a)*(R-22); x.save(); x.translate(X,Y); x.rotate(a-Math.PI/2); x.fillStyle='#000'; emo('🛸',0,0,40); x.restore(); txt(score(),180,36,30); if(st==='ready'){ txt('◀',40,480,34); txt('▶',320,480,34); } ovl(250); }
+reset(); runLoop(step,render);
+welcome(bestOf(K,0),LG(`أحسن نتيجة ليك ${bestOf(K,0)}`,`Your best is ${bestOf(K,0)}`),LG('امسك نفسك يا {n} 🌀','Hold on, {n} 🌀'));
+
+</script>
+</body>
+</html>

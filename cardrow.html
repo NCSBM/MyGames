@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة رص العشرة: رتّب ورقك من 1 لـ10 | عالم الألعاب</title>
+<link rel="alternate" hreflang="ar" href="cardrow.html">
+<link rel="alternate" hreflang="en" href="en/cardrow.html">
+<meta name="description" content="العب رص العشرة أونلاين ببلاش ضد الكمبيوتر: لعبة ورق سهلة للعيلة كلها. اسحب وحط كل رقم في مكانه، واللي يكمّل صفه الأول يكسب الجولة.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header></header>
+<div class="layout">
+<main>
+  <h1>🔟 رص العشرة</h1>
+  <div class="stats" id="stats"></div>
+  <div class="taunt" id="taunt"></div>
+  <div class="crw-t" id="crA"></div>
+  <div class="crw-g crw-s" id="crO" dir="ltr"></div>
+  <div class="crw-k" id="crK" dir="ltr"></div>
+  <div class="status" id="msg"></div>
+  <div class="crw-t" id="crB"></div>
+  <div class="crw-g" id="crG" dir="ltr"></div>
+  <div class="controls"><button class="btn" onclick="reset()">🔄 جديد</button></div>
+  <div class="ad-slot"></div>
+  <section class="howto">
+    <h2>طريقة اللعب</h2>
+    <ul>
+      <li>قدامك 10 ورقات مقلوبة، أماكنهم من 1 (الآس) لـ10.</li>
+      <li>اسحب من الكوم أو خد آخر ورقة اترمت. حط الورقة في مكان رقمها، والورقة اللي كانت هناك تلعبها هي كمان.</li>
+      <li>الولد (J) بيمشي في أي مكان. البنت والملك مالهمش مكان وبيخلصوا دورك.</li>
+      <li>اللي يكمّل صفه يكسب الجولة، والجولة اللي بعدها محتاج ورقة أقل. أول واحد يكسب 3 جولات يفوز.</li>
+    </ul>
+  </section>
+  <section class="howto article">
+    <h2>رص العشرة: خلي الولد للآخر</h2>
+    <p>لعبة ورق بسيطة وسريعة.</p>
+    <h3>حيل</h3>
+    <p><b>1.</b> حط الولد في مكان رقم اترمى كتير.<br><b>2.</b> لو الرقم الأصلي جه مكان الولد، بترجع تستعمل الولد.<br><b>3.</b> بُص على المرمي قبل ما تسحب.</p>
+    <h3>فايدة اللعبة</h3>
+    <p>مناسبة للأطفال لتعلم ترتيب الأرقام.</p>
+  </section>
+</main>
+<aside class="others"><h3>🎮 ألعاب تانية</h3><div id="others"></div></aside>
+</div>
+<footer></footer>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+
+const msg=t=>$('msg').textContent=t;
+const cv=$('cv'), x=cv?cv.getContext('2d'):null, W=cv?cv.width:0, H=cv?cv.height:0;
+function pt(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*W/r.width, y:(e.clientY-r.top)*H/r.height}; }
+function txt(s,X,Y,size,col,al){ x.font=`bold ${size}px sans-serif`; x.textAlign=al||'center'; x.textBaseline='middle'; x.lineWidth=Math.max(3,size/7); x.strokeStyle='#0f172a'; x.strokeText(s,X,Y); x.fillStyle=col||'#fff'; x.fillText(s,X,Y); }
+function emo(s,X,Y,size){ x.font=`${size}px serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillText(s,X,Y); }
+let _last=0; function runLoop(step,render){ if(window.GWP) GWP.init(); function f(ts){ const dt=Math.min(.034,(ts-_last)/1000||0); _last=ts; if(!(window.GWP&&GWP.paused)) step(dt); render(); requestAnimationFrame(f); } requestAnimationFrame(f); }
+function bestOf(k,d){ return store.get(k,d===undefined?0:d); }
+function showBest(k,lowBetter){ const b=bestOf(k,null); $('stats').innerHTML=LG('أحسن نتيجة','Best')+` <b>${b==null?'-':b}</b>`; }
+/* نهاية الجولة: يحفظ الرقم القياسي ويقول تعليق ويطلع زرار المشاركة */
+function finish(k,score,unitAr,unitEn,shareAr,shareEn,lowBetter){
+  const b=bestOf(k,null), j=judge(score,b,!lowBetter,LG(unitAr,unitEn)); if(j.rec&&(lowBetter||score>0)) store.set(k,score);
+  showBest(k,lowBetter); say(j.msg); gameOver((lowBetter||score>0)?'win':'lose',LG(shareAr,shareEn)); return j.rec; }
+
+const K='cardrowWins', RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], SU='♠♥♣♦'; let G, up, deck, ds, held, turn, wn, st, gid=0; const rk=c=>c%13, SZ=p=>10-wn[p];
+/* G[p][i] ورقة، up[p][i] مكشوفة */
+const fits=(p,c)=>{ const r=rk(c), o=[]; if(r>10) return o; for(let i=0;i<SZ(p);i++) if(r===10?!up[p][i]:r===i&&(!up[p][i]||rk(G[p][i])===10)) o.push(i); return o; };
+function deal(){ const a=shuffle(Array.from({length:52},(_,i)=>i)); G=[a.splice(0,SZ(0)),a.splice(0,SZ(1))]; up=G.map(q=>q.map(()=>false)); deck=a; ds=[]; held=-1; }
+function reset(){ gid++; wn=[0,0]; turn=0; st='draw'; hideShare(); deal(); msg(LG('دورك: اسحب من الكوم','Your turn: draw from the deck')); draw(); }
+function take(d){ if(d){ held=ds.pop(); return; } if(!deck.length){ const t=ds.pop(); deck=shuffle(ds); ds=t===undefined?[]:[t]; } held=deck.pop(); }
+function place(i){ const o=G[turn][i]; G[turn][i]=held; up[turn][i]=true; held=o; sfx('ok'); if(up[turn].every(Boolean)){ ds.push(held); held=-1; return true; } return false; }
+function roundWon(p){ wn[p]++; const g=++gid; if(wn[p]===3){ st='over'; if(!p) store.set(K,bestOf(K,0)+1); draw(); msg(p?LG('الكمبيوتر كسب 3 جولات','The computer won 3 rounds'):LG('كسبت 3 جولات! 🏆','You won 3 rounds! 🏆')); sfx(p?'lose':'win'); gameOver(p?'lose':'win',LG(`رص العشرة: \u2066${wn[0]}-${wn[1]}\u2069 ضد الكمبيوتر!`,`Row of Ten: ${wn[0]}-${wn[1]} vs the computer!`)); return; } st='wait'; wn[p]--; draw(); wn[p]++; msg(p?LG('الكمبيوتر كمّل صفه الأول','The computer filled its row first'):LG('كمّلت صفك! الجولة ليك 🎉','You filled your row! Round won 🎉')); sfx(p?'bad':'win'); setTimeout(()=>{ if(g!==gid) return; turn=1-p; deal(); begin(); },2000); }
+function begin(){ if(turn){ st='cpu'; msg(LG('دور الكمبيوتر','Computer turn')); draw(); const g=gid; setTimeout(()=>{ if(g===gid) cpu(true); },700); } else { st='draw'; msg(LG('دورك: اسحب من الكوم أو خد المرمية','Your turn: draw or take the discard')); draw(); } }
+function pass(){ ds.push(held); held=-1; turn=1-turn; begin(); }
+const bestSlot=(p,F)=>{ const sn=v=>ds.filter(c=>rk(c)===v).length+[0,1].reduce((a,q)=>a+G[q].filter((c,i)=>up[q][i]&&rk(c)===v).length,0); return F.slice().sort((a,b)=>sn(b)-sn(a))[0]; };
+function cpu(first){ if(first){ const t=ds[ds.length-1]; take(t!==undefined&&fits(1,t).length>0); } const F=fits(1,held), g=gid; draw(); setTimeout(()=>{ if(g!==gid) return; if(!F.length) return pass(); if(place(bestSlot(1,F))) return roundWon(1); cpu(false); },650); }
+function pickUp(d){ if(st!=='draw') return; if(d&&(!ds.length||!fits(0,ds[ds.length-1]).length)){ sfx('bad'); return; } take(d); sfx('click'); st='place'; after(); }
+function after(){ draw(); if(!fits(0,held).length){ msg(LG(`${RK[rk(held)]} مالهاش مكان، الدور راح`,`${RK[rk(held)]} has no place, turn over`)); st='wait'; const g=gid; setTimeout(()=>{ if(g===gid) pass(); },1000); } else msg(rk(held)===10?LG('الولد بيمشي في أي مكان: اختار','The jack fits anywhere: choose'):LG('حط الورقة في المكان المنوّر','Put the card in the lit place')); }
+function tap(i){ if(st!=='place'||!fits(0,held).includes(i)) return; if(place(i)) return roundWon(0); after(); }
+const fc=c=>RK[rk(c)]+'<br>'+SU[Math.floor(c/13)], rd=c=>Math.floor(c/13)%2?'crw-r':'';
+function draw(){ const pts=p=>'⭐'.repeat(wn[p])||'-'; $('stats').innerHTML=LG('مكسب','Wins')+` <b>${bestOf(K,0)}</b>`; $('crA').innerHTML=LG('الكمبيوتر ','Computer ')+pts(1); $('crB').innerHTML=LG('إنت ','You ')+pts(0); const row=(p)=>G[p].map((c,i)=>up[p][i]?`<button ${p?'disabled':''} data-k="${i}" class="${rd(c)} ${rk(c)===10?'crw-j':''} ${!p&&st==='place'&&fits(0,held).includes(i)?'crw-n':''}">${p?RK[rk(c)]+SU[Math.floor(c/13)]:fc(c)}</button>`:`<button ${p?'disabled':''} data-k="${i}" class="crw-b ${!p&&st==='place'&&fits(0,held).includes(i)?'crw-n':''}">${i+1}</button>`).join(''); $('crO').innerHTML=row(1); $('crG').innerHTML=row(0); const t=ds[ds.length-1]; $('crK').innerHTML=`<div><button data-d="0" class="crw-b" aria-label="deck">🂠</button><br>${LG('اسحب','Draw')} ${deck.length}</div><div>${held>=0?`<button class="crw-h ${rd(held)}">${fc(held)}</button>`:'<button class="crw-e" disabled></button>'}<br>${LG('في الإيد','In hand')}</div><div>${t===undefined?'<button class="crw-e" disabled></button>':`<button data-d="1" class="${rd(t)}">${fc(t)}</button>`}<br>${LG('المرمي','Discard')}</div>`; }
+$('crK').addEventListener('click',e=>{ const q=e.target.closest('[data-d]'); if(q) pickUp(q.dataset.d==='1'); }); $('crG').addEventListener('click',e=>{ const q=e.target.closest('[data-k]'); if(q) tap(+q.dataset.k); });
+reset();
+welcome(0,'',LG('رتّبهم يا {n} 🔟','Line them up, {n} 🔟'));
+
+</script>
+</body>
+</html>
